@@ -1,0 +1,28 @@
+{
+  "name": "shouhu-wanan-demo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-strip-types server/start.mjs",
+    "dev:demo": "node --experimental-strip-types server/start.mjs --demo",
+    "build": "tsc -p tsconfig.json && vite build",
+    "test": "node --experimental-strip-types --test tests/*.mjs",
+    "check:browser": "node --experimental-strip-types tests/browser/run.mjs",
+    "preview": "node --experimental-strip-types server/start.mjs --preview"
+  },
+  "dependencies": {
+    "lucide-react": "0.562.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.170.0",
+    "playwright": "1.58.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.1"
+  }
+}

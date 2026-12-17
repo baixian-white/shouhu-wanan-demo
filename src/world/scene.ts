@@ -1,0 +1,38 @@
+import type { Design, Plan, Service } from '../lesson/index.ts'
+import type { Round } from '../round.ts'
+
+export type Room = 'lobby' | 'system' | 'meeting' | 'lab' | 'clinic' | 'review'
+
+export type HallState = Pick<Service, 'closed' | 'service' | 'issued' | 'outcome' | 'deadline' | 'queue'> & {
+  view: Room
+  active?: TargetId
+  decided?: boolean
+  inquiry?: { inspected: number[]; phase: 'boundary' | 'incident' | 'confirmed' }
+  confirmed?: boolean
+  time?: string
+  plan?: Plan
+  verified?: boolean
+  previous?: Round['previous']
+  parameters?: boolean
+  authorization?: boolean
+  passed?: boolean
+  attempt?: Design | ''
+  playback?: 'normal' | 'incident'
+  replayTime?: number
+}
+
+export type TargetId =
+  | 'warrant' | 'file' | 'editor' | 'leaflet'
+  | 'citizen' | 'staff' | 'kiosk' | 'clock'
+  | 'browser' | 'application' | 'storage'
+  | 'security' | 'business' | 'engineer' | 'clerk' | 'query' | 'all' | 'verify'
+  | 'parameters' | 'authorization' | 'test'
+  | 'family' | 'terminal' | 'desk'
+  | 'prior' | 'current' | 'timeline'
+
+export type Target = {
+  id: TargetId
+  center: [number, number, number]
+  size: [number, number, number]
+  face?: [number, number, number]
+}

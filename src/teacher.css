@@ -1,0 +1,526 @@
+.teacherPage {
+  --edge: max(24px, calc(50vw - 623px));
+  --gap: 32px;
+  --bar: 70px;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.deskHeader, .deskHeader div, .deskSend, .deskBody h2, .adjust, .exports,
+.total, .scoreBand, .deskPaths p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.deskHeader {
+  min-height: var(--bar);
+  padding-inline: var(--edge);
+  border-bottom: 1px solid var(--line);
+}
+.deskHeader img {
+  width: 37px;
+}
+.deskHeader strong {
+  color: var(--deep);
+  font-weight: 800;
+  font-size: 22px;
+}
+.teacherPage h1 {
+  font-size: 18px;
+  line-height: 1.25;
+  padding-left: 20px;
+  margin-left: 10px;
+  border-left: 1px solid #c7d6d1;
+}
+.deskHeader button {
+  margin-left: auto;
+}
+.deskHeader .presentBtn + button {
+  margin-left: 0;
+}
+.director {
+  display: flex;
+  align-items: center;
+  padding: 7px 16px;
+  gap: 8px;
+  background: #103f3f;
+  color: white;
+}
+.director strong { margin-left: 12px; }
+.director small { margin-left: auto; color: #d3f4eb; }
+.director .wide { width: auto; background: #ffe195; color: #192f30; }
+.director .wide:not(:disabled):hover { background: #ffcb65; }
+.director .soft { padding-inline: 10px; }
+.stageFrame {
+  display: block;
+  border: 0;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.teacherPage[hidden] { display: none; }
+@media (max-width: 850px) {
+  .director strong, .director small, .director button span, .presentBtn span { display: none; }
+  .director { justify-content: space-between; padding: 6px; gap: 5px; }
+  .director button { padding: 6px; font-size: 12px; }
+  .director .soft { padding-inline: 7px; }
+}
+@media (max-width: 370px) {
+  .deskHeader:has(.presentBtn) img, .director .wide svg { display: none; }
+}
+.deskBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: calc(var(--edge) + min(465px, 39vw)) minmax(0, 1fr);
+}
+.deskBody > section {
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c6d5ce transparent;
+  padding-block: 26px var(--gap);
+}
+.deskControls {
+  padding-inline: var(--edge) var(--gap);
+  background: #f6faf8;
+  border-right: 1px solid var(--line);
+}
+.deskReview {
+  padding-inline: var(--gap) var(--edge);
+}
+.deskBody h2 {
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  font-size: 17px;
+  margin: 17px 0 9px;
+}
+.deskBody h2 svg {
+  color: var(--green);
+  width: 18px;
+}
+.deskBody .metaLine h2, .deskReview > h2:first-child {
+  font-size: 19px;
+  color: var(--ink);
+  margin: 0;
+}
+.teacherPage .clockRow button {
+  background: var(--paper);
+  min-height: 38px;
+}
+.teacherPage .progress {
+  margin-block: 15px;
+}
+.deskStatus {
+  margin-block: 8px 15px;
+  text-align: center;
+  color: var(--deep);
+  font-size: 13px;
+}
+.deskSend, .deskPaths p {
+  justify-content: space-between;
+}
+.deskControls .brief {
+  padding: 14px 0;
+  margin: 0;
+}
+.deskControls .brief p {
+  margin: 6px 0;
+}
+.deskControls .brief p + p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.deskBody h2 small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  margin-left: auto;
+}
+.deskPaths {
+  margin-top: 10px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.deskPaths p {
+  padding-block: 5px;
+  font-size: 13px;
+}
+.deskPaths b {
+  color: var(--deep);
+}
+.teacherPage .record p {
+  color: #435955;
+  white-space: pre-line;
+}
+.teacherPage .reflection {
+  color: #364d48;
+  border-left: 2px solid #89bcad;
+  padding-left: 12px;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+.deskControls .warning {
+  margin-top: 18px;
+}
+.scoreBand {
+  background: #eff7f4;
+  padding: 16px 22px;
+  gap: 26px;
+  margin: 16px 0;
+  border-radius: var(--rad);
+  font-variant-numeric: tabular-nums;
+}
+.scoreBand > div:first-child {
+  border-right: 1px solid #c7dfd6;
+  padding-right: 24px;
+  min-width: 116px;
+}
+.scoreBand span, .scoreBand small, .total span {
+  color: #48615a;
+  font-size: 13px;
+}
+.scoreBand span {
+  display: block;
+}
+.scoreBand b, .total strong {
+  color: var(--deep);
+  font-size: 40px;
+  line-height: 1.25;
+  margin-right: 4px;
+}
+.miniBars {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 26px;
+}
+.miniBars div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.miniBars progress {
+  --meter: var(--green);
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border: none;
+  border-radius: 3px;
+  background: #dbe9e6;
+  overflow: hidden;
+  grid-column: 1/-1;
+}
+.miniBars div:nth-child(2) progress { --meter: #267893; }
+.miniBars div:nth-child(3) progress { --meter: #ba7924; }
+.miniBars div:nth-child(4) progress { --meter: #526e9e; }
+.miniBars progress::-webkit-progress-bar { background: #dbe9e6; }
+.miniBars progress::-webkit-progress-value { background: var(--meter); border-radius: 3px; }
+.miniBars progress::-moz-progress-bar { background: var(--meter); }
+.reviewForm {
+  border-block: 1px solid var(--line);
+  padding: 0 0 18px;
+  margin: 15px 0;
+}
+.deskReview textarea {
+  display: block;
+  width: 100%;
+  min-height: 68px;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #fbfcfb;
+  border: 1px solid #cddad4;
+}
+.deskSend {
+  margin-top: 12px;
+}
+.deskSend button {
+  flex-shrink: 0;
+}
+.adjust {
+  flex-wrap: wrap;
+  margin: 10px 0 14px;
+}
+.adjust input {
+  width: min(180px, 37%);
+  margin: 0;
+  accent-color: var(--green);
+}
+.adjust output {
+  color: var(--deep);
+  font-weight: 600;
+}
+.adjust span {
+  margin-left: auto;
+}
+.adjust span strong {
+  font-size: 18px;
+  color: var(--deep);
+}
+.scoreTable {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  text-align: left;
+}
+.scoreTable th, .scoreTable td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.scoreTable thead {
+  background: var(--soft);
+  color: #546560;
+  font-size: 13px;
+}
+.scoreTable th, .scoreTable td:not(:last-child) {
+  white-space: nowrap;
+}
+.scoreTable td:nth-child(3), .scoreTable th:nth-child(3) {
+  text-align: center;
+}
+.scoreTable td:last-child {
+  color: #415954;
+  width: 100%;
+  font-size: 13px;
+}
+.scoreTable td:last-child span {
+  display: block;
+}
+.scoreTable strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  color: var(--deep);
+}
+.level, .total b {
+  display: inline-block;
+  color: var(--deep);
+  background: var(--mint);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.level[data-level="一级认知"] { color: #536668; background: #edf2f1; }
+.level[data-level="二级辨析"] { color: #295b7b; background: #e9f3fa; }
+.level[data-level="四级迁移"] { color: #844c0f; background: #fff1d6; }
+@media (min-width: 1081px) {
+  .deskReview .scoreTable td:last-child span {
+    display: inline-block;
+    margin-right: 14px;
+    line-height: 1.85;
+  }
+}
+.scoringRule, .scroll .scoringRule {
+  margin: 11px 0;
+  font-size: 12px;
+}
+.stage:has(.archiveDrawer) .world {
+  visibility: hidden;
+  pointer-events: none;
+}
+.drawer.archiveDrawer {
+  width: 100%;
+  --inset: max(26px, calc(50% - 586px));
+}
+.archiveDrawer .scroll {
+  padding-block: 28px;
+}
+.archivePending {
+  max-width: 640px;
+  margin: 8px auto;
+}
+.archivePending .progress {
+  margin-block: 20px;
+}
+.profileGrid, .archiveNotes {
+  display: grid;
+  grid-template-columns: minmax(280px, 33%) minmax(0, 1fr);
+  gap: 42px;
+}
+.profileGrid {
+  align-items: start;
+}
+.archiveBody h3 {
+  margin: 0 0 13px;
+  font-size: 17px;
+}
+.profileScore {
+  border-right: 1px solid var(--line);
+  padding-right: 30px;
+}
+.total {
+  gap: 4px;
+}
+.total strong {
+  font-size: 48px;
+}
+.total b {
+  margin-left: 12px;
+  font-size: 14px;
+}
+.profileScore .subtle {
+  margin: 0;
+}
+.radar {
+  display: block;
+  width: min(360px, 100%);
+  margin: 16px auto 0;
+}
+.archiveNotes {
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+  padding-top: 21px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.archiveNotes details {
+  margin-block: 12px;
+  padding-block: 10px;
+}
+@media (max-width: 1080px) {
+  .teacherPage {
+    --gap: 20px;
+    --edge: 18px;
+  }
+  .scoreTable th, .scoreTable td {
+    padding: 9px 6px;
+  }
+  .scoreBand {
+    padding: 12px;
+    gap: 14px;
+  }
+  .profileGrid, .archiveNotes {
+    gap: 22px;
+  }
+  .profileScore {
+    padding-right: 18px;
+  }
+}
+@media (max-width: 900px) {
+  .profileGrid, .archiveNotes {
+    grid-template-columns: 1fr;
+  }
+  .profileScore {
+    padding-right: 0;
+    border: 0;
+  }
+  .miniBars {
+    gap: 8px 14px;
+  }
+  .scoreBand > div:first-child {
+    min-width: 0;
+    padding-right: 14px;
+  }
+  .deskSend {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 740px) {
+  .teacherPage, .drawer.archiveDrawer {
+    --edge: 16px;
+    --inset: 16px;
+    --bar: 64px;
+  }
+  .deskHeader div {
+    display: grid;
+    line-height: 1.2;
+    gap: 2px;
+  }
+  .deskHeader {
+    gap: 7px;
+  }
+  .deskHeader img {
+    width: 28px;
+  }
+  .deskControls .metaLine {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .deskHeader strong {
+    font-size: 13px;
+  }
+  .teacherPage h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .teacherPage .deskHeader button {
+    padding-inline: 10px;
+  }
+  .deskBody {
+    display: block;
+    overflow-y: auto;
+  }
+  .deskBody > section {
+    overflow: visible;
+    padding: 16px var(--edge) 22px;
+  }
+  .deskControls {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .deskReview textarea {
+    font-size: 16px;
+  }
+  .teacherPage .progress {
+    margin-block: 10px;
+  }
+  .scoreBand b {
+    display: block;
+    font-size: 32px;
+  }
+  .scoreBand small {
+    display: none;
+  }
+  .miniBars {
+    gap: 6px 10px;
+  }
+  .exports {
+    width: 100%;
+    gap: 6px;
+  }
+  .exports button {
+    flex: 1;
+    gap: 4px;
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .archiveDrawer .drawerTitle {
+    flex-wrap: wrap;
+  }
+  .archiveDrawer .exports {
+    order: 1;
+  }
+  .archiveDrawer .scroll {
+    padding-block: 18px;
+  }
+  .scoreTable, .scoreTable tbody {
+    display: block;
+  }
+  .scoreTable thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+  .scoreTable tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 4px 10px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+  }
+  .scoreTable tbody td, .scoreTable tbody th {
+    border: none;
+    padding: 0;
+  }
+  .scoreTable tbody td:last-child {
+    grid-column: 1/-1;
+  }
+}

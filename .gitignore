@@ -1,0 +1,17 @@
+node_modules/
+dist/
+output/
+.playwright-cli/
+.classroom/
+*.log
+.env
+.env.*
+.npmrc
+*.key
+*.pem
+*.p12
+*.pfx
+.DS_Store
+Thumbs.db
+*.csv
+*.bak

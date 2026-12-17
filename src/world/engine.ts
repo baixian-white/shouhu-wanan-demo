@@ -1,0 +1,527 @@
+import * as T from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { createCity } from './city'
+import { createFinish } from './finish'
+import { createHall, type HallState } from './hall'
+import { interactions } from './interaction'
+import type { Room, TargetId } from './scene'
+import { plots, visibleLabels, type SiteId } from './layout'
+
+export type SceneState = {
+  selected: SiteId | null
+  hall: HallState
+  night: boolean
+  tray: boolean
+  labels: boolean
+  free: boolean
+  live: boolean
+  active?: TargetId
+  interactive: boolean
+  playbackStart?: number
+}
+export type SceneControls = {
+  set: (s: SceneState) => void
+  zoom: (factor: number) => void
+  reset: () => void
+  examine: (id: TargetId) => void
+  skip: () => void
+  dispose: () => void
+}
+
+function dispose(root: T.Object3D) {
+  const materials = new Set<T.Material>()
+  root.traverse((n) => {
+    if (n instanceof T.Mesh) {
+      n.geometry.dispose()
+      if (n instanceof T.InstancedMesh) n.dispose()
+      for (const m of Array.isArray(n.material) ? n.material : [n.material]) materials.add(m)
+    }
+  })
+  for (const material of materials) {
+    if ('map' in material && material.map instanceof T.Texture) material.map.dispose()
+    material.dispose()
+  }
+}
+
+type Pose = { target: T.Vector3; camera: T.Vector3; right: number; bottom: number }
+type Space = 'street' | Room
+const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
+const ease = (v: number) => v * v * (3 - 2 * v)
+
+export function mountWorld(
+  container: HTMLElement,
+  initial: SceneState,
+  lite: boolean,
+  select: (id: SiteId) => void,
+  interact: (id: TargetId) => void,
+  ready: () => void,
+  failed: () => void,
+): SceneControls {
+  const canvas = container.querySelector('canvas')!
+  const veil = container.querySelector<HTMLElement>('.veil')!
+  const marks = plots.map((p) => container.querySelector<HTMLButtonElement>(`[data-site="${p.id}"]`)!)
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: false,
+    alpha: false,
+    powerPreference: 'high-performance',
+  })
+  const finish = lite ? null : createFinish(renderer)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = lite ? T.PCFShadowMap : T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
+  const scene = new T.Scene()
+  const targets = interactions(container, scene)
+  const camera = new T.PerspectiveCamera(32, 1, 0.45, 560)
+  const ortho = new T.OrthographicCamera(-1, 1, 1, -1, camera.near, camera.far)
+  let activeCamera: T.Camera = camera
+  const controls = new OrbitControls(camera, canvas)
+  controls.enableDamping = true
+  controls.dampingFactor = 0.086
+  controls.screenSpacePanning = false
+  controls.rotateSpeed = 0.66
+  controls.panSpeed = 0.86
+  controls.zoomSpeed = 1.12
+  const sky = new T.HemisphereLight()
+  const key = new T.DirectionalLight()
+  const fill = new T.DirectionalLight(0xc3e3f3, 0.41)
+  fill.position.set(60, 42, -60)
+  key.castShadow = true
+  key.shadow.mapSize.setScalar(lite ? 1024 : 2048)
+  key.shadow.bias = -0.00028
+  key.shadow.normalBias = 0.036
+  key.shadow.radius = 2
+  scene.add(sky, key, key.target, fill)
+  const city = createCity(lite)
+  scene.add(city.root)
+  let hall: ReturnType<typeof createHall> | null = null
+  let state = initial,
+    space: Space = 'street',
+    disposed = false
+  let w = 0,
+    h = 0,
+    hidden = false,
+    right = 0,
+    bottom = 0,
+    first = true,
+    nextDraw = 0,
+    frame = 0
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let flight:
+    | { from: Pose; to: Pose; start: number; duration: number; arrive?: () => void; lift: boolean }
+    | undefined
+  const current = (): Pose => ({ camera: camera.position.clone(), target: controls.target.clone(), right, bottom })
+
+  function light() {
+    const room = space !== 'street'
+    const dark = state.night && !room
+    const bg = room ? 0xe1ebe3 : dark ? 0x244560 : 0xffefcf
+    scene.background = new T.Color(bg)
+    scene.fog = new T.Fog(bg, room ? 235 : 203, room ? 340 : 349)
+    sky.color.setHex(dark ? 0x84a1e5 : 0xe3f2ff)
+    sky.groundColor.setHex(dark ? 0x506195 : 0xded6cc)
+    sky.intensity = dark ? 0.64 : room ? 2.23 : 1.82
+    key.position.set(room ? 17 : -64, room ? 26 : 53, room ? 23 : 32)
+    key.color.setHex(dark ? 0x91bdff : room ? 0xffefd9 : 0xffe6bd)
+    key.intensity = dark ? 0.78 : room ? 1.82 : 2.91
+    fill.intensity = dark ? 0.17 : 0.42
+    const sc = key.shadow.camera,
+      size = room ? 18 : 89
+    Object.assign(sc, { left: -size, right: size, top: size, bottom: -size, near: 0.5, far: 210 })
+    sc.updateProjectionMatrix()
+    renderer.shadowMap.needsUpdate = true
+    veil.style.backgroundColor = dark ? '#152d3e' : '#e8efe8'
+  }
+  function fit() {
+    const room = space !== 'street'
+    controls.minDistance = room ? 13 : 17
+    controls.maxDistance = room ? 210 : 335
+    controls.minPolarAngle = room ? 0.5 : 0.13
+    controls.maxPolarAngle = room ? 1.34 : 1.29
+    controls.minAzimuthAngle = room ? -0.55 : -Infinity
+    controls.maxAzimuthAngle = room ? 1.24 : Infinity
+    controls.maxTargetRadius = room ? 8 : 89
+    const rotate = state.free || !!state.selected
+    controls.enableRotate = rotate
+    controls.mouseButtons.LEFT = rotate ? T.MOUSE.ROTATE : T.MOUSE.PAN
+    controls.touches.ONE = rotate ? T.TOUCH.ROTATE : T.TOUCH.PAN
+  }
+  function pose(kind: Space, close = false): Pose {
+    const small = w <= 740
+    const panel = state.tray && !close
+    const right = panel && !small ? Math.min(456, w * 0.43) : 0
+    const bottom = panel && small ? h * 0.54 : 0
+    const p = plots.find((p) => p.id === state.selected)
+    const viewWidth = w - right
+    const viewHeight = h - bottom
+    let target: T.Vector3, direction: T.Vector3, distance: number
+    const fitArea = (dx: number, dy: number) =>
+      Math.max((dx * h) / viewWidth, (dy * h) / viewHeight) / (2 * Math.tan((camera.fov * Math.PI) / 360))
+    if (kind !== 'street') {
+      target = vec(0, kind === 'lobby' ? 2.55 : 2.48, 0)
+      direction = kind === 'lobby' ? vec(0.35, 0.69, 1)
+        : kind === 'review' ? vec(0.05, 0.72, 1)
+        : kind === 'meeting' ? vec(0.24, 0.72, 1) : vec(0.2, 0.7, 1)
+      const reserved = panel ? (small ? 85 : 126) : small ? 282 : 227
+      distance = fitArea(
+        kind === 'lobby' ? 29.9 : 28.4,
+        Math.max(18.2, (16.8 * viewHeight) / Math.max(90, viewHeight - reserved)),
+      )
+    } else if (p) {
+      target = vec(p.x, p.h * 0.4, p.z + 0.45)
+      direction = close ? vec(0.19, 0.45, 1) : vec(0.48, 0.67, 1)
+      distance = fitArea(close ? 24 : 35, close ? 16.5 : p.h > 13 ? 31 : 25)
+    } else {
+      target = vec(0, 0.65, small ? 7 : 1.8)
+      direction = state.free ? vec(0.39, 0.8, 1) : vec(1, 1, 1)
+      distance = fitArea(small ? 67 : 170, small ? 91 : state.free ? 94 : 106)
+    }
+    return {
+      target,
+      camera: target.clone().addScaledVector(direction.normalize(), Math.min(distance, 330)),
+      right,
+      bottom: kind !== 'street' && !panel ? (small ? 95 : 56) : bottom,
+    }
+  }
+  function citizenPose() {
+    const item = hall?.targets('lobby').find(target => target.id === 'citizen')
+    if (!item) return pose('lobby')
+    const target = vec(...item.center)
+    const small = w <= 740
+    // Leave the right side of the mobile view free for the citizen's speech.
+    const screen = container.querySelector<HTMLElement>('.citizenScreen')
+    const actions = container.querySelector<HTMLElement>('.speakerActions')
+    const top = screen ? screen.offsetTop + screen.offsetHeight : 295
+    const lower = actions ? actions.offsetTop - 5 : h - 70
+    const gap = Math.max(70, lower - top)
+    const distance = small ? Math.max(16, h * 5.6 / gap) : 14
+    return {
+      target, camera: target.clone().addScaledVector(vec(0.25, 0.34, 1).normalize(), distance),
+      right: small ? w * 0.62 : -Math.min(360, w * 0.26),
+      bottom: small ? h - lower - top - 14 : 44,
+    }
+  }
+  function apply(p: Pose) {
+    controls.target.copy(p.target)
+    camera.position.copy(p.camera)
+    right = p.right
+    bottom = p.bottom
+    camera.setViewOffset(w, h, right / 2, bottom / 2, w, h)
+    camera.lookAt(controls.target)
+    camera.updateMatrixWorld()
+  }
+  function travel(to: Pose, ms: number, arrive?: () => void, lift = false) {
+    controls.enabled = false
+    controls.enableDamping = false
+    controls.update()
+    controls.enableDamping = true
+    flight = { from: current(), to, start: performance.now(), duration: reduce ? 1 : ms, arrive, lift }
+    canvas.style.cursor = 'default'
+  }
+  function bindTargets() {
+    targets.bind(space !== 'street' && hall && state.interactive ? hall.targets(space) : [])
+  }
+  function showRoom(kind: Room) {
+    if (space !== 'street' && space !== kind && !reduce) veil.style.opacity = '0.85'
+    if (!hall) {
+      hall = createHall()
+      const floor = new T.Mesh(new T.PlaneGeometry(470, 470), new T.MeshLambertMaterial({ color: 0xcadfd9 }))
+      floor.rotation.x = -Math.PI / 2
+      floor.position.y = -0.51
+      floor.receiveShadow = true
+      hall.root.add(floor)
+      scene.add(hall.root)
+    }
+    space = kind
+    hall.update(performance.now() * 0.001, state.hall)
+    bindTargets()
+    hall.root.visible = true
+    city.root.visible = false
+    city.roof.position.y = 0
+    fit()
+    light()
+    const end = pose(space)
+    const start = { ...end, camera: end.camera.clone().lerp(end.target, 0.14) }
+    start.camera.x += 2
+    apply(start)
+    travel(end, 560)
+  }
+  function focus(animate = true) {
+    const inside = state.selected === 'civic'
+    if (inside && space === 'street') {
+      if (!animate) {
+        showRoom(state.hall.view)
+        return
+      }
+      travel(pose('street', true), 1190, () => showRoom(state.hall.view), true)
+      return
+    }
+    if (inside && space !== state.hall.view) {
+      showRoom(state.hall.view)
+      return
+    }
+    if (!inside && space !== 'street') {
+      if (hall) hall.root.visible = false
+      city.root.visible = true
+      space = 'street'
+      bindTargets()
+      light()
+      apply({ target: vec(0, 4, 0), camera: vec(10, 19, 35), right: 0, bottom: 0 })
+      veil.style.opacity = '1'
+    }
+    fit()
+    city.roof.position.y = 0
+    flight = undefined
+    if (animate) travel(pose(space), 810)
+    else {
+      apply(pose(space))
+      controls.enabled = true
+      veil.style.opacity = '0'
+    }
+  }
+  function resize() {
+    const width = container.clientWidth,
+      height = container.clientHeight
+    hidden = !width || !height
+    if (hidden || (w === width && h === height)) return
+    w = width
+    h = height
+    renderer.setPixelRatio(
+      Math.min(lite ? 1 : 1.65, devicePixelRatio, Math.sqrt((lite ? 1100000 : 3100000) / (w * h))),
+    )
+    renderer.setSize(w, h, false)
+    finish?.resize()
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    focus(false)
+    if (space === 'lobby' && state.interactive && state.active === 'citizen') apply(citizenPose())
+  }
+  const observer = new ResizeObserver(resize)
+  light()
+  resize()
+  observer.observe(container)
+
+  const fromPointer = (e: PointerEvent) => {
+    const rect = canvas.getBoundingClientRect()
+    return new T.Vector2(((e.clientX - rect.left) / w) * 2 - 1, 1 - ((e.clientY - rect.top) / h) * 2)
+  }
+  const caster = new T.Raycaster()
+  const ground = new T.Plane(vec(0, 1, 0), 0)
+  const point = vec(0, 0, 0)
+  function pick(e: PointerEvent) {
+    if (flight) return
+    caster.setFromCamera(fromPointer(e), activeCamera)
+    if (space !== 'street') return targets.hit(caster.ray)
+    if (!caster.ray.intersectPlane(ground, point)) return
+    const mapping = city.sites.filter(
+      (o) => Math.abs(o.position.x - point.x) < 39 && Math.abs(o.position.z - point.z) < 39,
+    )
+    let obj = caster.intersectObjects(mapping, true)[0]?.object
+    while (obj && !obj.userData.site) obj = obj.parent!
+    return obj?.userData.site as SiteId | undefined
+  }
+  let down: T.Vector2 | undefined,
+    lastMove = 0
+  function press(e: PointerEvent) {
+    down = e.button === 0 && e.isPrimary ? new T.Vector2(e.clientX, e.clientY) : undefined
+  }
+  function release(e: PointerEvent) {
+    if (down && down.distanceTo(new T.Vector2(e.clientX, e.clientY)) <= 5) {
+      const id = pick(e)
+      if (id && space === 'street') select(id as SiteId)
+      else if (id && state.interactive) interact(id as TargetId)
+    }
+    down = undefined
+  }
+  function hover(e: PointerEvent) {
+    if (down && down.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 5) down = undefined
+    if (e.buttons || e.pointerType === 'touch' || performance.now() - lastMove < 75) return
+    lastMove = performance.now()
+    const id = pick(e)
+    if (space !== 'street') targets.hover(id as TargetId | undefined)
+    canvas.style.cursor = id ? 'pointer' : 'grab'
+  }
+  function leave() { targets.hover() }
+  function cancelPress() { down = undefined }
+  function lost(e: Event) {
+    e.preventDefault()
+    failed()
+  }
+  canvas.addEventListener('webglcontextlost', lost)
+  canvas.addEventListener('pointerdown', press)
+  canvas.addEventListener('pointermove', hover)
+  canvas.addEventListener('pointerup', release)
+  canvas.addEventListener('pointerleave', leave)
+  canvas.addEventListener('pointercancel', cancelPress)
+  const projected = vec(0, 0, 0)
+  function labels() {
+    if (space !== 'street') {
+      if (state.interactive) targets.draw(activeCamera, w, h, state.active, state.hall.closed)
+      for (const mark of marks) mark.style.visibility = 'hidden'
+      return
+    }
+    const needle = container.querySelector<HTMLElement>('.needle')
+    if (needle) needle.style.transform = `rotate(${controls.getAzimuthalAngle()}rad)`
+    const views = plots.map((p, i) => {
+      projected.set(p.x, p.h + 0.76, p.z).project(activeCamera)
+      const x = Math.round((projected.x + 1) * w * 0.5)
+      const y = Math.round((1 - projected.y) * h * 0.5) - (w <= 740 ? 26 : 33)
+      return { id: p.id, x, y, width: marks[i].offsetWidth || 143 }
+    })
+    const visible = state.labels && space === 'street' && !state.selected ? visibleLabels(views, w, h) : []
+    views.forEach(({ id, x, y }, i) => {
+      const el = marks[i]
+      const behindTray = state.tray && (w <= 740 || x + views[i].width / 2 > w - Math.min(w * 0.43, 456))
+      const blocked =
+        w > 740
+          ? (Math.abs(x - w / 2) < 353 && y > h - 179) || (x < 217 && y < 97) || (x > w - 122 && y > h - 266)
+          : y > h - 160 || (x < 210 && y < 90)
+      const show = visible.includes(id) && !behindTray && (!blocked || id === 'civic')
+      el.style.visibility = show ? 'visible' : 'hidden'
+      if (show) el.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
+    })
+  }
+  function draw(now: number) {
+    if (disposed) return
+    frame = requestAnimationFrame(draw)
+    if (!state.live || hidden || document.hidden || (!flight && now < nextDraw)) return
+    nextDraw = now + (lite ? 46 : 22)
+    if (flight) {
+      const { from, to, start, duration, arrive, lift } = flight
+      const u = T.MathUtils.clamp((now - start) / duration, 0, 1),
+        t = ease(u)
+      const eye = from.camera.clone().lerp(to.camera, t)
+      if (lift) eye.y += Math.sin(u * Math.PI) * 6.24
+      apply({
+        camera: eye,
+        target: from.target.clone().lerp(to.target, t),
+        right: T.MathUtils.lerp(from.right, to.right, t),
+        bottom: T.MathUtils.lerp(from.bottom, to.bottom, t),
+      })
+      if (lift) {
+        city.roof.position.y = 13 * ease(Math.max(0, (u - 0.59) / 0.41))
+        veil.style.opacity = String(ease(Math.max(0, (u - 0.82) / 0.18)))
+      } else veil.style.opacity = String(Math.max(0, 1 - u * 2.44) * parseFloat(veil.style.opacity || '0'))
+      if (u >= 1) {
+        flight = undefined
+        controls.enabled = true
+        arrive?.()
+      }
+    } else controls.update()
+    const t = now * 0.001
+    if (space === 'street') {
+      const fog = scene.fog as T.Fog
+      fog.near = Math.max(118, controls.getDistance() + 36)
+      fog.far = fog.near + 146
+      const link = state.selected || state.hall.deadline ? 'hidden' : !state.hall.plan ? 'alert'
+        : state.hall.verified ? 'online' : 'offline'
+      city.update(t, state.night, link)
+    } else {
+      const replayTime = state.playbackStart === undefined ? undefined : Math.min(8, Math.max(0, (now - state.playbackStart) / 1000))
+      if (replayTime !== undefined) renderer.shadowMap.needsUpdate = true
+      hall?.update(t, replayTime === undefined ? state.hall : { ...state.hall, replayTime })
+    }
+    camera.updateMatrixWorld()
+    activeCamera = camera
+    // Both lenses share the orbit target and zoom distance. Picking follows the actual projection.
+    if (!state.free && !state.selected && space === 'street') {
+      const top = controls.getDistance() * Math.tan((camera.fov * Math.PI) / 360)
+      ortho.top = top
+      ortho.bottom = -top
+      ortho.left = -top * camera.aspect
+      ortho.right = -ortho.left
+      ortho.position.copy(camera.position)
+      ortho.quaternion.copy(camera.quaternion)
+      ortho.updateProjectionMatrix()
+      ortho.updateMatrixWorld()
+      activeCamera = ortho
+    }
+    labels()
+    if (finish) finish.draw(scene, activeCamera, controls.getDistance(), space === 'street', state.night)
+    else renderer.render(scene, activeCamera)
+    if (first) {
+      first = false
+      ready()
+    }
+  }
+  frame = requestAnimationFrame(draw)
+  return {
+    set(next) {
+      const prev = state
+      state = next
+      if (prev.interactive !== state.interactive) bindTargets()
+      if (prev.playbackStart !== state.playbackStart || prev.hall.closed !== state.hall.closed ||
+          prev.hall.parameters !== state.hall.parameters ||
+          prev.hall.authorization !== state.hall.authorization || prev.hall.passed !== state.hall.passed ||
+          prev.hall.plan !== state.hall.plan || prev.hall.outcome !== state.hall.outcome)
+        renderer.shadowMap.needsUpdate = true
+      if (prev.night !== state.night) light()
+      if (prev.free !== state.free) focus()
+      if (
+        prev.selected !== state.selected ||
+        (state.selected === 'civic' &&
+          (state.hall.view !== prev.hall.view || (!prev.hall.closed && state.hall.closed)))
+      ) {
+        focus()
+      } else if (prev.tray !== state.tray && state.selected && !flight?.lift) {
+        travel(pose(space), 450)
+      } else if (space === 'lobby' && prev.active === 'citizen' && !state.active && !state.tray) {
+        travel(pose(space), 460)
+      } else if (space === 'lobby' && state.active === 'citizen' && prev.active !== 'citizen' && state.interactive) {
+        travel(citizenPose(), 460)
+      } else if (
+        prev.hall.service !== state.hall.service ||
+        state.hall.issued !== prev.hall.issued ||
+        prev.hall.closed !== state.hall.closed
+      ) {
+        renderer.shadowMap.needsUpdate = true
+      }
+    },
+    reset: () => focus(),
+    skip() {
+      if (!flight) return
+      if (flight.lift) showRoom(state.hall.view)
+      apply(pose(space))
+      flight = undefined
+      controls.enabled = true
+      veil.style.opacity = '0'
+    },
+    examine(id) {
+      if (!hall || space === 'street' || !state.interactive) return
+      const item = hall.targets(space).find(item => item.id === id)
+      if (!item) return
+      const end = pose(space)
+      const delta = vec(...item.center).sub(end.target).multiplyScalar(0.64)
+      end.camera.lerp(end.target, space === 'clinic' ? 0.16 : w <= 740 ? 0.22 : 0.18).add(delta)
+      end.target.add(delta)
+      if (id === 'staff' && !state.hall.closed && w <= 740) end.bottom = Math.min(0, h - 575)
+      travel(end, 460)
+    },
+    zoom(factor) {
+      if (flight) return
+      const end = current()
+      const v = end.camera.sub(end.target)
+      v.setLength(T.MathUtils.clamp(v.length() * factor, controls.minDistance, controls.maxDistance))
+      end.camera.add(end.target)
+      travel(end, 282)
+    },
+    dispose() {
+      disposed = true
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      controls.dispose()
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('pointerdown', press)
+      canvas.removeEventListener('pointermove', hover)
+      canvas.removeEventListener('pointerup', release)
+      canvas.removeEventListener('pointerleave', leave)
+      canvas.removeEventListener('pointercancel', cancelPress)
+      city.water.dispose()
+      dispose(scene)
+      key.shadow.dispose()
+      finish?.dispose()
+      renderer.dispose()
+    },
+  }
+}
