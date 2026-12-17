@@ -2,28 +2,38 @@ import { useEffect, useRef, useState } from 'react'
 import type { Action } from './lesson'
 import type { Round } from './round'
 
-type Snapshot = {
+type Snapshot<R> = {
   role: 'student' | 'teacher'
   studentUrl?: string
   epoch: string
   seq: number
-  round: Round
+  round: R
 }
 type Command = Action | { type: 'patch'; value: Partial<Round> }
-type Pending = {
-  action: Command
+type Pending<R, A> = {
+  action: A
   epoch: string
   step: number
   paused: boolean
-  serverDraft: boolean
+  draft?: Partial<R>
 }
 
 export function useClassroom() {
-  const [snapshot, setSnapshot] = useState<Snapshot>()
+  return useStream<Round, Command>('/api/class', (action, round) => {
+    if (action.type !== 'patch') return
+    const { accepted, teamDraft } = action.value
+    if (!accepted && (!teamDraft || teamDraft.plan === round.teamDraft.plan)) return action.value
+  })
+}
+
+export function useStream<R extends { lesson: { step: number; paused: boolean } }, A>(
+  endpoint: string, draft: (action: A, round: R) => Partial<R> | undefined,
+) {
+  const [snapshot, setSnapshot] = useState<Snapshot<R>>()
   const [offline, setOffline] = useState(false)
   const [error, setError] = useState('')
-  const latest = useRef<Snapshot | undefined>(undefined)
-  const pending = useRef<Pending[]>([])
+  const latest = useRef<Snapshot<R> | undefined>(undefined)
+  const pending = useRef<Pending<R, A>[]>([])
   const sending = useRef(false)
 
   function renderCurrent() {
@@ -33,24 +43,24 @@ export function useClassroom() {
     // Apply unsent form edits on top of the latest server state, so incoming events cannot rewind typing.
     for (const item of pending.current) {
       if (item.epoch !== state.epoch || item.step !== round.lesson.step) continue
-      if (item.action.type === 'patch' && !item.serverDraft) round = { ...round, ...item.action.value }
+      if (item.draft) round = { ...round, ...item.draft }
     }
     setSnapshot({ ...state, round })
   }
-  function receive(state: Snapshot) {
+  function receive(state: Snapshot<R>) {
     if (!latest.current || state.seq >= latest.current.seq) latest.current = state
     renderCurrent()
   }
   useEffect(() => {
-    const stream = new EventSource('/api/class/stream')
+    const stream = new EventSource(`${endpoint}/stream`)
     stream.onmessage = (event) => {
-      const state: Snapshot = JSON.parse(event.data)
+      const state: Snapshot<R> = JSON.parse(event.data)
       receive(state)
       setOffline(false)
     }
     stream.onerror = () => setOffline(true)
     return () => stream.close()
-  }, [])
+  }, [endpoint])
 
   async function flush() {
     if (sending.current) return
@@ -62,7 +72,7 @@ export function useClassroom() {
           pending.current.shift()
           continue
         }
-        const response = await fetch('/api/class', {
+        const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: command.action, epoch: command.epoch, step: command.step, paused: command.paused }),
@@ -86,28 +96,23 @@ export function useClassroom() {
       sending.current = false
     }
   }
-  function send(action: Command) {
+  function send(action: A) {
     const state = latest.current
     if (!state || offline) return
     setError('')
     const { step, paused } = state.round.lesson
-    // Wait for the whole server-generated draft before exposing the newly selected task or plan.
-    const serverDraft = action.type === 'patch' && (
-      !!action.value.accepted || (!!action.value.teamDraft && action.value.teamDraft.plan !== state.round.teamDraft.plan)
-    )
-    const command = { action, epoch: state.epoch, step, paused, serverDraft }
+    const command = { action, epoch: state.epoch, step, paused, draft: draft(action, state.round) }
     const updates = pending.current
     const tail = updates.at(-1)
     if (
       updates.length > 1 &&
-      action.type === 'patch' &&
-      tail?.action.type === 'patch' &&
-      Object.keys(tail.action.value)[0] === Object.keys(action.value)[0] &&
-      tail.epoch === state.epoch
+      command.draft && tail?.draft &&
+      Object.keys(tail.draft)[0] === Object.keys(command.draft)[0] &&
+      tail.epoch === state.epoch && tail.step === step
     ) {
       updates[updates.length - 1] = command
     } else updates.push(command)
-    if (action.type === 'patch') renderCurrent()
+    if (command.draft) renderCurrent()
     void flush()
   }
   return { snapshot, send, offline, error }

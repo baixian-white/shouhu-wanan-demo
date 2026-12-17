@@ -49,24 +49,31 @@ export function Timeline({ r }: PanelProps) {
 }
 
 export function Exports({ r }: { r: Round }) {
+  return <ExportButtons name={r.person} archived={!!r.lesson.revision}
+    content={csv => csv ? scoreCSV(r) : assessment(r)} />
+}
+
+export function ExportButtons({ name, archived, content }: {
+  name: string; archived: boolean; content: (csv: boolean) => string | null
+}) {
   function download(format: 'csv' | 'txt') {
     const csv = format === 'csv'
-    const data = csv ? scoreCSV(r) : assessment(r)
+    const data = content(csv)
     if (!data) return
     const anchor = document.createElement('a')
-    const content = data.startsWith('\uFEFF') ? data : `\uFEFF${data}`
-    const url = URL.createObjectURL(new Blob([content], { type: `text/${csv ? 'csv' : 'plain'};charset=utf-8` }))
+    const text = data.startsWith('\uFEFF') ? data : `\uFEFF${data}`
+    const url = URL.createObjectURL(new Blob([text], { type: `text/${csv ? 'csv' : 'plain'};charset=utf-8` }))
     anchor.href = url
-    anchor.download = `守护皖安-${editionName}-${r.person}-${csv ? '量化成绩单' : '成长评估报告'}.${format}`
+    anchor.download = `守护皖安-${editionName}-${name}-${csv ? '量化成绩单' : '成长评估报告'}.${format}`
     anchor.click()
     setTimeout(() => URL.revokeObjectURL(url), 5000)
   }
   return (
     <div className="exports">
-      <button className="primary" disabled={!r.lesson.revision} onClick={() => download('csv')}>
+      <button className="primary" disabled={!archived} onClick={() => download('csv')}>
         <FileSpreadsheet />导出 CSV 成绩单
       </button>
-      <button className="soft" disabled={!r.lesson.revision} onClick={() => download('txt')}>
+      <button className="soft" disabled={!archived} onClick={() => download('txt')}>
         <FileText />导出 TXT 报告
       </button>
     </div>
@@ -119,13 +126,26 @@ function Radar({ dimensions }: Scores) {
 }
 
 function TeacherReview({ r, patch, act }: PanelProps) {
-  const scores = scoreRound(r)
+  return (
+    <section className="deskReview" aria-label="智能量化初评与复核">
+      <ReviewForm r={r} scores={scoreRound(r)} archived={!!r.lesson.revision} patch={patch} act={act} />
+      <Exports r={r} />
+    </section>
+  )
+}
+
+export function ReviewForm({ r, scores, archived, patch, act }: {
+  r: Pick<Round, 'person' | 'adjustment' | 'feedbackDraft' | 'reviewed' | 'feedback'>
+  scores: Scores
+  archived: boolean
+  patch: (draft: { feedbackDraft: string }) => void
+  act: (review: { type: 'review'; adjustment: number; feedback: string }) => void
+}) {
   const [adjustment, setAdjustment] = useState(r.adjustment)
   const feedback = r.feedbackDraft.trim()
   const final = Math.min(100, Math.max(0, scores.total + adjustment))
-  const archived = !!r.lesson.revision
   return (
-    <section className="deskReview" aria-label="智能量化初评与复核">
+    <>
       <h2><Scale />智能量化初评与复核<small>守护者 {r.person}</small></h2>
       <div className="scoreBand">
         <div>
@@ -166,8 +186,7 @@ function TeacherReview({ r, patch, act }: PanelProps) {
           </button>
         </div>
       </div>
-      <Exports r={r} />
-    </section>
+    </>
   )
 }
 
@@ -206,7 +225,9 @@ export function Teacher(p: PanelProps & { present?: () => void }) {
       </header>
       <div className="deskBody">
         <section className="deskControls" aria-label="课堂控制">
-          <div className="metaLine"><h2>第五幕 · 数字为民</h2><span>示例预填 · 教学模拟数据</span></div>
+          <div className="metaLine"><h2>第五幕 · 数字为民</h2>
+            <button className="textBtn" onClick={() => { location.hash = 'ai' }}>第六幕 · 智启未来<ArrowRight size={15} /></button>
+          </div>
           <div className="clockRow">
             <time>{events[s.step].time}</time>
             <span>{s.paused ? '已暂停' : events[s.step].phase}</span>
@@ -245,8 +266,27 @@ export function Teacher(p: PanelProps & { present?: () => void }) {
   )
 }
 
+export function ScoreProfile({ r, scores }: { r: Pick<Round, 'reviewed' | 'adjustment'>; scores: Scores }) {
+  return (
+    <div className="profileGrid">
+      <section className="profileScore">
+        <h3><BadgeCheck />综合量化得分<small>{r.reviewed ? '教师已复核' : '待教师复核'}</small></h3>
+        <div className="total">
+          <strong data-testid="final-score">{scores.final}</strong><span>/ 100</span><b>{scores.level}</b>
+        </div>
+        <p className="subtle">平台初评 {scores.total} 分{r.reviewed && ` · 教师调整 ${signed(r.adjustment)} 分`}</p>
+        <Radar {...scores} />
+      </section>
+      <section>
+        <h3><Scale />四维四级评分明细<small>四维等权取整</small></h3>
+        <ScoreTable scores={scores} />
+        <p className="subtle scoringRule">{levelRule}</p>
+      </section>
+    </div>
+  )
+}
+
 export function Archive({ r, student }: PanelProps) {
-  const scores = scoreRound(r)
   const s = r.lesson
   if (!s.revision) return (
     <section className="archivePending">
@@ -259,21 +299,7 @@ export function Archive({ r, student }: PanelProps) {
   )
   return (
     <article className="archiveBody">
-      <div className="profileGrid">
-        <section className="profileScore">
-          <h3><BadgeCheck />综合量化得分<small>{r.reviewed ? '教师已复核' : '待教师复核'}</small></h3>
-          <div className="total">
-            <strong data-testid="final-score">{scores.final}</strong><span>/ 100</span><b>{scores.level}</b>
-          </div>
-          <p className="subtle">平台初评 {scores.total} 分{r.reviewed && ` · 教师调整 ${signed(r.adjustment)} 分`}</p>
-          <Radar {...scores} />
-        </section>
-        <section>
-          <h3><Scale />四维四级评分明细<small>四维等权取整</small></h3>
-          <ScoreTable scores={scores} />
-          <p className="subtle scoringRule">{levelRule}</p>
-        </section>
-      </div>
+      <ScoreProfile r={r} scores={scoreRound(r)} />
       <div className="archiveNotes">
         <section>
           <h3><BookOpenCheck />过程记录<small>已归档 · 18:00</small></h3>

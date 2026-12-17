@@ -4,7 +4,8 @@ import { placeSpeech, type Rect } from './speech.ts'
 
 // Batched geometry can contain many different props. Pick their local volumes rather
 // than selecting an entire InstancedMesh (which might include a wall or the floor).
-export function interactions(container: HTMLElement, scene: T.Scene) {
+type Spot<Id> = Omit<Target, 'id'> & { id: Id }
+export function interactions<Id extends string = TargetId>(container: HTMLElement, scene: T.Scene, compact = false) {
   const ring = new T.Group()
   const arc = new T.RingGeometry(0.91, 1, 16, 1, 0, Math.PI * 0.39)
   const material = new T.MeshBasicMaterial({ color: 0xffb43a, side: T.DoubleSide, toneMapped: false })
@@ -17,10 +18,10 @@ export function interactions(container: HTMLElement, scene: T.Scene) {
   ring.visible = false
   scene.add(ring)
   const v = new T.Vector3()
-  let hovered: TargetId | undefined
-  let points: { target: Target; box: T.Box3; label: HTMLButtonElement }[] = []
+  let hovered: Id | undefined
+  let points: { target: Spot<Id>; box: T.Box3; label: HTMLButtonElement }[] = []
 
-  function bind(targets: Target[]) {
+  function bind(targets: Spot<Id>[]) {
     for (const { label } of points) label.style.visibility = 'hidden'
     points = []
     hovered = undefined
@@ -37,7 +38,7 @@ export function interactions(container: HTMLElement, scene: T.Scene) {
 
   function hit(ray: T.Ray) {
     let nearest = Infinity
-    let id: TargetId | undefined
+    let id: Id | undefined
     for (const { target, box } of points) {
       if (!ray.intersectBox(box, v)) continue
       const distance = v.distanceToSquared(ray.origin)
@@ -49,16 +50,16 @@ export function interactions(container: HTMLElement, scene: T.Scene) {
     return id
   }
 
-  function draw(camera: T.Camera, w: number, h: number, active?: TargetId, closed = false) {
+  function draw(camera: T.Camera, w: number, h: number, active?: Id, closed = false) {
     ring.visible = false
     const bubble = container.querySelector<HTMLElement>('[data-speaker]')
     const actions = bubble && container.querySelector<HTMLElement>('.speakerActions')
     const footprints: Rect[] = []
-    let speaker: Target | undefined
+    let speaker: Spot<Id> | undefined
     let markerTop = Infinity
     let markerWidth = 0
     const small = w <= 740
-    const labelLimit = actions ? actions.offsetTop - (small && h > 635 ? 78 : 27) : h - (small ? 174 : 127)
+    const labelLimit = compact ? h - 40 : actions ? actions.offsetTop - (small && h > 635 ? 78 : 27) : h - (small ? 174 : 127)
     for (const { target, label } of points) {
       const [cx, cy, cz] = target.center
       const [dx, dy, dz] = target.size
@@ -81,7 +82,7 @@ export function interactions(container: HTMLElement, scene: T.Scene) {
       for (let i = 0; i < 3 && footprints.some(p =>
         Math.abs(p.x + p.width / 2 - x) < (p.width + width) / 2 + 5 && Math.abs(p.y + 16 - y) < 39); i++) y -= 40
       const visible = width > 0 && Math.abs(v.z) <= 1 && x > width / 2 + 4 && x < w - width / 2 - 4 &&
-        y > (small ? 94 : 75) && y < labelLimit
+        y > (compact ? 25 : small ? 94 : 75) && y < labelLimit
       if (bubble && target.id === bubble.dataset.speaker) {
         speaker = target
         if (visible) {
@@ -96,7 +97,7 @@ export function interactions(container: HTMLElement, scene: T.Scene) {
         label.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
       }
     }
-    if (!bubble || !actions || !speaker?.face) return
+    if (!bubble || (!actions && !compact) || !speaker?.face) return
     const [fx, fy, fz] = speaker.face
     v.set(fx, fy, fz).project(camera)
     const x = (v.x + 1) * w / 2, y = (1 - v.y) * h / 2
@@ -110,10 +111,10 @@ export function interactions(container: HTMLElement, scene: T.Scene) {
     const top = Math.min(markerTop, y - head)
     const bottom = projectY(speaker.center[1] - speaker.size[1] / 2)
     const phone = container.querySelector<HTMLElement>('.citizenScreen')
-    const minY = small && phone ? phone.offsetTop + phone.offsetHeight + 7 : small ? 98 : 74
-    const maxY = actions.offsetTop - 10
+    const minY = compact ? 12 : small && phone ? phone.offsetTop + phone.offsetHeight + 7 : small ? 98 : 74
+    const maxY = (actions?.offsetTop ?? h) - 10
     const box = container.getBoundingClientRect()
-    for (const item of container.querySelectorAll<HTMLElement>('.mapTools, .mission, .hallway, .citizenScreen')) {
+    for (const item of container.querySelectorAll<HTMLElement>('.mapTools, .mission, .hallway, .citizenScreen, .aiTools, .aiRoomTitle')) {
       const rect = item.getBoundingClientRect()
       if (rect.width && rect.height)
         footprints.push({ x: rect.x - box.x, y: rect.y - box.y, width: rect.width, height: rect.height })
@@ -128,5 +129,20 @@ export function interactions(container: HTMLElement, scene: T.Scene) {
     bubble.style.visibility = 'visible'
   }
 
-  return { bind, hit, draw, hover(id?: TargetId) { hovered = id } }
+  return { bind, hit, draw, hover(id?: Id) { hovered = id } }
+}
+
+export function disposeMeshes(root: T.Object3D) {
+  const materials = new Set<T.Material>()
+  root.traverse((n) => {
+    if (n instanceof T.Mesh) {
+      n.geometry.dispose()
+      if (n instanceof T.InstancedMesh) n.dispose()
+      for (const m of Array.isArray(n.material) ? n.material : [n.material]) materials.add(m)
+    }
+  })
+  for (const material of materials) {
+    if ('map' in material && material.map instanceof T.Texture) material.map.dispose()
+    material.dispose()
+  }
 }

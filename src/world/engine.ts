@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { createCity } from './city'
 import { createFinish } from './finish'
 import { createHall, type HallState } from './hall'
-import { interactions } from './interaction'
+import { disposeMeshes, interactions } from './interaction'
 import type { Room, TargetId } from './scene'
 import { plots, visibleLabels, type SiteId } from './layout'
 
@@ -26,21 +26,6 @@ export type SceneControls = {
   examine: (id: TargetId) => void
   skip: () => void
   dispose: () => void
-}
-
-function dispose(root: T.Object3D) {
-  const materials = new Set<T.Material>()
-  root.traverse((n) => {
-    if (n instanceof T.Mesh) {
-      n.geometry.dispose()
-      if (n instanceof T.InstancedMesh) n.dispose()
-      for (const m of Array.isArray(n.material) ? n.material : [n.material]) materials.add(m)
-    }
-  })
-  for (const material of materials) {
-    if ('map' in material && material.map instanceof T.Texture) material.map.dispose()
-    material.dispose()
-  }
 }
 
 type Pose = { target: T.Vector3; camera: T.Vector3; right: number; bottom: number }
@@ -518,7 +503,7 @@ export function mountWorld(
       canvas.removeEventListener('pointerleave', leave)
       canvas.removeEventListener('pointercancel', cancelPress)
       city.water.dispose()
-      dispose(scene)
+      disposeMeshes(scene)
       key.shadow.dispose()
       finish?.dispose()
       renderer.dispose()

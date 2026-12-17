@@ -95,7 +95,7 @@ export function World({
   const [full, setFull] = useState(false)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
-  const [opening, setOpening] = useState(!round.accepted && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [opening, setOpening] = useState(location.hash !== '#city' && !round.accepted && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [entering, setEntering] = useState(false)
   const [reading, setReading] = useState(false)
   const material = byRoom[room]

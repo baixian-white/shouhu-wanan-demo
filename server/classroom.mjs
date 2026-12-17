@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, parse, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { layers, reduceLesson } from '../src/lesson/index.ts'
 import { gate, newRound, restore, validAdjustment, verdict } from '../src/round.ts'
 import { fillExample, prefill } from './demo.mjs'
+import { aiRules } from './ai.mjs'
 
 const teacherActions = new Set(['next', 'reveal', 'pause', 'reset', 'replay', 'review'])
 const studentActions = new Set([
@@ -110,20 +111,24 @@ function view(r, role) {
   }
 }
 
-function load(file) {
-  const fresh = () => ({ epoch: randomUUID(), seq: 0, round: newRound() })
+const civicRules = {
+  newRound, apply, view, prefill,
+  valid: round => round?.demo === true && isDeepStrictEqual(restore(JSON.stringify(round)), round),
+}
+
+function load(file, rules) {
+  const fresh = () => ({ epoch: randomUUID(), seq: 0, round: rules.newRound() })
   if (!file || !existsSync(file)) return fresh()
   const data = JSON.parse(readFileSync(file, 'utf8'))
   // Keep the original file if a caller explicitly points this class at a legacy path.
-  if ([1, 2].includes(data?.round?.version)) {
+  if (rules === civicRules && [1, 2].includes(data?.round?.version)) {
     renameSync(file, `${file}.v${data.round.version}-${randomUUID()}.bak`)
     return fresh()
   }
   if (
     typeof data.epoch !== 'string' ||
     !Number.isSafeInteger(data.seq) ||
-    data.round?.demo !== true ||
-    !isDeepStrictEqual(restore(JSON.stringify(data.round)), data.round)
+    !rules.valid(data.round)
   ) {
     throw new Error('课堂存档无法校验，请检查原文件。未覆盖现有记录。')
   }
@@ -136,7 +141,26 @@ function json(res, status, data) {
 }
 
 export function classroom(storePath) {
-  let current = load(storePath)
+  const path = storePath && parse(storePath)
+  const civic = channel('/api/class', storePath, civicRules)
+  const ai = channel('/api/ai', path && join(path.dir, `${path.name}-ai.json`), aiRules)
+  return {
+    middleware(role, studentUrl) {
+      const civicHandler = civic.middleware(role, studentUrl)
+      const aiHandler = ai.middleware(role, studentUrl)
+      return (req, res, next) => req.url.startsWith('/api/ai')
+        ? aiHandler(req, res, next)
+        : civicHandler(req, res, next)
+    },
+    close() {
+      civic.close()
+      ai.close()
+    },
+  }
+}
+
+function channel(endpoint, storePath, rules) {
+  let current = load(storePath, rules)
   const peers = new Map()
   function save(next) {
     if (storePath) {
@@ -150,7 +174,7 @@ export function classroom(storePath) {
   }
   return {
     middleware(role, studentUrl) {
-      const snapshot = () => ({ ...current, role, studentUrl, round: view(current.round, role) })
+      const snapshot = () => ({ ...current, role, studentUrl, round: rules.view(current.round, role) })
       return async (req, res, next) => {
         const route = req.url.split('?')[0]
         if (!route.startsWith('/api/')) return next()
@@ -160,7 +184,7 @@ export function classroom(storePath) {
           (req.headers.origin && req.headers.origin !== `http://${host}`)
         )
           return json(res, 403, { error: '来源不匹配' })
-        if (route === '/api/class/stream' && req.method === 'GET') {
+        if (route === `${endpoint}/stream` && req.method === 'GET') {
           res.writeHead(200, {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-store',
@@ -173,7 +197,7 @@ export function classroom(storePath) {
           push()
           return
         }
-        if (route !== '/api/class') return json(res, 404, { error: '未知课堂接口' })
+        if (route !== endpoint) return json(res, 404, { error: '未知课堂接口' })
         if (req.method === 'GET') return json(res, 200, snapshot())
         if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
           return json(res, 400, { error: '请求格式错误' })
@@ -195,10 +219,10 @@ export function classroom(storePath) {
           ) {
             return json(res, 409, snapshot())
           }
-          result = apply(role, round, action)
+          result = rules.apply(role, round, action)
           if (typeof result === 'number') return json(res, result, snapshot())
-          prefill(round, result)
-          if (!isDeepStrictEqual(restore(JSON.stringify(result)), result)) return json(res, 400, snapshot())
+          rules.prefill?.(round, result)
+          if (!rules.valid(result)) return json(res, 400, snapshot())
         } catch {
           return json(res, 400, snapshot())
         }

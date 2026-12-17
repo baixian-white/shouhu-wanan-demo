@@ -1,0 +1,53 @@
+.aiStudent .aiModal:has(.archiveBody.aiRecord) {
+  width: min(1180px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+}
+.aiRecord {
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  font-size: 14px;
+}
+.aiRecord > .metaLine {
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.aiRecord .exports, .aiTeacher .exports {
+  align-items: stretch;
+}
+.aiRecord h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.aiRecord h3 svg {
+  width: 19px;
+  color: var(--green);
+}
+.aiRecord h3 small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.aiRecord p {
+  margin-block: 8px;
+  white-space: pre-line;
+}
+.aiRecord summary {
+  cursor: pointer;
+  color: var(--deep);
+  font-weight: 600;
+}
+@media (max-width: 360px) {
+  .aiRecord .exports button {
+    gap: 2px;
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  .aiTeacher .deskHeader > button:last-child {
+    font-size: 0;
+    gap: 0;
+    flex-shrink: 0;
+  }
+}

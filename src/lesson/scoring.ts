@@ -5,7 +5,7 @@ import { designs, diagnoses, events, getFinding, layers, scopes, verification } 
 export const assessmentNotice = '演示不计入教学成绩 · 教学模拟数据 / 智能初评结果须经教师复核'
 export const levelRule = '一级认知 0–59 · 二级辨析 60–74 · 三级践行 75–89 · 四级迁移 90–100'
 
-function level(score: number) {
+export function level(score: number) {
   if (score >= 90) return '四级迁移'
   if (score >= 75) return '三级践行'
   if (score >= 60) return '二级辨析'
@@ -13,7 +13,7 @@ function level(score: number) {
 }
 
 // Use only sealed work. Each rule contributes once and leaves a short, inspectable reason.
-function dimension(name: string, ...rules: [number, string][]) {
+export function dimension(name: string, ...rules: [number, string][]) {
   const score = rules.reduce((sum, [points]) => sum + points, 0)
   const evidence = rules.filter(([points]) => points > 0).map(([points, text]) => `${text} +${points}`)
   return { name, level: level(score), score, evidence }
@@ -142,7 +142,7 @@ export function assessment(r: Round) {
   ].join('\r\n')
 }
 
-function csvCell(value: string | number) {
+export function csvCell(value: string | number) {
   if (typeof value === 'number') return String(value)
   // A quoted cell can still be interpreted as a spreadsheet formula.
   const text = /^\s*[=+\-@]/.test(value) ? `'${value}` : value

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   BellRing,
   BookOpenCheck,
@@ -32,7 +32,21 @@ import { MaterialsButton } from './Materials'
 
 type Panel = 'task' | 'events' | 'timeline' | 'archive' | 'identity' | 'site' | null
 const empty = newRound()
+const AiCase = lazy(() => import('./ai/AiCase'))
+const isAi = () => ['#ai', '#ai-stage', '#ai-projection'].includes(location.hash)
 export function App() {
+  const [ai, setAi] = useState(isAi)
+  useEffect(() => {
+    const route = () => setAi(isAi())
+    window.addEventListener('hashchange', route)
+    return () => window.removeEventListener('hashchange', route)
+  }, [])
+  return ai
+    ? <Suspense fallback={<main className="loading">正在进入科技馆</main>}><AiCase /></Suspense>
+    : <Civic />
+}
+
+function Civic() {
   const { snapshot, send, offline, error } = useClassroom()
   const isTeacher = snapshot?.role === 'teacher'
   const r = snapshot?.round ?? empty
@@ -81,6 +95,19 @@ export function App() {
     setPanel(id && id !== 'civic' ? 'site' : null)
     setRoom(currentRoom(s))
   }
+  function enterAi() {
+    if (window.top === window) location.hash = 'ai'
+    else window.parent.postMessage('wanan:ai-stage', '*')
+  }
+  useEffect(() => {
+    if (!studentUrl || !presenting) return
+    const switchStage = (e: MessageEvent) => {
+      if (e.origin === new URL(studentUrl).origin && e.source === document.querySelector('iframe')?.contentWindow &&
+        e.data === 'wanan:ai-stage') location.hash = 'ai-stage'
+    }
+    window.addEventListener('message', switchStage)
+    return () => window.removeEventListener('message', switchStage)
+  }, [studentUrl, presenting])
   function close() {
     if (panel && panel !== 'site' && selected && !indoor) setPanel('site')
     else setPanel(null)
@@ -291,7 +318,7 @@ export function App() {
             >
               <Icon size={19} />
               {label}
-              {id === 'events' && !s.revision && <i className="count">1</i>}
+              {id === 'events' && <i className="count">2</i>}
             </button>
           ))}
         </nav>
@@ -376,7 +403,7 @@ export function App() {
               {panel === 'events' && (
                 <>
                   <div className="metaLine">
-                    <span>值班事件 · 1</span>
+                    <span>情境案例 · 2</span>
                     <span>{ev.time}</span>
                   </div>
                   <button className="eventRow" onClick={student}>
@@ -387,6 +414,14 @@ export function App() {
                       </small>
                       <strong>{events[0].title}</strong>
                       <span>{s.step === 0 && !s.revealed ? '医保线上办理 · 今日 18:00 停止发号' : ev.title}</span>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                  <button className="eventRow" onClick={enterAi}>
+                    <span>
+                      <small>第六幕 · 人工智能产业园</small>
+                      <strong>AI守正：被改写的1066秒</strong>
+                      <span>科技馆的科普助手说，“人造太阳”已经给合肥居民供电了。</span>
                     </span>
                     <ChevronRight />
                   </button>
@@ -431,7 +466,9 @@ export function App() {
                     情境委托
                   </h3>
                   <p>{site.summary}</p>
-                  <div className="note">政务服务中心 · {s.revision ? '已复盘' : r.accepted ? '处置中' : '待接收'}<p>{ev.title}</p></div>
+                  {site.id === 'ai'
+                    ? <div className="note">皖安科技馆 · 科普问答公测<p>AI守正：被改写的1066秒</p></div>
+                    : <div className="note">政务服务中心 · {s.revision ? '已复盘' : r.accepted ? '处置中' : '待接收'}<p>{ev.title}</p></div>}
                 </>
               )}
             </div>
@@ -458,8 +495,8 @@ export function App() {
             )}
             {panel === 'site' && (
               <div className="drawerFoot">
-                <button className="primary wide" onClick={student}>
-                  前往政务服务中心
+                <button className="primary wide" onClick={site?.id === 'ai' ? enterAi : student}>
+                  {site?.id === 'ai' ? '进入第六幕 · 智启未来' : '前往政务服务中心'}
                   <ChevronRight />
                 </button>
               </div>

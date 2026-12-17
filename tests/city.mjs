@@ -7,7 +7,7 @@ test('Six acts follow the technical chapters and expand the scope of public prot
   const themes = [
     /隔离实验.*书面授权.*法治红线/, /网络暴露面.*明文嗅探.*隐私.*通信秘密/,
     /协议攻击.*拥塞.*边界防护.*就医/, /加固.*恶意代码.*软件漏洞审查.*本地自主运维/,
-    /一网通办.*医保线上办理.*越权.*急需就医结算/, /对抗样本.*提示词注入.*方言误判.*群体公平.*自主可控/,
+    /一网通办.*医保线上办理.*越权.*急需就医结算/, /皖知.*人造太阳.*供电.*违规响应.*科学答案/,
   ]
   layout.actOrder.forEach((id, i) => {
     const site = layout.plots.find(site => site.id === id)

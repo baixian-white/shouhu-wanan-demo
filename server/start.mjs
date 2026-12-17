@@ -29,7 +29,7 @@ export async function startClassroom({
       server: {
         ...listen,
         watch: port === 0 ? null : { ignored: ['**/.classroom/**', '**/output/**'] },
-        fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.classroom/**', '**/server/demo.mjs'] },
+        fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.classroom/**', '**/server/demo.mjs', '**/server/ai.mjs'] },
       },
       preview: listen,
     }
