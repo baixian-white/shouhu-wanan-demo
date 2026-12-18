@@ -8,6 +8,7 @@ import { editionName, gate, modes, planLabel, verdict, type PanelProps, type Rou
 import { events, getFinding, getService, layers, summaryText, verification } from './lesson'
 import { assessment, assessmentNotice, levelRule, scoreCSV, scoreRound } from './lesson/scoring'
 import { Brief, Compare, conditionLabel, Progress } from './Student'
+import { EditionBadge } from './CaseLayout'
 import { QueryComparison } from './Investigation'
 import { MaterialsButton } from './Materials'
 import { currentRoom } from './lesson/journey'
@@ -16,10 +17,6 @@ import './teacher.css'
 
 type Scores = ReturnType<typeof scoreRound>
 const signed = (v: number) => v > 0 ? `+${v}` : `${v}`
-
-export function EditionBadge() {
-  return <b className="editionBadge demo">{editionName}</b>
-}
 
 export function Timeline({ r }: PanelProps) {
   const s = r.lesson
@@ -225,8 +222,8 @@ export function Teacher(p: PanelProps & { present?: () => void }) {
       </header>
       <div className="deskBody">
         <section className="deskControls" aria-label="课堂控制">
-          <div className="metaLine"><h2>第五幕 · 数字为民</h2>
-            <button className="textBtn" onClick={() => { location.hash = 'ai' }}>第六幕 · 智启未来<ArrowRight size={15} /></button>
+          <div className="metaLine"><h2>第三阶 · 案7 · 数字为民</h2>
+            <button className="textBtn" onClick={() => { location.hash = 'stage' }}>皖安城<ArrowRight size={15} /></button>
           </div>
           <div className="clockRow">
             <time>{events[s.step].time}</time>
@@ -289,16 +286,18 @@ export function ScoreProfile({ r, scores }: { r: Pick<Round, 'reviewed' | 'adjus
 export function Archive({ r, student }: PanelProps) {
   const s = r.lesson
   if (!s.revision) return (
-    <section className="archivePending">
-      <div className="metaLine"><b>医保线上办理</b><span>{r.accepted ? '进行中' : '待接收'}</span></div>
+    <section className="archivePending aiRecord">
+      <div className="metaLine"><b>医保线上办理 · {r.person}</b><span>{r.accepted ? '进行中' : '待接收'}</span></div>
       <Progress step={s.step} />
       <Compare r={r} />
-      <button className="primary wide" onClick={student}>返回第五幕<ArrowRight /></button>
+      <button className="primary wide" onClick={student}>进入医保案<ArrowRight /></button>
+      <Exports r={r} />
       <p className="fine">{assessmentNotice}</p>
     </section>
   )
   return (
-    <article className="archiveBody">
+    <article className="archiveBody aiRecord">
+      <div className="metaLine"><b>医保告警：最后的三十分钟 · {r.person}</b><Exports r={r} /></div>
       <ScoreProfile r={r} scores={scoreRound(r)} />
       <div className="archiveNotes">
         <section>
@@ -330,7 +329,7 @@ export function Projection({ r, exit }: PanelProps & { exit: () => void }) {
       <header>
         <img src="./wan.svg" alt="" /><strong>守护皖安</strong>
         <EditionBadge />
-        <span>第五幕 · 数字为民</span>
+        <span>案7 · 数字为民</span>
         <MaterialsButton key={s.step} lesson={s} initial={byRoom[currentRoom(s)]}>随案资料</MaterialsButton>
         <button className="soft" onClick={exit}><X />退出投屏</button>
       </header>

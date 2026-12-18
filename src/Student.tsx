@@ -1,25 +1,17 @@
 import {
-  ArrowRight, BookOpen, Check, CheckCircle2, Clock3, FileCheck2, Landmark,
+  ArrowRight, BookOpen, CheckCircle2, FileCheck2, Landmark,
   LockKeyhole, MessageSquareText, NotebookPen, ReceiptText, ScanSearch, Send, UsersRound,
 } from 'lucide-react'
 import { designs, events, getFinding, getService, outcomeDetails, verification } from './lesson'
 import type { Decision, Lesson, Plan } from './lesson'
 import type { Safety } from './lesson/journey'
 import { MaterialsButton } from './Materials'
+import { PhaseProgress } from './CaseLayout'
 import { DesignReview, Investigation, InvestigationRecord, RestoreExample } from './Investigation'
 import { incidentBrief, modes, plans, planLabel, verdict, type PanelProps, type Round } from './round'
 
 export function Progress({ step }: { step: number }) {
-  return (
-    <div className="progress" aria-label="课堂进度">
-      {events.map(({ phase }, i) => (
-        <span key={phase} className={i < step ? 'done' : i === step ? 'current' : ''}
-          aria-current={i === step ? 'step' : undefined}>
-          <b>{i < step ? <Check size={12} /> : i + 1}</b>{phase}
-        </span>
-      ))}
-    </div>
-  )
+  return <PhaseProgress step={step} labels={events.map(event => event.phase)} />
 }
 
 export function Brief({ r }: { r: Round }) {
@@ -94,6 +86,21 @@ function InitialWork({ r, act, patch }: PanelProps) {
   )
 }
 
+export function PlanOptions({ r, choose }: { r: Round; choose: (plan: Plan) => void }) {
+  return <div className="planOptions" role="group" aria-label="团队方案">
+    {choices.map(plan => (
+      <button key={plan} aria-pressed={r.teamDraft.plan === plan} disabled={r.previous?.plan === plan}
+        onClick={() => choose(plan)}>
+        <b>{plan === 'query' ? 'A' : 'B'}</b>
+        <span><strong>{plans[plan]}</strong>
+          {plan === 'query' ? '核验隔离后保留独立受理通道' : '报请核准启用应急受理通道'}
+        </span>
+        {r.teamDraft.plan === plan && <CheckCircle2 size={17} />}
+      </button>
+    ))}
+  </div>
+}
+
 function TeamWork({ r, patch, act }: PanelProps) {
   const { teamDraft: draft, lesson: s, previous } = r
   const query = draft.plan === 'query'
@@ -111,18 +118,7 @@ function TeamWork({ r, patch, act }: PanelProps) {
         <UsersRound />应急会商记录
         <RestoreExample act={act} field="teamDraft" />
       </h3>
-      <div className="planOptions" role="group" aria-label="团队方案">
-        {choices.map((plan) => (
-          <button key={plan} aria-pressed={draft.plan === plan} disabled={previous?.plan === plan}
-            onClick={() => draft.plan !== plan && change({ plan, verified: false })}>
-            <b>{plan === 'query' ? 'A' : 'B'}</b>
-            <span><strong>{plans[plan]}</strong>
-              {plan === 'query' ? '核验隔离后保留独立受理通道' : '报请核准启用应急受理通道'}
-            </span>
-            {draft.plan === plan && <CheckCircle2 />}
-          </button>
-        ))}
-      </div>
+      <PlanOptions r={r} choose={plan => draft.plan !== plan && change({ plan, verified: false })} />
       {draft.plan && <div className="note condition">
         <b>核验前提</b>
         <p>{verification[draft.plan].condition}</p>
@@ -310,12 +306,10 @@ export function Student(p: PanelProps & { safety: Safety }) {
   const { r } = p
   const s = r.lesson
   return (
-    <>
-      <Progress step={s.step} />
-      {s.paused && <div className="alertLine"><Clock3 size={15} /> 课堂已暂停 · 等待教师继续</div>}
-      {s.step === 0 && s.initial ? (
+    <div className="caseTask">
+      {s.step === 0 && s.initial && (
         <details className="sealed"><summary>个人初判已封存 · {plans[s.initial.preference]}</summary><InitialRecord s={s} /></details>
-      ) : <Brief r={r} />}
+      )}
       <fieldset className="work" disabled={s.paused}>
         {!r.accepted ? <Commission {...p} /> : (
           <>
@@ -326,6 +320,6 @@ export function Student(p: PanelProps & { safety: Safety }) {
           </>
         )}
       </fieldset>
-    </>
+    </div>
   )
 }

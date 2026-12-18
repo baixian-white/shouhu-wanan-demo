@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Building2,
-  BookOpen,
+  ClipboardList,
   CarFront,
   Cpu,
   GraduationCap,
@@ -18,7 +18,7 @@ import {
   Moon,
   MapPinned,
   ChevronDown,
-  ArrowRight,
+  Bell,
   Rotate3D,
   Sunset,
   Map,
@@ -30,6 +30,8 @@ import {
   FastForward,
   PanelRightOpen,
   PanelRightClose,
+  Smartphone,
+  Scale,
   CloudSun,
   X,
 } from 'lucide-react'
@@ -37,12 +39,14 @@ import { getService, layers } from './lesson'
 import { actOrder, plots, type SiteId } from './world/layout'
 import type { SceneState, SceneControls } from './world/engine'
 import type { Room } from './world/scene'
-import { incidentBrief, modes, type PanelProps } from './round'
+import { gate, incidentBrief, modes, type PanelProps } from './round'
 import type { Safety } from './lesson/journey'
-import { byRoom, materials } from './lesson/materials'
+import { byRoom } from './lesson/materials'
 import { Reader } from './Materials'
-import { RoomBar, StoryStatus, useStory } from './Story'
-import type { CityIncidents } from './alerts'
+import { CivicRecap, RoomBar, SceneEvidence, useStory } from './Story'
+import { BoardTop, SceneObjects, SceneTools } from './CaseLayout'
+import { Student } from './Student'
+import { tierNames, tierOf, tiers, type CaseId, type CityIncidents } from './alerts'
 
 export const icons = {
   civic: Landmark,
@@ -58,8 +62,12 @@ type Props = {
   select: (id: SiteId | null) => void
   tray: boolean
   toggle: () => void
+  task: boolean
+  setTask: (open: boolean) => void
+  collapsed: boolean
+  setCollapsed: (closed: boolean) => void
   incidents: CityIncidents
-  enterAi: () => void
+  enter: (id: CaseId) => void
   live: boolean
   room: Room
   changeRoom: (id: Room) => void
@@ -75,8 +83,12 @@ export function World({
   select,
   tray,
   toggle,
+  task,
+  setTask,
+  collapsed,
+  setCollapsed,
   incidents,
-  enterAi,
+  enter,
   live,
   room,
   changeRoom,
@@ -95,6 +107,7 @@ export function World({
   const [labels, setLabels] = useState(true)
   const [free, setFree] = useState(true)
   const [menu, setMenu] = useState<'sites' | 'layers' | null>(null)
+  const [alertsOpen, setAlertsOpen] = useState(true)
   const [full, setFull] = useState(false)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
@@ -102,10 +115,27 @@ export function World({
   const [reading, setReading] = useState(false)
   const material = byRoom[room]
   const scene = useRef<SceneControls | null>(null)
+  const board = useRef<HTMLElement>(null)
   const indoor = selected === 'civic'
-  const goingToAi = selected === 'ai'
-  const interactive = indoor && !tray && !s.paused && !offline && ready
-  const story = useStory({ p, safety, room, changeRoom, toggle, read: () => setReading(true), reading }, interactive, scene)
+  const [tier, setTier] = useState(() => {
+    try {
+      const previous = sessionStorage.getItem('wanan:map-tier')
+      return previous === '0' || previous === '1' ? Number(previous) : 2
+    } catch { return 2 }
+  })
+  const visibleIncidents = incidents.filter(item => tierOf(item.id) === tier)
+  const interactive = indoor && !tray && !s.paused && !offline && (ready || error)
+  const read = () => setReading(true)
+  const inspect = (showInfo: boolean) => {
+    setCollapsed(false)
+    if (showInfo) setTask(false)
+  }
+  const story = useStory({
+    p, indoor, safety, room, changeRoom, task, inspect, toggle: () => setTask(!task), read, reading,
+  }, interactive, scene)
+  const guide = interactive && !task ? story.guide() : null
+  const intro = room === 'lobby' && s.step === 0
+  const taskLabel = task ? '返回现场信息' : '打开任务记录'
   const point = useRef(story.point)
   point.current = story.point
   const host = useRef<HTMLDivElement>(null)
@@ -113,10 +143,11 @@ export function World({
   selectRef.current = select
   const cfg: SceneState = {
     selected,
+    tier,
     night,
     labels,
     free,
-    tray,
+    tray: !indoor && tray,
     live: live && !reading,
     interactive,
     active: story.active,
@@ -161,7 +192,6 @@ export function World({
           (id) => point.current(id),
           () => setReady(true),
           () => setError(true),
-          enterAi,
         )
       })
       .catch((e) => {
@@ -185,10 +215,12 @@ export function World({
   useEffect(() => {
     setMenu(null)
   }, [selected, tray, room])
+  useEffect(() => {
+    board.current?.scrollTo(0, 0)
+  }, [task, room, s.step, task ? undefined : story.active, !!s.initial, s.scope, !!s.diagnosis, !!s.decision])
   useEffect(() => { setReading(false) }, [room, selected, s.step, tray])
   useEffect(() => {
-    if (goingToAi && error) enterAi()
-    const moving = (indoor || goingToAi) && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    const moving = indoor && !matchMedia('(prefers-reduced-motion: reduce)').matches
     setEntering(moving)
     if (!moving) return
     const timer = window.setTimeout(() => setEntering(false), 1800)
@@ -202,16 +234,18 @@ export function World({
       notify('当前浏览器不支持全屏')
     }
   }
-  const showTools = !goingToAi && (!tray || !!selected)
+  const showTools = !indoor && (!tray || !!selected)
   const choose = (id: SiteId) => {
     setMenu(null)
     select(id)
   }
-  return (
+  return <>
+    <div className={indoor ? 'aiViewport' : 'cityViewport'} inert={indoor && tray}>
     <div
       ref={host}
-      className={`world ${night && !indoor ? 'night' : ''} ${selected && tray ? 'split' : ''} ${indoor ? 'inside' : ''}`}
+      className={`world ${night && !indoor ? 'night' : ''} ${!indoor && selected && tray ? 'split' : ''} ${indoor ? 'inside' : ''}`}
       data-room={indoor ? room : 'street'}
+      data-tier={tier}
     >
       <canvas key={String(lite)} aria-label="皖安城三维场景" onPointerDown={() => setMenu(null)} />
       <div className="veil" />
@@ -230,8 +264,7 @@ export function World({
           <button className="soft" onClick={() => setLite(!lite)}>
             {lite ? '重试标准模式' : '切换轻量模式'}
           </button>
-          {indoor && <button className="primary" onClick={toggle}>{tray ? '收起工作台' : '展开工作台'}</button>}
-          {plots.map((p) => (
+          {!indoor && plots.map((p) => (
             <button key={p.id} onClick={() => choose(p.id)}>
               {p.name}
               <ChevronRight size={16} />
@@ -241,13 +274,14 @@ export function World({
       )}
       {plots.map((p) => {
         const Icon = icons[p.id]
-        const incident = incidents.find(item => item.site === p.id)
-        const urgent = incident && incident.status !== '已归档'
+        const local = visibleIncidents.filter(item => item.site === p.id)
+        const urgent = local.some(item => item.status !== '已归档')
         return (
           <button
             type="button"
             key={p.id}
             data-site={p.id}
+            data-current={local.length > 0}
             className={`place ${urgent ? 'urgent' : ''} site-${p.id}`}
             onClick={() => choose(p.id)}
             aria-label={p.name}
@@ -260,86 +294,74 @@ export function World({
           </button>
         )
       })}
-      {selected ? (
+      {indoor ? (
+        <RoomBar p={p} room={room} changeRoom={changeRoom} timeline={timeline} tray={tray} />
+      ) : selected ? (
         <div className="locationBar">
           <button className="float back" onClick={() => select(null)}>
             <ArrowLeft size={17} />
             城市全景
           </button>
-          {indoor && <RoomBar p={p} room={room} changeRoom={changeRoom} timeline={timeline} tray={tray} />}
-          {indoor && !tray && <button className="float studyLink" aria-label="随案资料" aria-haspopup="dialog"
-            title={`随案资料 · ${materials[material].label}`} onClick={() => setReading(true)}>
-            <BookOpen size={17} /><span>{materials[material].label}</span>
-          </button>}
         </div>
       ) : (
-        <button
-          className="float weather"
-          onClick={() => setNight(!night)}
-          aria-label={night ? '切换日景' : '切换夜景'}
-          title={night ? '切换日景' : '切换夜景'}
-        >
-          {night ? <Moon className="sun" size={22} /> : <CloudSun className="sun" size={24} />}
-          <strong>{ev.time}</strong>
-          <i />
-          {night ? '夜景' : service.deadline ? '日落' : '晴朗'}
-          <ChevronDown size={14} />
-        </button>
+        <div className="cityStatus">
+          <button
+            className="float weather"
+            onClick={() => setNight(!night)}
+            aria-label={night ? '切换日景' : '切换夜景'}
+            title={night ? '切换日景' : '切换夜景'}
+          >
+            {night ? <Moon className="sun" size={22} /> : <CloudSun className="sun" size={24} />}
+            <strong>皖安城</strong>
+            <i />
+            <span>{night ? '夜景' : service.deadline ? '日落' : '晴朗'}</span>
+            <ChevronDown size={14} />
+          </button>
+          {showTools && (
+            <button className="compass" title="复位视角" aria-label="复位视角" onClick={() => scene.current?.reset()}>
+              <span className="needle"><b>N</b><i /><i /></span>
+            </button>
+          )}
+        </div>
       )}
-      {indoor && reading && <Reader lesson={s} initial={material} close={() => setReading(false)} />}
       {entering && !tray && ready && <button className="float skipIntro" onClick={() => { scene.current?.skip(); setEntering(false) }}>
         <FastForward size={15} />跳过运镜
       </button>}
-      {indoor && !tray && ready && <>
-        <StoryStatus p={p} room={room} />
-        {story.markers}
-        {story.citizenScreen}
-        <div className="guide">
-          {room === 'system' && s.step === 0 && s.inspected.length === layers.length && (
-            <div className="querySwitch float" role="group" aria-label="查询回放">
-              {(['normal', 'incident'] as const).map(id => (
-                <button key={id} aria-pressed={story.playback === id} disabled={!interactive} onClick={() => {
-                  story.setPlayback(id)
-                  scene.current?.reset()
-                }}>{id === 'normal' ? '正常查询 · M01' : '本次查询 · M01 + M02'}</button>
-              ))}
-            </div>
-          )}
-          {story.guide()}
-        </div>
+      {indoor && <>
+        {ready && story.markers}
+        {guide?.bubble && ready && <div className="guide">{guide.bubble}</div>}
+        <SceneTools collapsed={collapsed} toggle={() => setCollapsed(!collapsed)}
+          zoom={factor => scene.current?.zoom(factor)} reset={story.reset} />
+        <SceneObjects items={story.objects} active={story.active} select={story.point} />
       </>}
-      {indoor && (tray || room === 'meeting' || room === 'clinic' || preview) && (
-        <div className="float hallway">
-          {tray && <strong>
-            <i />
-            {ev.time}
-          </strong>}
-          <span>{service.closed ? '政务窗口已关闭' : '政务窗口开放'}</span>
-          <span>{preview && '推演 · '}{service.deadline ? '当日发号截止' : modes[service.service]}</span>
-          <span>待办 {service.queue}</span>
-        </div>
-      )}
-      {!selected && showTools && (
-        <button className="compass" title="复位视角" aria-label="复位视角" onClick={() => scene.current?.reset()}>
-          <div className="needle">
-            <b>N</b>
-            <i />
-            <i />
-          </div>
-        </button>
-      )}
       {!selected && !tray && !error && (
-        <section className="cityAlerts" aria-label="城市告警">
-          {incidents.map(item => (
-            <button key={item.site} data-incident={item.site}
-              className={`notice incident site-${item.site}${item.status === '已归档' ? ' ended' : ''}`}
-              onClick={() => choose(item.site)}>
-              <span className="notice-meta"><i />{item.status}<em />{item.building}<em />{item.chapter}</span>
-              <strong>{item.title}</strong>
-              <span className="excerpt">{item.summary}</span>
-              <span className="go"><span>{item.action}</span><ArrowRight size={18} /></span>
-            </button>
-          ))}
+        <section className="cityAlerts" aria-label="事件通知">
+          <button className="alertHeader" aria-expanded={alertsOpen} aria-controls="cityNotifications"
+            aria-label={alertsOpen ? '收起事件通知' : '展开事件通知'} onClick={() => setAlertsOpen(!alertsOpen)}>
+            <Bell size={18} />事件通知<span>{visibleIncidents.length}</span><ChevronDown size={17} />
+          </button>
+          <div id="cityNotifications" hidden={!alertsOpen}>
+            <div className="tierPicker" role="group" aria-label="课程阶梯">
+              {tiers.map((name,i) => <button key={name} aria-pressed={tier === i} title={tierNames[i]}
+                onClick={() => {
+                  setTier(i)
+                  try { sessionStorage.setItem('wanan:map-tier', String(i)) } catch { /* Tab storage is optional. */ }
+                }}>{name}</button>)}
+            </div>
+            <ul>
+              {visibleIncidents.map(item => (
+                <li key={item.id}>
+                  <button data-incident={item.id === 9 ? 'guard' : item.id === 6 ? 'fleet' : item.site}
+                    className={`notice site-${item.site}${item.status === '已归档' ? ' ended' : ''}`}
+                    title={`${item.summary} ${item.action}`} onClick={() => enter(item.id)}>
+                    <strong>{item.title}</strong>
+                    <span className="notice-meta">案 {item.id}<em />{item.building}<em />{item.status}</span>
+                    <ChevronRight size={17} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
       {showTools && (
@@ -371,7 +393,7 @@ export function World({
             <button title="缩小" aria-label="缩小" onClick={() => scene.current?.zoom(1.316)}>
               <Minus />
             </button>
-            <button title="居中视角" aria-label="居中视角" onClick={story.citizenScreen ? story.closeCitizen : () => scene.current?.reset()}>
+            <button title="居中视角" aria-label="居中视角" onClick={() => scene.current?.reset()}>
               <LocateFixed />
             </button>
           </div>
@@ -471,7 +493,44 @@ export function World({
           皖安城 · 教学模拟数据
         </div>
       )}
-      {indoor && tray && <div className="mobile-map-cover" />}
     </div>
-  )
+    </div>
+    {indoor && <aside ref={board} className="aiBoard civicBoard" aria-label="行动工作台" hidden={collapsed} inert={tray}>
+      <BoardTop time={ev.time} phase={ev.phase} read={read}>
+        {(round.accepted || task) && <button title={taskLabel} aria-label={taskLabel} onClick={() => setTask(!task)}>
+          {task ? <ArrowLeft size={16} /> : <ClipboardList size={16} />}{task ? '现场' : '记录'}
+        </button>}
+      </BoardTop>
+      {s.step > 0 && <div className="hallway" aria-live="polite">
+        <span>{service.closed ? '政务窗口已关闭' : '政务窗口开放'}</span>
+        <span>{preview && '推演 · '}{service.deadline ? '当日发号截止' : modes[service.service]}</span>
+        <span>待办 {service.queue}</span>
+      </div>}
+      {task ? <Student {...p} safety={safety} /> : <>
+        {intro && <CivicRecap key={story.active ?? 'overview'} open={!story.active && !round.accepted} />}
+        {story.citizenScreen}
+        {room === 'system' && s.step === 0 && s.inspected.length === layers.length && (
+          <div className="querySwitch" role="group" aria-label="查询回放">
+            {(['normal', 'incident'] as const).map(id => (
+              <button key={id} aria-pressed={story.playback === id} disabled={!interactive} onClick={() => {
+                story.setPlayback(id)
+                scene.current?.reset()
+              }}>{id === 'normal' ? '正常查询 · M01' : '本次查询 · M01 + M02'}</button>
+            ))}
+          </div>
+        )}
+        {(!intro || story.active || round.accepted) && guide?.info}
+        {error && guide?.bubble}
+        <SceneEvidence r={round} room={room} safety={safety} story={story} />
+        {intro && <div className="aiLinks">
+          <button onClick={() => story.point('citizen')}><Smartphone />{story.citizenScreen ? '收起手机快照' : '查看手机快照'}</button>
+          <button onClick={read}><Scale />查阅授权</button>
+        </div>}
+        <div className="storyActions">{guide?.actions}</div>
+      </>}
+      <div className="aiFoot">值班安全工程师 · {s.diagnosis && !s.revealed ? '等待教师确认' :
+        s.step < 3 && !gate(round) ? '等待教师发布' : '示例草稿可编辑'}</div>
+    </aside>}
+    {indoor && reading && <Reader lesson={s} initial={material} close={() => setReading(false)} />}
+  </>
 }

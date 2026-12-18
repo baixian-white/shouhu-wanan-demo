@@ -286,7 +286,7 @@ nav button.active:after {
   }
 }
 .float,
-.notice,
+.cityAlerts,
 .compass {
   background: var(--glass);
   backdrop-filter: blur(14px);
@@ -295,7 +295,7 @@ nav button.active:after {
   border-radius: var(--rad);
   z-index: 2;
 }
-.weather,
+.cityStatus,
 .locationBar {
   position: absolute;
   top: 22px;
@@ -309,6 +309,8 @@ nav button.active:after {
 }
 .weather {
   padding: 0 14px;
+  height: 100%;
+  gap: 10px;
 }
 .weather strong {
   font-size: 18px;
@@ -463,12 +465,8 @@ nav button.active:after {
 }
 .compass {
   border-radius: 50%;
-  height: 52px;
-  width: 52px;
-  position: absolute;
-  top: 21px;
-  right: var(--gutter);
-  z-index: 2;
+  height: 44px;
+  width: 44px;
   box-shadow:
     var(--shadow),
     inset 0 0 0 4px #fff,
@@ -574,97 +572,108 @@ nav button.active:after {
 }
 .cityAlerts {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: var(--gutter);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  width: min(980px, calc(100% - 240px));
-  z-index: 2;
+  right: var(--gutter);
+  top: 22px;
+  width: 290px;
+  overflow: hidden;
+  --spot: var(--green);
 }
+.cityAlerts:has(.alertHeader[aria-expanded=false]) { width: auto }
+.cityAlerts button:focus-visible { outline-offset: -3px }
+.alertHeader {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  justify-content: flex-start;
+  color: var(--ink);
+  font-weight: 700;
+}
+.alertHeader > svg:first-child { color: var(--green) }
+.alertHeader span {
+  background: var(--mint);
+  color: var(--deep);
+  font-size: 12px;
+  line-height: 19px;
+  min-width: 19px;
+  border-radius: 50%;
+}
+.alertHeader > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform var(--ui);
+}
+.alertHeader[aria-expanded=true] > svg:last-child { transform: rotate(180deg) }
+.alertHeader:hover { color: var(--green) }
+.tierPicker {
+  display: flex;
+  margin: 0 12px 4px;
+  border-radius: 7px;
+  background: #eaf0ed;
+  padding: 3px;
+  gap: 3px;
+}
+.tierPicker button {
+  flex: 1;
+  height: 28px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--deep);
+}
+.tierPicker button:hover { background: var(--paper) }
+.tierPicker button[aria-pressed=true] { background: var(--green); color: white }
+.cityAlerts ul { list-style: none; margin: 0; padding: 0 }
+.cityAlerts li + li { border-top: 1px solid var(--line) }
+.notice[data-incident=guard] { --spot: #76548b }
+.notice[data-incident=fleet] { --spot: #79531a }
 .notice {
-  position: relative;
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 12px 8px 16px;
   display: grid;
-  justify-content: stretch;
+  grid-template-columns: 8px minmax(0, 1fr) 17px;
   align-content: center;
-  gap: 5px;
+  gap: 4px 10px;
   text-align: left;
-  min-width: 0;
-  padding: 15px 117px 15px 20px;
-  box-shadow:
-    0 5px 29px #0d231c42,
-    0 1px 6px #37281326;
 }
-.notice.ended { --spot: var(--green) }
-.notice .notice-meta i, .notice .notice-meta:before, .notice .go { background: var(--spot) }
-.notice .notice-meta { font-size: 12px; white-space: nowrap }
+.notice:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--spot);
+  border-radius: 50%;
+}
+.notice strong { font-size: 15px; line-height: 1.35 }
 .notice-meta {
+  grid-column: 2;
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #637774;
-  font-weight: 500;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
 }
-.notice-meta:before {
-  content: '';
-  position: absolute;
-  top: 17px;
-  left: -1px;
-  width: 4px;
-  height: 19px;
-  background: var(--red);
-  border-radius: 0 3px 3px 0;
+.notice-meta em { height: 11px }
+.notice > svg {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  color: var(--muted);
+  transition: transform var(--ui);
 }
-.notice-meta i,
+.notice.ended { --spot: #93a9a4; color: var(--muted) }
+.notice:hover { background: var(--mint) }
+.notice:hover > svg { transform: translateX(2px); color: var(--green) }
+.eventSet h3 { color: var(--deep) }
+.eventSet .eventRow { margin: 8px 0; padding: 10px 12px; background: var(--paper) }
+.eventSet .eventRow strong { font-size: 15px }
+.eventSet .eventRow span span { font-size: 13px }
 .dot,
-.mapCredit i,
-.hallway i {
+.mapCredit i {
   display: inline-block;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #eb553d;
-}
-.notice-meta em {
-  height: 11px;
-  margin: 0 2px;
-}
-.notice strong {
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.38;
-}
-.excerpt {
-  font-size: 13px;
-  line-height: 1.55;
-  color: #556864;
-}
-.go {
-  width: 95px;
-  height: 38px;
-  position: absolute;
-  right: 14px;
-  top: calc(50% - 19px);
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 6px;
-  color: white;
-  transition: transform var(--ui);
-}
-.notice:hover .go {
-  transform: translateX(3px);
-  filter: brightness(0.9);
-}
-.ended i,
-.mapCredit i,
-.hallway i {
-  background: #16a180;
 }
 .mapCredit {
   z-index: 1;
@@ -685,27 +694,6 @@ nav button.active:after {
 .mapCredit i {
   background: #8befbf;
 }
-.hallway {
-  position: absolute;
-  left: var(--gutter);
-  bottom: var(--gutter);
-  height: 38px;
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  gap: 0;
-  padding: 0 5px;
-}
-.hallway span,
-.hallway strong {
-  padding: 0 10px;
-}
-.hallway span {
-  border-left: 1px solid var(--line);
-}
-.hallway i {
-  margin-right: 7px;
-}
 .fallback {
   position: absolute;
   inset: 0;
@@ -723,9 +711,14 @@ nav button.active:after {
 .split .fallback {
   right: var(--panel);
 }
-@media (max-width: 1340px) and (min-width: 741px) {
-  .cityAlerts { width: min(960px, calc(100% - 160px)) }
-  .world:has(.cityAlerts) .mapCredit { top: 81px; bottom: auto }
+@media (max-width: 1120px), (max-height: 760px) {
+  .cityAlerts { width: 258px; top: 14px }
+  .alertHeader { height: 38px; font-size: 14px }
+  .tierPicker { margin: 0 9px 2px }
+  .tierPicker button { height: 26px }
+  .notice { min-height: 51px; padding: 6px 10px 6px 12px; gap: 2px 8px }
+  .notice-meta { gap: 5px; font-size: 11px }
+  .notice strong { font-size: 14px }
 }
 @media (max-width: 1120px) {
   :root {
@@ -756,9 +749,6 @@ nav button.active:after {
   .scenes button {
     padding: 0 7px;
   }
-  .notice { padding-right: 62px }
-  .notice .go { width: 34px; height: 34px; top: calc(50% - 17px) }
-  .notice .go span { display: none }
 }
 @media (max-width: 940px) {
   .brand small {
@@ -773,38 +763,30 @@ nav button.active:after {
   .user > i {
     display: none;
   }
-  .weather,
+  .cityStatus,
   .locationBar {
     top: 14px;
   }
-  .place {
-    font-size: 13px;
-  }
+  .place svg { width: 14px }
   .place span {
-    height: 32px;
-    padding: 0 10px;
-  }
-  .notice {
-    padding: 12px 54px 12px 15px;
-  }
-  .notice .notice-meta { gap: 4px; font-size: 11px }
-  .notice .go { right: 10px }
-  .notice strong {
-    font-size: 18px;
-  }
-  .notice .excerpt {
-    font-size: 13px;
-  }
-  .hallway {
     font-size: 12px;
-  }
-  .hallway span,
-  .hallway strong {
-    padding: 0 6px;
+    height: 32px;
+    gap: 4px;
+    padding: 0 7px;
   }
   .split .mapTools {
     right: calc(var(--panel) + 9px);
   }
+}
+@media (max-width: 740px), (max-height: 640px) {
+  .world:has(.cityAlerts) .mapTools {
+    bottom: var(--gutter);
+    grid-auto-flow: column;
+    align-items: center;
+  }
+  .world:has(.cityAlerts) .mapTools .toolStack { display: flex }
+  .world:has(.cityAlerts) .mapTools .toolStack > button + button:after { display: none }
+  .world:has(.cityAlerts) .mapMenu { bottom: 54px; right: 0 }
 }
 @media (max-width: 740px) {
   .editionBadge {
@@ -867,31 +849,22 @@ nav button.active:after {
     font-size: 12px;
     gap: 5px;
   }
-  .compass {
-    top: 13px;
-    width: 44px;
-    height: 44px;
+  .cityStatus {
+    flex-direction: column;
+    height: auto;
+    gap: 9px;
   }
   .weather {
-    height: 36px;
-    font-size: 12px;
-    padding: 0 10px;
-    gap: 6px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
   }
-  .weather strong {
-    font-size: 16px;
-  }
-  .weather svg {
-    width: 19px;
-  }
+  .weather > :not(.sun) { display: none }
   .place span {
     font-size: 12px;
     padding: 0 9px;
     height: 31px;
     gap: 5px;
-  }
-  .place svg {
-    width: 14px;
   }
   .place i {
     height: 15px;
@@ -901,40 +874,19 @@ nav button.active:after {
     height: 34px;
     padding: 0 10px;
   }
-  .cityAlerts {
-    left: var(--gutter);
-    right: var(--gutter);
-    bottom: var(--gutter);
-    transform: none;
-    width: calc(100% - var(--gutter) * 2);
-    grid-template-columns: 1fr;
-    gap: 7px;
-  }
-  .notice {
-    padding: 9px 53px 9px 14px;
+  .world:not([data-tier="2"]) .place span {
+    font-size: 12px;
+    padding-inline: 6px;
     gap: 3px;
   }
-  .notice .go {
-    width: 35px;
-    height: 35px;
-    right: 13px;
-    top: calc(50% - 17px);
+  @media (max-width: 370px) {
+    .world:not([data-tier="2"]) .place svg { display: none }
   }
-  .notice strong {
-    font-size: 17px;
+  .cityAlerts {
+    width: min(246px, calc(100% - 80px));
   }
-  .notice .excerpt {
-    display: none;
-  }
-  .world:has(.cityAlerts) .mapTools {
-    bottom: 167px;
-    grid-auto-flow: column;
-    align-items: center;
-  }
-  .world:has(.cityAlerts) .mapTools .toolStack { display: flex }
-  .world:has(.cityAlerts) .mapTools .toolStack > button + button:after { display: none }
+  .notice { min-height: 47px; padding-block: 5px }
   .world:has(.cityAlerts) .mapMenu { bottom: 46px; right: 0 }
-  .world:has(.cityAlerts) .mapCredit { bottom: 174px }
   .mapTools,
   .split .mapTools {
     right: var(--gutter);
@@ -958,11 +910,7 @@ nav button.active:after {
     right: 46px;
     width: 212px;
   }
-  .mapCredit {
-    bottom: 125px;
-    font-size: 10px;
-  }
-  .inside .mapTools,
+  .mapCredit { font-size: 10px }
   .world:has(.back) .mapTools {
     bottom: 65px;
   }
@@ -992,16 +940,6 @@ nav button.active:after {
   .scenes button svg {
     width: 15px;
   }
-  .hallway {
-    height: 34px;
-    font-size: 11px;
-    left: 10px;
-    padding: 0 2px;
-    bottom: 13px;
-  }
-  .split .hallway {
-    bottom: calc(54% + 10px);
-  }
   .split .fallback {
     right: 0;
     bottom: 54%;
@@ -1012,7 +950,7 @@ nav button.active:after {
   }
 }
 @media (max-width: 420px) {
-  .world:has(.cityAlerts) .mapCredit { bottom: 216px }
+  .world:has(.cityAlerts) .mapCredit { bottom: 62px }
 }
 @media (max-width: 365px) {
   .user > .class-state svg {
@@ -1021,21 +959,21 @@ nav button.active:after {
   .topbar .user {
     gap: 6px;
   }
-  .scenes button:not(:last-child) svg,
-  .hallway span:last-child {
+  .scenes button:not(:last-child) svg {
     display: none;
   }
   nav button {
     font-size: 13px;
   }
-  .notice .notice-meta { gap: 3px; font-size: 10px }
-  .notice strong { font-size: 16px }
-  .world:has(.cityAlerts) .mapCredit { display: none }
+}
+@media (max-height: 670px) and (max-width: 740px) {
+  .notice { min-height: 38px }
+  .notice-meta { display: none }
+  .notice > svg { grid-row: 1 }
 }
 @media (max-height: 610px) and (max-width: 740px) {
   .secondary,
   .world:has(.cityAlerts) .mapTools .toolStack.secondary,
-  .hallway,
   .mapCredit {
     display: none;
   }

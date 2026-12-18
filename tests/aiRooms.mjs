@@ -4,8 +4,8 @@ import { Box3, Ray, Vector3 } from 'three'
 import { objects, rooms, voices } from '../src/ai/story.ts'
 import { buildAiRoom } from '../src/world/aiRooms.ts'
 
-const idle = Object.freeze({ plan: '', layers: 0, tested: false, result: '', pass: 0, block: 0 })
-const trial = Object.freeze({ plan: 'layered', layers: 7, tested: true, result: 'corrected', pass: 8, block: 6 })
+const idle = Object.freeze({ plan: '', layers: 0, tested: false, result: '', answered: 0, covered: 0 })
+const trial = Object.freeze({ plan: 'layered', layers: 7, tested: true, result: 'corrected', answered: 4, covered: 3 })
 
 function signs(node) {
   const names = []
@@ -41,6 +41,8 @@ test('The same museum distinguishes the exhibit from each outcome at the termina
   }
   room.update(1, idle)
   assert.doesNotMatch(signs(room.node), /纠正|拒答|待核|错误/)
+  assert.match(signs(room.node), /引用核查/)
+  assert.doesNotMatch(signs(room.node), /R-07|告警/)
 })
 
 test('A new plan highlights only its own route in the meeting', () => {
@@ -66,24 +68,24 @@ test('Lab connections follow the three switches independently and untested edits
   }
 })
 
-test('Only the tested plan displays the actual block and pass totals in the monitoring hall', () => {
+test('Only the tested plan displays the actual fact-check and science sample counts', () => {
   const room = buildAiRoom('monitor')
   for (const plan of ['strong', 'layered']) {
     room.update(1, { ...trial, plan })
     const selected = room.node.getObjectByName(plan)
-    assert.match(signs(selected), /拦截.*6/)
-    assert.match(signs(selected), /放行.*8/)
-    assert.doesNotMatch(signs(room.node.getObjectByName(plan === 'strong' ? 'layered' : 'strong')), /拦截.*6|放行.*8/)
+    assert.match(signs(selected), /核验.*3\/3/)
+    assert.match(signs(selected), /作答.*4\/4/)
+    assert.doesNotMatch(signs(room.node.getObjectByName(plan === 'strong' ? 'layered' : 'strong')), /核验.*3\/3|作答.*4\/4/)
   }
   room.update(2, idle)
-  assert.doesNotMatch(signs(room.node), /拦截.*6|放行.*8/)
+  assert.doesNotMatch(signs(room.node), /核验.*3\/3|作答.*4\/4/)
 })
 
 test('监测厅重演后两块大屏分别显示上轮和本轮的实战回流参数', () => {
   const room = buildAiRoom('monitor')
-  room.update(1, {...trial, pass: 88, block: 93, previous: { plan: 'strong', pass: 54, block: 94 }})
+  room.update(1, {...trial, previous: { plan: 'strong', answered: 2, covered: 0 }})
   const prior = signs(room.node.getObjectByName('strong'))
   const current = signs(room.node.getObjectByName('layered'))
-  assert.match(prior, /上轮.*94%.*54%/s)
-  assert.match(current, /本轮.*93%.*88%/s)
+  assert.match(prior, /上轮.*0\/3.*2\/4/s)
+  assert.match(current, /本轮.*3\/3.*4\/4/s)
 })

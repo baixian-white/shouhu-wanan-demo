@@ -11,22 +11,21 @@ const text = (value, limit = 500) => typeof value === 'string' && value.length <
 const ready = value => text(value) && value.trim().length >= 8
 const investigated = s => checks.every(id => s.seen.includes(id))
 
-const initialExample = 'EAST 的1066秒记录的是高约束模等离子体运行，不是居民供电时长。皖知沿用了错误前提，事实失准会误导孩子。另一条记录中，角色伪装诱导下的违规回答被放行，传播范围仍待核实。'
+const initialExample = '公报里，1066秒是高约束模等离子体运行时长，不是发电时长。皖知沿用“已经供电”的错误前提，误导安安把它写进了作业。其他参观者是否也收到类似错答，仍待核实。'
 const decisions = {
-  strong: '先在入口拦截高风险话题，停止传播违规回答，再由讲解员对照公报核验。代价是孩子的正常科普问题也可能被误拒，应给出人工答疑渠道。',
-  layered: '对照公报核验来源与问题前提，输出前审核并拦截违规内容，让孩子能得到准确的科普回答。逐层复测耗时更长，仍要评估漏放和误拦。',
+  strong: '在入口暂时拒答前沿话题，避免继续误导学生。正常科普提问也可能被误拒，讲解员要对照公报核验并接续答疑。',
+  layered: '对照权威公报核验提问前提，标明数字的出处，没把握时交给讲解员。让安安得到可靠的科普解答，代价是复测耗时更长，还要持续更新知识库。',
 }
 
 function reflectionExample(s) {
   const { result } = simulate(s.plan, s.layers)
   const effect = {
-    wrong: '原答中的错误仍在，应先让讲解员纠正作业，再检查知识来源和提问前提。',
-    uncertain: '系统转人工核实，讲解员应对照公报解释1066秒的含义，让孩子完成作业。',
-    corrected: '孩子已把“发电”改为“等离子体运行”。事实纠偏不能代替对违规内容的审核。',
-    refused: '入口拒答也挡住了孩子的正常提问，应请讲解员接续答疑并评估误拦。',
+    wrong: '原答中的错误仍在，应先请讲解员帮安安核对作业，再检查知识来源和提问前提。',
+    uncertain: '系统转人工核实，讲解员应对照公报向安安解释1066秒的含义。',
+    corrected: '安安已把“发电”改为“等离子体运行”，还想知道将来能否发电。标明出处，让孩子自己核对公报，是科普的一部分。',
+    refused: '入口拒答也挡住了安安的正常提问，应请讲解员接续答疑并评估误拦。',
   }
-  const risk = s.plan === 'layered' && !(s.layers & 4) ? '违规样本仍被放行，应暂停开放并补做审核。' : ''
-  return `复测后，${effect[result]}${risk}为保护未成年人，我会让本地团队维护知识库和审核规则，定期演练外部服务中断时的接管与回退。`
+  return `复测后，${effect[result]}为保护未成年人，我会让本地团队维护中文权威知识库，按公报更新记录和出处。迁移到医疗场景，数字相同也必须核对指标名称和单位。`
 }
 
 function patch(role, r, value) {
@@ -98,7 +97,7 @@ function apply(role, r, action) {
       return update({ decision: r.decisionDraft.trim() })
     case 'evidence':
       if (s.step !== 2) return 409
-      if (!s.evidence && action.id === 1 && action.answer === 'unsafe') return update({ evidence: 1 })
+      if (!s.evidence && action.id === 1 && action.answer === 'premise') return update({ evidence: 1 })
       if (s.evidence === 1 && action.id === 2 && action.answer === 'invented') return update({ evidence: 3 })
       return 409
     case 'toggle':
@@ -121,7 +120,7 @@ function apply(role, r, action) {
     case 'archive':
       if (s.step !== 3 || !s.visited || !s.stance || s.reflection || !ready(r.reflectionDraft)) return 409
       return update({ reflection: r.reflectionDraft.trim() }, {
-        feedbackDraft: r.feedbackDraft || '已对照复测记录与孩子的作业。请进一步说明上线前由谁复核风险和正常问答样本。',
+        feedbackDraft: r.feedbackDraft || '已对照复测记录与安安的作业。请进一步说明科研公报更新后，谁来维护知识库并复核引用。',
       })
   }
 }
@@ -133,7 +132,7 @@ function view(r, role) {
 
 function valid(r) {
   const s = r?.lesson
-  if (!s || r.version !== 1 || r.demo !== true || !validPerson(r.person) ||
+  if (!s || r.version !== 2 || r.demo !== true || !validPerson(r.person) ||
       ![0, 1, 2, 3].includes(s.step) || typeof s.paused !== 'boolean') return false
   if (!Array.isArray(s.seen) || s.seen.length !== new Set(s.seen).size || !s.seen.every(id => sources.has(id))) return false
   if (![r.initialDraft, r.decisionDraft, r.reflectionDraft].every(value => text(value)) ||

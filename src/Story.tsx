@@ -7,8 +7,9 @@ import {
 import { events, getFinding, getService, layers, outcomeDetails, verification } from './lesson'
 import { availableRooms, currentRoom, failedTest, rooms, type Safety } from './lesson/journey'
 import { progressRecords } from './lesson/materials'
-import { gate, incidentBrief, modes, planLabel, verdict, type PanelProps, type Round } from './round'
-import { conditionLabel, Progress } from './Student'
+import { incidentBrief, modes, planLabel, verdict, type PanelProps, type Round } from './round'
+import { conditionLabel, PlanOptions } from './Student'
+import { EventRecap } from './CaseLayout'
 import type { SceneControls } from './world/engine'
 import type { Room, TargetId } from './world/scene'
 
@@ -67,7 +68,20 @@ function lobbyReport(r: Round, target?: TargetId): [string, string, TargetId?] {
   if (s.revealed) return ['参保进度查询 · 已核实', '已确认一次越权回传。请与医保、技术和窗口负责人会商，确定受理安排。']
   if (s.diagnosis) return ['核查记录已提交', '值班负责人正在复核，影响范围仍待核实。']
   if (s.initial) return ['政务服务中心 · 核查委托', '只核实本次查询的返回范围。不得调阅市民完整病历或参保档案。']
-  return [events[0].source, events[0].body, 'citizen']
+  return [events[0].source, events[0].body]
+}
+
+export function CivicRecap({ open }: { open: boolean }) {
+  return <EventRecap open={open}>
+    <p>市民甲拿着手机，快步走到医保窗口：</p>
+    <dl>
+      <dt>市民甲</dt><dd>我选的是“仅本人”，怎么还多了一条别人的记录？</dd>
+      <dt>窗口人员</dt><dd>您先别转发截图。我的系统也刚收到一条跨参保人告警。</dd>
+    </dl>
+    <p>手机上，市民甲的 <strong>M01</strong> 下面还有一行 <strong>M02</strong>。是页面显示错了，还是“一网通办”真的返回了别人的参保信息？</p>
+    <p>同一时间，医院急诊区的家属还在等异地就医备案：“家人等着结算，今天还能办吗？”</p>
+    <p><strong>今天 18:00 停止发号。</strong>怎样查清这次异常，既守住参保人的隐私，又不耽误急诊备案？</p>
+  </EventRecap>
 }
 
 function CitizenScreen({ close }: { close: () => void }) {
@@ -111,10 +125,13 @@ function CitizenScreen({ close }: { close: () => void }) {
 
 type Props = {
   p: PanelProps
+  indoor: boolean
   room: Room
   changeRoom: (id: Room) => void
   safety: Safety
   toggle: () => void
+  task: boolean
+  inspect: (showInfo: boolean) => void
   read: () => void
   reading: boolean
 }
@@ -125,14 +142,14 @@ export function RoomBar({ p, room, changeRoom, timeline, tray }: Pick<Props, 'ro
   const [open, setOpen] = useState(false)
   const s = p.r.lesson
   const available = availableRooms(s)
-  const Icon = places[room]
   useEffect(() => setOpen(false), [room, tray, s.step])
   return (
-    <div className="sceneNav float" onBlur={e => {
+    <div className="aiRoomTitle sceneNav" onBlur={e => {
       if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false)
     }}>
+      <time><Clock3 size={15} />{events[s.step].time}</time>
       <button aria-label="场景地图" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon size={18} />{rooms[room].title}<ChevronDown size={15} />
+        {rooms[room].title}<ChevronDown size={15} />
       </button>
       <button title="事件时间线" aria-label="事件时间线" onClick={() => { setOpen(false); timeline() }}>
         <History size={18} />
@@ -152,7 +169,7 @@ export function RoomBar({ p, room, changeRoom, timeline, tray }: Pick<Props, 'ro
   )
 }
 
-export function useStory({ p, room, changeRoom, safety, toggle, read, reading }: Props, live: boolean,
+export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: recording, inspect, read, reading }: Props, live: boolean,
   scene: RefObject<SceneControls | null>) {
   const { r, act, patch } = p
   const s = r.lesson
@@ -163,9 +180,11 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
   const [frame, setFrame] = useState(0)
   const [auto, setAuto] = useState(false)
   const [speaker, setSpeaker] = useState(0)
-  const citizenVisible = live && !reading && room === 'lobby' && focus === 'citizen' && !service.closed
-  function closeCitizen() {
+  const citizenVisible = live && !reading && !recording && room === 'lobby' && focus === 'citizen' && !service.closed
+  function reset() {
+    setAuto(false)
     setFocus(undefined)
+    scene.current?.reset()
   }
   useEffect(() => {
     if (focus === 'citizen' && !citizenVisible) setFocus(undefined)
@@ -181,16 +200,16 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
     setPlayback('incident')
     start(undefined)
     setSpeaker(0)
-    setAuto(room === 'meeting' && !s.decision && !r.previous && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-  }, [room, s.step, !!s.diagnosis, !!s.decision])
+    setAuto(indoor && room === 'meeting' && !s.decision && !r.previous && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }, [indoor, room, s.step, !!s.diagnosis, !!s.decision])
   useEffect(() => {
-    if (!auto || !live || reading) return
+    if (!auto || !live || reading || recording) return
     const timer = window.setTimeout(() => {
       if (speaker + 1 < speakers.length) setSpeaker(speaker + 1)
       else setAuto(false)
     }, 4800)
     return () => clearTimeout(timer)
-  }, [auto, live, speaker, reading])
+  }, [auto, live, speaker, reading, recording])
   useEffect(() => {
     if (playbackStart === undefined) return
     if (!live || reading) {
@@ -207,11 +226,13 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
 
   function point(id: TargetId) {
     if (!live || !rooms[room].targets.includes(id)) return
-    if (id === 'citizen' && citizenVisible) return closeCitizen()
     if (isReading(id)) {
       read()
       return
     }
+    const speaking = (id === 'staff' && !service.closed) || id === 'family' || speakers.some(key => key === id)
+    inspect(room === 'lobby' || room === 'review' || speaking)
+    if (id === 'citizen' && citizenVisible) return reset()
     setAuto(false)
     setFocus(id)
     if (id === 'citizen') return
@@ -247,10 +268,10 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
       act({ type: 'inspect', value: rooms.system.targets.indexOf(id) })
     }
     if (id === 'terminal' && s.step === 2 && !s.checked) act({ type: 'check' })
-    if (focus === id) scene.current?.reset()
+    if (focus === id && !speaking) scene.current?.reset()
     else scene.current?.examine(id)
   }
-  const active = auto ? speakers[speaker] : focus
+  const active = auto && !recording ? speakers[speaker] : focus
   const decision = s.decision ?? r.teamDraft
   const inspected = s.inspected
   const has = (target: TargetId) => {
@@ -262,15 +283,19 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
     if (target === 'desk') return !!s.receipt || s.relief
     return target === decision.plan
   }
-  const markers = rooms[room].targets.map(id => {
-    if ((id === 'prior' && !r.previous) || (service.closed && id === 'citizen')) return null
-    const [name, Icon] = points[id]
-    const label = service.closed && id === 'staff' ? '综合受理窗口' : name
-    const marked = has(id)
-    const locked = (id === 'query' || id === 'all') && r.previous?.plan === id
+  const objects = rooms[room].targets
+    .filter(id => !(id === 'prior' && !r.previous) && !(service.closed && id === 'citizen'))
+    .map(id => ({
+      id, name: id === 'query' ? '方案 A' : id === 'all' ? '方案 B'
+        : service.closed && id === 'staff' ? '综合受理窗口' : points[id][0],
+      marked: has(id), disabled: !live || ((id === 'query' || id === 'all') && r.previous?.plan === id),
+    }))
+  const markers = objects.map(({ id, name, marked, disabled }) => {
+    const [fullName, Icon] = points[id]
+    const label = id === 'staff' ? name : fullName
     return <button key={id} data-target={id} className={`hotspot${isReading(id) ? ' readingPoint' : ''}${active === id ? ' focused' : ''}${marked ? ' marked' : ''}`}
       aria-expanded={id === 'citizen' ? citizenVisible : undefined} aria-controls={id === 'citizen' && citizenVisible ? 'citizenScreen' : undefined}
-      aria-label={label} title={label} disabled={!live || locked} onClick={() => point(id)}>
+      aria-label={label} title={label} disabled={disabled} onClick={() => point(id)}>
       {marked ? <Check size={16} /> : <Icon size={16} />}<span>{label}</span>
     </button>
   })
@@ -281,30 +306,26 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
   )
   const task = (label: string) => command(label, toggle)
   const move = (id: Room, label: string) => command(label, () => changeRoom(id))
-  const message = (title: string, body: string, actions: React.ReactNode, warning = false) => (
-    <div className={`storySpeech${warning ? ' warning' : ''}`}>
-      <div aria-live="polite">
-        <b><i />{title}</b>
-        <p>{body}</p>
+  const message = (title: string, body: string, actions: React.ReactNode, warning = false) => ({
+    actions,
+    bubble: null,
+    info: <div className={`storySpeech${warning ? ' warning' : ''}`} aria-live="polite">
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </div>,
+  })
+  const dialogue = (id: TargetId, title: string, body: string, actions: React.ReactNode) => ({
+    actions,
+    info: null,
+    bubble: <div className="speakerBubble" data-speaker={id}>
+      <div className="storySpeech" aria-live="polite" aria-atomic="true">
+        <b><MessageCircle size={16} />{title}</b>
+        <p>{body.replace(/^“|”$/g, '')}</p>
       </div>
-      <div className="storyActions">{actions}</div>
-    </div>
-  )
-  const dialogue = (id: TargetId, title: string, body: string, actions: React.ReactNode) => (
-    <>
-      <div className="speakerBubble" data-speaker={id}>
-        <div className="storySpeech" aria-live="polite" aria-atomic="true">
-          <b><MessageCircle size={16} />{title}</b>
-          <p>{body.replace(/^“|”$/g, '')}</p>
-        </div>
-      </div>
-      <div className="storyActions speakerActions">{actions}</div>
-    </>
-  )
+    </div>,
+  })
 
   function guide() {
-    if (!live) return s.paused ? message('处置暂停', '当前进度已保留。', null)
-      : message('连接中断', '正在重新连接，请稍候。', null)
     if (room === 'lobby') {
       const [title, body, speaker] = lobbyReport(r, active)
       const next = currentRoom(s)
@@ -339,10 +360,9 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
     }
     if (room === 'meeting') {
       const i = speakers.findIndex(id => id === active)
-      const choose = () => { setAuto(false); setFocus(undefined); scene.current?.reset() }
       if (i >= 0) return dialogue(speakers[i], `${points[speakers[i]][0]} · ${s.decision ? '17:40 发言记录' : `${i + 1} / 4`}`, opinions[i], <>
         {i < 3 && command('下一位', () => point(speakers[i + 1]), true)}
-        {command('查看沙盘', choose)}
+        {command('查看沙盘', reset)}
       </>)
       if (s.decision) return message(s.step === 1 ? '处置方案已提交' : '17:40 会商记录',
         `${planLabel(s.decision.plan)}，${conditionLabel(s.decision)}。${s.step === 1
@@ -397,28 +417,55 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
       <>{command(replaying ? '结束回放' : r.previous ? '双轨同步回放' : '回放本轮', () => point('timeline'), true)}
         {s.revision ? command('查看成长档案', p.archive) : task('个人反思')}</>)
   }
-  const citizenScreen = citizenVisible && <CitizenScreen close={closeCitizen} />
-  return { active, point, markers, citizenScreen, closeCitizen, guide, playback, setPlayback, playbackStart }
+  const citizenScreen = citizenVisible && <CitizenScreen close={reset} />
+  return { active, point, markers, objects, citizenScreen, reset, guide, playback, setPlayback, playbackStart }
 }
 
 function isReading(id: TargetId) {
   return id === 'warrant' || id === 'file' || id === 'editor' || id === 'leaflet'
 }
 
-export function StoryStatus({ p, room }: Pick<Props, 'p' | 'room'>) {
-  const s = p.r.lesson
-  const status = s.step === 3 ? '当日发号截止' : s.diagnosis && !s.revealed ? '待教师确认'
-    : gate(p.r) ? `距截止 ${30 - s.step * 10} 分钟` : '待教师发布'
-  return <>
-    <div className="storyStatus float">
-      <time><Clock3 size={16} />{events[s.step].time}</time>
-      <Progress step={s.step} />
-      <small>{status}</small>
+export function SceneEvidence({ r, room, safety, story }: {
+  r: Round; room: Room; safety: Safety; story: ReturnType<typeof useStory>
+}) {
+  const s = r.lesson
+  if (room === 'system' && s.step === 0 && !s.diagnosis && story.playback === 'incident') return (
+    <ul className="caseEvidence" aria-label="核对进度">
+      {layers.map((layer, index) => {
+        const checked = s.inspected.includes(index)
+        return <li key={layer.title}>
+          <b>{layer.title}</b>
+          <span>{checked ? layer.badge : layer.duty}</span>
+          {checked ? <Check size={17} aria-label="已核对" /> : <small>待核对</small>}
+        </li>
+      })}
+    </ul>
+  )
+  if (room === 'meeting') {
+    if (s.decision) return <p className="aiQuote">{s.decision.reason}</p>
+    return <>
+      {speakers.some(id => story.active === id) && <h2>{events[1].title}</h2>}
+      <PlanOptions r={r} choose={story.point} />
+    </>
+  }
+  if (room === 'lab') return (
+    <div className="aiSwitches">
+      {(['parameters', 'authorization'] as const).map(id => (
+        <button key={id} role="switch" disabled={s.designPassed}
+          aria-checked={safety.value === 'both' || safety.value === id} onClick={() => story.point(id)}>
+          <span><b>{points[id][0]}</b>{id === 'parameters' ? '输入只作数据，查询含义不变' : '逐条核验参保记录归属'}</span>
+          <i />
+        </button>
+      ))}
     </div>
-    {room === 'lobby' && s.step === 0 && <section className="mission">
-      <b><ShieldCheck size={16} />值班安全工程师</b>
-      <strong>查清医保越权告警</strong>
-      <p>18:00 前还要保障急诊备案</p>
-    </section>}
+  )
+  if (room === 'clinic' && !s.receipt && !s.relief) return <>
+    <h3><Ticket size={18} />异地就医备案 · M04</h3>
+    <dl className="aiLines">
+      <dt>申请页面</dt><dd>已提交、待核验</dd>
+      <dt>受理簿</dt><dd>{s.checked ? '尚未发号' : '尚未核对'}</dd>
+      <dt>今日发号截止</dt><dd>18:00</dd>
+    </dl>
   </>
+  return null
 }
