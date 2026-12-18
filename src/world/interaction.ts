@@ -5,7 +5,7 @@ import { placeSpeech, type Rect } from './speech.ts'
 // Batched geometry can contain many different props. Pick their local volumes rather
 // than selecting an entire InstancedMesh (which might include a wall or the floor).
 type Spot<Id> = Omit<Target, 'id'> & { id: Id }
-export function interactions<Id extends string = TargetId>(container: HTMLElement, scene: T.Scene, compact = false) {
+export function interactions<Id extends string = TargetId>(container: HTMLElement, scene: T.Scene) {
   const ring = new T.Group()
   const arc = new T.RingGeometry(0.91, 1, 16, 1, 0, Math.PI * 0.39)
   const material = new T.MeshBasicMaterial({ color: 0xffb43a, side: T.DoubleSide, toneMapped: false })
@@ -53,13 +53,16 @@ export function interactions<Id extends string = TargetId>(container: HTMLElemen
   function draw(camera: T.Camera, w: number, h: number, active?: Id, closed = false) {
     ring.visible = false
     const bubble = container.querySelector<HTMLElement>('[data-speaker]')
-    const actions = bubble && container.querySelector<HTMLElement>('.speakerActions')
     const footprints: Rect[] = []
     let speaker: Spot<Id> | undefined
     let markerTop = Infinity
     let markerWidth = 0
     const small = w <= 740
-    const labelLimit = compact ? h - 40 : actions ? actions.offsetTop - (small && h > 635 ? 78 : 27) : h - (small ? 174 : 127)
+    const controls: Rect[] = []
+    for (const item of container.querySelectorAll<HTMLElement>('.aiTools, .aiRoomTitle, .aiWatermark, .objectPicker')) {
+      if (item.offsetWidth && item.offsetHeight)
+        controls.push({ x: item.offsetLeft, y: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight })
+    }
     for (const { target, label } of points) {
       const [cx, cy, cz] = target.center
       const [dx, dy, dz] = target.size
@@ -82,7 +85,9 @@ export function interactions<Id extends string = TargetId>(container: HTMLElemen
       for (let i = 0; i < 3 && footprints.some(p =>
         Math.abs(p.x + p.width / 2 - x) < (p.width + width) / 2 + 5 && Math.abs(p.y + 16 - y) < 39); i++) y -= 40
       const visible = width > 0 && Math.abs(v.z) <= 1 && x > width / 2 + 4 && x < w - width / 2 - 4 &&
-        y > (compact ? 25 : small ? 94 : 75) && y < labelLimit
+        y > 25 && y < h - 40 &&
+        !controls.some(box => x + width / 2 > box.x && x - width / 2 < box.x + box.width &&
+          y + 16 > box.y && y - 16 < box.y + box.height)
       if (bubble && target.id === bubble.dataset.speaker) {
         speaker = target
         if (visible) {
@@ -97,7 +102,7 @@ export function interactions<Id extends string = TargetId>(container: HTMLElemen
         label.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
       }
     }
-    if (!bubble || (!actions && !compact) || !speaker?.face) return
+    if (!bubble || !speaker?.face) return
     const [fx, fy, fz] = speaker.face
     v.set(fx, fy, fz).project(camera)
     const x = (v.x + 1) * w / 2, y = (1 - v.y) * h / 2
@@ -110,20 +115,27 @@ export function interactions<Id extends string = TargetId>(container: HTMLElemen
     const radius = Math.max(16, head, markerWidth / 2 - 7)
     const top = Math.min(markerTop, y - head)
     const bottom = projectY(speaker.center[1] - speaker.size[1] / 2)
-    const phone = container.querySelector<HTMLElement>('.citizenScreen')
-    const minY = compact ? Math.min(68,h*.14) : small && phone ? phone.offsetTop + phone.offsetHeight + 7 : small ? 98 : 74
-    const maxY = (actions?.offsetTop ?? h) - 10
-    const box = container.getBoundingClientRect()
-    const viewport = container.closest('.soloView') ?? container
-    for (const item of viewport.querySelectorAll<HTMLElement>('.mapTools, .mission, .hallway, .citizenScreen, .aiTools, .aiRoomTitle, .sViewModes, .soloPlace, .soloZoom')) {
-      const rect = item.getBoundingClientRect()
-      if (rect.width && rect.height)
-        footprints.push({ x: rect.x - box.x, y: rect.y - box.y, width: rect.width, height: rect.height })
+    const solo = container.closest('.soloView')
+    if (solo) {
+      const box = container.getBoundingClientRect()
+      for (const item of solo.querySelectorAll<HTMLElement>('.sViewModes, .soloPlace, .soloZoom')) {
+        const rect = item.getBoundingClientRect()
+        if (rect.width && rect.height)
+          controls.push({ x: rect.x - box.x, y: rect.y - box.y, width: rect.width, height: rect.height })
+      }
+    }
+    let minY = solo ? Math.min(68, h * .14) : 12, maxY = h - 10
+    if (small) {
+      for (const box of controls) {
+        if (box.width + bubble.offsetWidth <= w - 20) continue
+        if (box.y < h / 3) minY = Math.max(minY, box.y + box.height + 5)
+        if (box.y > h * 2 / 3) maxY = Math.min(maxY, box.y - 5)
+      }
     }
     const position = placeSpeech({ x, y, radius, top, bottom },
       { width: bubble.offsetWidth, height: bubble.offsetHeight },
-      { x: 10, y: minY, width: w - 20, height: maxY - minY }, footprints,
-      (container.dataset.room==='meeting' && !container.classList.contains('soloWorld')) || bubble.dataset.speaker==='family' || (small && !phone))
+      { x: 10, y: minY, width: w - 20, height: maxY - minY }, footprints.concat(controls),
+      container.dataset.room === 'meeting' || (solo && bubble.dataset.speaker === 'family') || small)
     if (bubble.dataset.side !== position.side) bubble.dataset.side = position.side
     bubble.style.setProperty('--tip-at', `${position.tip}px`)
     bubble.style.transform = `translate3d(${position.x}px,${position.y}px,0)`

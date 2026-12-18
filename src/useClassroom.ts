@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Action } from './lesson'
 import type { Round } from './round'
+import type { CourseProgress } from './alerts'
 
 type Snapshot<R> = {
   role: 'student' | 'teacher'
@@ -8,6 +9,7 @@ type Snapshot<R> = {
   epoch: string
   seq: number
   round: R
+  progress?: CourseProgress
 }
 type Command = Action | { type: 'patch'; value: Partial<Round> }
 type Pending<R, A> = {

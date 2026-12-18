@@ -123,7 +123,7 @@ export default function SoloCase() {
     if (!el || !page.current) return
     page.current.scrollTop += el.getBoundingClientRect().top-page.current.getBoundingClientRect().top-12
   }
-  useEffect(()=>{ document.title='守护皖安 · 第五幕 | 独立探索' },[])
+  useEffect(()=>{ document.title='守护皖安 · 案 7 | 独立探索' },[])
   useEffect(()=>{
     if (sheet) {
       modal.current?.showModal()
@@ -360,7 +360,7 @@ export default function SoloCase() {
   return <main className={'solo scale'+scale}>
     <header className="sHead">
       <button className="sBack" onClick={()=>{location.hash='city'}}><ArrowLeft size={19}/>皖安城</button>
-      <div><strong>最后的三十分钟</strong><small>第五幕 · 数字为民　/　独立探索</small></div>
+      <div><strong>最后的三十分钟</strong><small>案 7 · 数字为民　/　独立探索</small></div>
       <ol>{phases.map((p,i)=><li key={p} className={step>=i ? 'lit':''} aria-current={step===i?'step':undefined}>
         <i>{step>i || done ? <Check size={16}/> : i+1}</i>{p}</li>)}</ol>
       <time><Clock3 size={19}/>{clock(s.minute)}</time>

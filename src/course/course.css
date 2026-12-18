@@ -1,0 +1,26 @@
+.courseBoard .aiRecap dd { text-wrap: pretty }
+.courseBoard .aiRecap dt { max-width: 4em }
+.courseBoard .aiRecap dl { grid-template-columns: minmax(3em, max-content) 1fr }
+.courseBoard .aiRecap h2 { font-size: 19px }
+.courseBoard .aiLinks button { text-align: left }
+.courseBoard .aiChoices b { align-items: center; gap: 8px }
+.courseBoard .clueTabs { margin-block: 16px; gap: 5px }
+.courseBoard .clueTabs button { flex-basis: 28%; padding-inline: 3px; gap: 3px }
+.courseBoard .aiSwitches button { min-height: 74px }
+.courseBoard .aiSwitches button b { color: var(--teal); font-size: 15px }
+.courseBoard .aiSwitches i { flex-shrink: 0 }
+.recordSlip { margin-block: 18px; border-block: 1px solid var(--line) }
+.recordSlip h3 svg { color: var(--green) }
+.recordSlip > div { white-space: pre-line; padding: 14px; line-height: 1.85; color: #164c63; background: #edf6f9; font-size: 14px }
+.courseTrial[data-result=bad], .courseTrial[data-result=partial] { border-color: #c26624; background: #fff4e6 }
+.courseTrial[data-result=bad] h3, .courseTrial[data-result=partial] h3 { color: #964116 }
+.courseComparison > section { border-left: 3px solid #99b8b2; background: var(--soft); margin: 12px 0; padding: 12px 15px }
+.courseComparison > [data-result] { background: #fff4e6; border-color: #ca6721; color: #86441f }
+.courseComparison > [data-result=good] { color: var(--deep); background: var(--mint); border-color: var(--green) }
+.courseComparison p { margin: 5px 0 0 }
+@media (max-width: 800px) {
+  .courseBoard .aiRecap h2 { font-size: 17px }
+  .courseBoard .aiRecap dt { max-width: 3em }
+  .courseBoard .clueTabs button { font-size: 12px }
+  .courseBoard .clueTabs svg { display: none }
+}

@@ -1,10 +1,18 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { createFinish } from '../world/finish'
-import { buildAiRoom, type AiObject, type AiRoom, type AiVisual } from '../world/aiRooms'
+import type { Target } from '../world/scene'
 import { disposeMeshes, interactions } from '../world/interaction'
 
-export function mountScene(container: HTMLElement, select: (id: AiObject) => void, lost: () => void) {
+type RoomModel<Id, Visual> = {
+  node: T.Group
+  targets: (Omit<Target, 'id'> & { id: Id })[]
+  update: (time: number, state: Visual) => void
+}
+
+export function mountScene<Room extends string, Id extends string, Visual>(
+  container: HTMLElement, select: (id: Id) => void, lost: () => void, build: (room: Room) => RoomModel<Id, Visual>,
+) {
   const canvas = container.querySelector('canvas')!
   const renderer = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
   const finish = createFinish(renderer)
@@ -36,14 +44,14 @@ export function mountScene(container: HTMLElement, select: (id: AiObject) => voi
   floor.position.y = -0.51
   floor.receiveShadow = true
   scene.add(new T.HemisphereLight(0xe3f2ff, 0xded6cc, 2.25), key, floor)
-  const marks = interactions<AiObject>(container, scene, true)
-  const rooms = new Map<AiRoom, ReturnType<typeof buildAiRoom>>()
-  let room: ReturnType<typeof buildAiRoom> | undefined
-  let visual: AiVisual, active: AiObject | undefined, paused = false
+  const marks = interactions<Id>(container, scene)
+  const rooms = new Map<Room, RoomModel<Id, Visual>>()
+  let room: RoomModel<Id, Visual> | undefined
+  let visual: Visual, active: Id | undefined, paused = false
   let width = 0, height = 0, frame = 0, next = 0
   let flight: { eye: T.Vector3; at: T.Vector3; start: number; from: T.Vector3; aim: T.Vector3 } | undefined
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  function focus(id?: AiObject, instant = false) {
+  function focus(id?: Id, instant = false) {
     const point = room?.targets.find(t => t.id === id)
     const at = new T.Vector3(0, 2.45, 0)
     const eye = new T.Vector3(0.22, 0.68, 1)
@@ -133,8 +141,8 @@ export function mountScene(container: HTMLElement, select: (id: AiObject) => voi
   }
   frame = requestAnimationFrame(draw)
   return {
-    set(kind: AiRoom, state: AiVisual, id: AiObject | undefined, frozen: boolean) {
-      const incoming = rooms.get(kind) ?? buildAiRoom(kind)
+    set(kind: Room, state: Visual, id: Id | undefined, frozen: boolean) {
+      const incoming = rooms.get(kind) ?? build(kind)
       const changed = room !== incoming
       if (changed) {
         if (room) room.node.visible = false

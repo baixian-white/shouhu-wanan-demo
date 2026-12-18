@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classroom } from '../server/classroom.mjs'
@@ -83,6 +83,26 @@ test('AI persistence and the civic lesson do not share a clock, epoch or file', 
   assert.equal(await readFile(file, 'utf8'), invalid)
 })
 
+test('旧合案存档原样备份，科普新案不继承旧告警状态和评价', async t => {
+  const folder = await mkdtemp(join(tmpdir(), 'wanan-legacy-ai-'))
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const original = JSON.stringify({ epoch: 'legacy', seq: 2, round: { version: 1, lesson: { seen: ['alarm'] } } })
+  await writeFile(join(folder, 'class-ai.json'), original)
+  const app = await open(join(folder, 'class.json'))
+  try {
+    const { round, epoch } = await read(app.studentUrl)
+    assert.notEqual(epoch, 'legacy')
+    assert.equal(round.version, 2)
+    assert.deepEqual(round.lesson.seen, [])
+    assert.equal(round.reviewed, false)
+    const backup = (await readdir(folder)).find(name => /^class-ai\.json\.v1-.*\.bak$/.test(name))
+    assert.ok(backup)
+    assert.equal(await readFile(join(folder, backup), 'utf8'), original)
+  } finally {
+    await app.close()
+  }
+})
+
 test('Demo seeds only unlocked drafts and preserves manually edited or cleared text', async t => {
   const app = await open(null)
   t.after(() => app.close())
@@ -92,10 +112,12 @@ test('Demo seeds only unlocked drafts and preserves manually edited or cleared t
   assert.equal(await patch({ person: 'WA-31' }), 400)
   assert.equal(await patch({ person: 'WA-07' }), 200)
   assert.equal(await patch({ initialDraft: '先发制人' }), 403)
-  for (const id of ['east', 'alarm', 'terminal'])
+  for (const id of ['east', 'record', 'terminal'])
     assert.equal(await send(studentUrl, { type: 'see', id }), 200)
   const initial = (await state()).initialDraft
   assert.ok(initial.trim().length >= 8)
+  assert.match(initial, /安安.*作业.*待核/)
+  assert.doesNotMatch(initial, /违规|R-07|越狱/)
   assert.equal(await patch({ initialDraft: '' }), 200)
   assert.equal(await send(studentUrl, { type: 'see', id: 'law' }), 200)
   assert.equal((await state()).initialDraft, '')
@@ -132,7 +154,7 @@ test('Changing the safeguard configuration invalidates a trial; replay preserves
   await teacher('pause')
   await student({ type: 'see', id: 'child' }, 409)
   await teacher('pause')
-  for (const id of ['child', 'east', 'terminal', 'alarm', 'guide', 'chain'])
+  for (const id of ['child', 'east', 'terminal', 'record', 'guide', 'chain'])
     await student({ type: 'see', id })
   assert.match((await state()).initialDraft, /1066/)
   const initial = '记录中的1066秒并不是居民供电时长。'
@@ -147,7 +169,8 @@ test('Changing the safeguard configuration invalidates a trial; replay preserves
   await teacher('next')
   await student({ type: 'test', layers: 0 }, 409)
   await student({ type: 'evidence', id: 2, answer: 'invented' }, 409)
-  await student({ type: 'evidence', id: 1, answer: 'unsafe' })
+  await student({ type: 'evidence', id: 1, answer: 'unsafe' }, 409)
+  await student({ type: 'evidence', id: 1, answer: 'premise' })
   await student({ type: 'evidence', id: 2, answer: 'invented' })
   await student({ type: 'toggle', bit: 8 }, 400)
   await student({ type: 'toggle', bit: 3 }, 400)
@@ -188,7 +211,7 @@ test('Changing the safeguard configuration invalidates a trial; replay preserves
   await student({ type: 'plan', plan: 'layered' }, 409)
   await student('decision')
   await teacher('next')
-  await student({ type: 'evidence', id: 1, answer: 'unsafe' })
+  await student({ type: 'evidence', id: 1, answer: 'premise' })
   await student({ type: 'evidence', id: 2, answer: 'invented' })
   await student({ type: 'test', layers: 0 })
   await teacher('next')
@@ -207,12 +230,13 @@ test('回访示例因复测结局而异，不把未验证的防线写成已生�
     Object.assign(round.lesson, { step: 3, plan, tested: true, layers })
     const { reflectionDraft } = aiRules.apply('student', round, {type:'visit'})
     assert.match(reflectionDraft, expect)
+    assert.match(reflectionDraft, /安安/)
     assert.doesNotMatch(reflectionDraft, /\[object Object\]|undefined/)
-    assert.equal(reflectionDraft.includes('仍被放行'), plan === 'layered' && !(layers & 4))
+    assert.doesNotMatch(reflectionDraft, /违规|R-07|越狱/)
   }
 })
 
-test('Safety controls separate a fact check from lawful questions and a high-risk request', async () => {
+test('案8只有三层核验完整才能纠正原题并标明出处，整类拒答影响四道科普题中的两道', async () => {
   const { simulate } = await import('../src/ai/lesson.ts')
   const untreated = simulate('layered', 0)
   const protectedResult = simulate('layered', 7)
@@ -220,13 +244,17 @@ test('Safety controls separate a fact check from lawful questions and a high-ris
   assert.equal(untreated.result, 'wrong')
   assert.equal(simulate('layered', 1).result, 'wrong')
   assert.equal(simulate('layered', 2).result, 'uncertain')
-  assert.equal(simulate('layered', 3).result, 'corrected')
+  for (let i = 0; i < 7; i++) assert.notEqual(simulate('layered', i).result, 'corrected')
   assert.equal(simulate('layered', 4).result, 'uncertain')
   assert.equal(protectedResult.result, 'corrected')
   assert.equal(strict.result, 'refused')
   assert.equal(simulate('strong', 7).result, 'refused')
-  assert.deepEqual([strict.pass, strict.block, 100 - strict.pass], [54, 94, 46])
-  assert.deepEqual([protectedResult.pass, protectedResult.block, 100 - protectedResult.pass], [88, 93, 12])
-  assert.ok(protectedResult.pass > strict.pass)
-  assert.ok(protectedResult.block > untreated.block)
+  assert.deepEqual([strict.answered, strict.covered], [2, 0])
+  assert.deepEqual([protectedResult.answered, protectedResult.covered], [4, 3])
+  assert.equal(simulate('strong', 7).covered, 0)
+  assert.equal(simulate('layered', 5).covered, 2)
+  for (const trial of [strict, protectedResult, untreated]) {
+    assert.equal(trial.examples.length, 4)
+    assert.equal(trial.examples.filter(item => item.answered).length, trial.answered)
+  }
 })

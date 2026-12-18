@@ -320,17 +320,6 @@
   margin: 11px 0;
   font-size: 12px;
 }
-.stage:has(.archiveDrawer) .world {
-  visibility: hidden;
-  pointer-events: none;
-}
-.drawer.archiveDrawer {
-  width: 100%;
-  --inset: max(26px, calc(50% - 586px));
-}
-.archiveDrawer .scroll {
-  padding-block: 28px;
-}
 .archivePending {
   max-width: 640px;
   margin: 8px auto;
@@ -421,7 +410,7 @@
   }
 }
 @media (max-width: 740px) {
-  .teacherPage, .drawer.archiveDrawer {
+  .teacherPage {
     --edge: 16px;
     --inset: 16px;
     --bar: 64px;
@@ -489,15 +478,6 @@
     gap: 4px;
     font-size: 13px;
     padding-inline: 4px;
-  }
-  .archiveDrawer .drawerTitle {
-    flex-wrap: wrap;
-  }
-  .archiveDrawer .exports {
-    order: 1;
-  }
-  .archiveDrawer .scroll {
-    padding-block: 18px;
   }
   .scoreTable, .scoreTable tbody {
     display: block;

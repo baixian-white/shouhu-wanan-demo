@@ -9,6 +9,7 @@ import { plots, visibleLabels, type SiteId } from './layout'
 
 export type SceneState = {
   selected: SiteId | null
+  tier: number
   hall: HallState
   night: boolean
   tray: boolean
@@ -44,7 +45,6 @@ export function mountWorld(
   interact: (id: TargetId) => void,
   ready: () => void,
   failed: () => void,
-  enterAi: () => void,
 ): SceneControls {
   const canvas = container.querySelector('canvas')!
   const veil = container.querySelector<HTMLElement>('.veil')!
@@ -61,7 +61,7 @@ export function mountWorld(
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   const scene = new T.Scene()
-  const targets = interactions(container, scene, initial.standaloneHall)
+  const targets = interactions(container, scene)
   const camera = new T.PerspectiveCamera(32, 1, 0.45, 560)
   const ortho = new T.OrthographicCamera(-1, 1, 1, -1, camera.near, camera.far)
   let activeCamera: T.Camera = camera
@@ -181,11 +181,13 @@ export function mountWorld(
       }
     }
     const small = w <= 740
-    const panel = state.tray && !close
-    const drawer = panel ? container.parentElement?.querySelector<HTMLElement>('.drawer') : null
-    const right = !small && drawer ? drawer.offsetWidth : 0
-    const bottom = panel && small ? h * 0.54 : 0
     const p = plots.find((p) => p.id === state.selected)
+    const overview = kind === 'street' && !p
+    const panel = kind === 'street' && state.tray && !close
+    // Leave space for notifications on the right on tablets, above the sites on phones.
+    const right = overview && !small ? T.MathUtils.clamp((1460 - w) * 0.36, 0, 196)
+      : panel && !small ? Math.min(456, w * 0.43) : 0
+    const bottom = panel && small && p ? h * 0.54 : 0
     const viewWidth = w - right
     const viewHeight = h - bottom
     let target: T.Vector3, direction: T.Vector3, distance: number
@@ -196,26 +198,34 @@ export function mountWorld(
       direction = kind === 'lobby' ? vec(0.35, 0.69, 1)
         : kind === 'review' ? vec(0.05, 0.72, 1)
         : kind === 'meeting' ? vec(0.24, 0.72, 1) : vec(0.2, 0.7, 1)
-      const reserved = state.standaloneHall ? Math.min(80,h*.19) : panel ? (small ? 85 : 126) : small ? 282 : 227
-      distance = fitArea(
-        kind === 'lobby' ? 29.9 : state.standaloneHall ? 26.6 : 28.4,
-        Math.max(18.2, (16.8 * viewHeight) / Math.max(90, viewHeight - reserved)),
-      )
+      if (state.standaloneHall) {
+        const reserved = Math.min(80, h * .19)
+        distance = fitArea(kind === 'lobby' ? 29.9 : 26.6, Math.max(18.2, 16.8 * viewHeight / Math.max(90, viewHeight - reserved)))
+      } else distance = kind === 'lobby' ? fitArea(31.5, 21.6) : fitArea(28.4, small ? 21.6 : 19.8)
     } else if (p) {
       target = vec(p.x, p.h * 0.4, p.z + 0.45)
       direction = close ? vec(0.19, 0.45, 1) : vec(0.48, 0.67, 1)
       distance = fitArea(close ? 24 : 35, close ? 16.5 : p.h > 13 ? 31 : 25)
+    } else if (small) {
+      const frames = [
+        { target: vec(-12, 0.65, -10), direction: vec(-0.18, 1, 1), width: 162 },
+        { target: vec(2, 0.65, 15), direction: vec(0.16, 0.9, 1), width: 155 },
+        { target: vec(34, 0.65, 6), direction: vec(0.39, 0.8, 1), width: 110 },
+      ]
+      const frame = frames[state.tier]
+      target = frame.target
+      direction = frame.direction
+      distance = fitArea(frame.width, 164)
     } else {
-      // On portrait displays frame the two active landmarks together, not just city hall.
-      target = small ? vec(34, 0.65, 6) : vec(0, 0.65, 1.8)
+      target = vec(0, 0.65, 1.8)
       direction = state.free ? vec(0.39, 0.8, 1) : vec(1, 1, 1)
-      distance = fitArea(small ? 110 : 170, small ? 91 : state.free ? 94 : 106)
+      distance = fitArea(170, state.free ? 94 : 106)
     }
     return {
       target,
       camera: target.clone().addScaledVector(direction.normalize(), Math.min(distance, 460)),
       right,
-      bottom: state.standaloneHall ? 0 : kind !== 'street' && !panel ? (small ? 95 : 56) : bottom,
+      bottom: overview ? (small ? -222 : Math.min(0, h - 600)) : bottom,
     }
   }
   function citizenPose() {
@@ -223,19 +233,35 @@ export function mountWorld(
     const item = hall?.targets('lobby').find(target => target.id === 'citizen')
     if (!item) return pose('lobby')
     const target = vec(...item.center)
-    const small = w <= 740
-    // Leave the right side of the mobile view free for the citizen's speech.
-    const screen = container.querySelector<HTMLElement>('.citizenScreen')
-    const actions = container.querySelector<HTMLElement>('.speakerActions')
-    const top = screen ? screen.offsetTop + screen.offsetHeight : 295
-    const lower = actions ? actions.offsetTop - 5 : h - 70
-    const gap = Math.max(70, lower - top)
-    const distance = small ? Math.max(16, h * 5.6 / gap) : 14
-    return {
+    const distance = Math.max(14, 12 / camera.aspect)
+    target.y += w <= 740 ? 1.9 : 0.85
+    const closeUp = {
       target, camera: target.clone().addScaledVector(vec(0.25, 0.34, 1).normalize(), distance),
-      right: small ? w * 0.62 : -Math.min(360, w * 0.26),
-      bottom: small ? h - lower - top - 14 : 44,
+      right: 0,
+      bottom: 0,
     }
+    positionSpeaker(closeUp)
+    return closeUp
+  }
+  function positionSpeaker(end: Pose) {
+    // Very short split views need room above the speaker and between the lower controls.
+    if (w > 740 || h >= 270) return
+    end.bottom -= Math.min(h * 0.26, 270 - h)
+    end.right = Math.max(0, 390 - w)
+  }
+  function examination(id: TargetId) {
+    if (!hall || space === 'street' || !state.interactive) return
+    const item = hall.targets(space).find(item => item.id === id)
+    if (!item) return
+    const end = pose(space)
+    const delta = vec(...item.center).sub(end.target).multiplyScalar(0.64)
+    end.camera.lerp(end.target, space === 'clinic' ? 0.16 : w <= 740 ? 0.22 : 0.18).add(delta)
+    end.target.add(delta)
+    if (item.face && w <= 740 && !(id === 'staff' && state.hall.closed)) {
+      end.bottom = -h * 0.36
+      positionSpeaker(end)
+    }
+    return end
   }
   function apply(p: Pose) {
     controls.target.copy(p.target)
@@ -315,11 +341,6 @@ export function mountWorld(
     fit()
     city.roof.position.y = 0
     flight = undefined
-    if (state.selected === 'ai') {
-      if (!animate) enterAi()
-      else travel(pose('street', true), 1190, enterAi, true)
-      return
-    }
     if (animate) travel(pose(space), 810)
     else {
       apply(pose(space))
@@ -341,8 +362,17 @@ export function mountWorld(
     finish?.resize()
     camera.aspect = w / h
     camera.updateProjectionMatrix()
+    // Opening the split view resizes the canvas during the flight from the city.
+    if (flight?.lift) {
+      flight.to = pose('street', true)
+      return
+    }
     focus(false)
     if (space === 'lobby' && state.interactive && state.active === 'citizen') apply(citizenPose())
+    else if (state.active && container.querySelector('[data-speaker]')) {
+      const end = examination(state.active)
+      if (end) apply(end)
+    }
   }
   const observer = new ResizeObserver(resize)
   light()
@@ -415,17 +445,18 @@ export function mountWorld(
       projected.set(p.x, p.h + 0.76, p.z).project(activeCamera)
       const x = Math.round((projected.x + 1) * w * 0.5)
       const y = Math.round((1 - projected.y) * h * 0.5) - (w <= 740 ? 26 : 33)
-      return { id: p.id, x, y, width: marks[i].offsetWidth || 143 }
+      return { id: p.id, x, y, width: marks[i].offsetWidth || 143, current: marks[i].dataset.current === 'true' }
     })
-    const visible = state.labels && space === 'street' && !state.selected ? visibleLabels(views, w, h) : []
+    const obstacles = Array.from(container.querySelectorAll<HTMLElement>('.cityAlerts, .cityStatus, .mapTools, .mapCredit'),
+      el => ({ x: el.offsetLeft, y: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight }))
+    const candidates = views.filter(({ x, y, width, current }) => (w > 740 || current) &&
+      !obstacles.some(box => box.width && x + width / 2 + 4 > box.x && x - width / 2 - 4 < box.x + box.width &&
+        y + 22 > box.y && y - 22 < box.y + box.height))
+    const visible = state.labels && !state.selected ? visibleLabels(candidates, w, h) : []
     views.forEach(({ id, x, y }, i) => {
       const el = marks[i]
       const behindTray = state.tray && (w <= 740 || x + views[i].width / 2 > w - Math.min(w * 0.43, 456))
-      const blocked =
-        w > 740
-          ? (Math.abs(x - w / 2) < 353 && y > h - 179) || (x < 217 && y < 97) || (x > w - 122 && y > h - 266)
-          : y > h - 160 || (x < 210 && y < 90)
-      const show = visible.includes(id) && !behindTray && (!blocked || id === 'civic' || id === 'ai')
+      const show = visible.includes(id) && !behindTray
       el.style.visibility = show ? 'visible' : 'hidden'
       if (show) el.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
     })
@@ -480,6 +511,7 @@ export function mountWorld(
       ortho.right = -ortho.left
       ortho.position.copy(camera.position)
       ortho.quaternion.copy(camera.quaternion)
+      ortho.setViewOffset(w, h, right / 2, bottom / 2, w, h)
       ortho.updateProjectionMatrix()
       ortho.updateMatrixWorld()
       activeCamera = ortho
@@ -515,6 +547,8 @@ export function mountWorld(
       } else if (state.standaloneHall && (state.focusTarget!==prev.focusTarget ||
           (space==='lobby' && state.lobbyShot!==prev.lobbyShot))) {
         travel(pose(space), 520)
+      } else if (w <= 740 && prev.tier !== state.tier && !state.selected) {
+        travel(pose('street'), 420)
       } else if (prev.tray !== state.tray && state.selected && !flight?.lift) {
         travel(pose(space), 450)
       } else if (space === 'lobby' && prev.active === 'citizen' && !state.active && !state.tray) {
@@ -532,11 +566,6 @@ export function mountWorld(
     reset: () => focus(),
     skip() {
       if (!flight) return
-      if (state.selected === 'ai') {
-        flight = undefined
-        enterAi()
-        return
-      }
       if (flight.lift) showRoom(state.hall.view)
       apply(pose(space))
       flight = undefined
@@ -544,15 +573,8 @@ export function mountWorld(
       veil.style.opacity = '0'
     },
     examine(id) {
-      if (!hall || space === 'street' || !state.interactive) return
-      const item = hall.targets(space).find(item => item.id === id)
-      if (!item) return
-      const end = pose(space)
-      const delta = vec(...item.center).sub(end.target).multiplyScalar(0.64)
-      end.camera.lerp(end.target, space === 'clinic' ? 0.16 : w <= 740 ? 0.22 : 0.18).add(delta)
-      end.target.add(delta)
-      if (id === 'staff' && !state.hall.closed && w <= 740) end.bottom = Math.min(0, h - 575)
-      travel(end, 460)
+      const end = examination(id)
+      if (end) travel(end, 460)
     },
     zoom(factor) {
       if (flight) return

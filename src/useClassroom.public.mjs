@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { aiRules } from '../server/ai.mjs'
 import { civicRules } from '../server/civic.mjs'
 import { restore } from './round.ts'
+import { courseIds, courseRules } from './course/rules.ts'
 
 const role = window.parent === window ? 'teacher' : 'student'
 const studentUrl = role === 'teacher' ? new URL('./', location.href).href : undefined
@@ -16,6 +17,15 @@ const cases = {
     },
   },
   '/api/ai': aiRules,
+  ...Object.fromEntries(courseIds.map(id => [`/api/course/${id}`,courseRules(id)])),
+}
+
+function progress() {
+  return Object.fromEntries(courseIds.map(id => {
+    const path = `/api/course/${id}`
+    const { step, paused, seen, reflection } = read(`shouhu-wanan:demo:${path}`,cases[path]).round.lesson
+    return [id,{step,paused,started:!!seen,archived:!!reflection}]
+  }))
 }
 
 // sessionStorage is shared with same-origin frames but not with other visits.
@@ -43,7 +53,8 @@ export function useStream(endpoint, _draft, enabled = true) {
   const [error, setError] = useState('')
 
   function show({ epoch, seq, round }) {
-    setSnapshot({ role, studentUrl, epoch, seq, round: rules.view(round, role) })
+    setSnapshot({ role, studentUrl, epoch, seq, round: rules.view(round, role),
+      progress: endpoint === '/api/class' ? progress() : undefined })
   }
 
   useEffect(() => {

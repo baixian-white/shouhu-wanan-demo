@@ -39,7 +39,6 @@
 }
 .drawerTitle,
 .drawerFoot,
-.stepStatus,
 .actions,
 .profile,
 .clockRow,
@@ -86,14 +85,6 @@
   line-height: 1.38;
   margin-top: 3px;
 }
-.drawerTitle time {
-  font-size: 22px;
-  font-weight: 640;
-  color: var(--deep);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.drawerTitle time small,
 .fine,
 .metaLine,
 .subtle,
@@ -104,10 +95,6 @@
   font-size: 13px;
   font-weight: 400;
 }
-.drawerTitle time small {
-  display: block;
-  font-size: 12px;
-}
 .drawerFoot {
   border-top: 1px solid var(--line);
   justify-content: space-between;
@@ -115,15 +102,6 @@
 }
 .drawerFoot button {
   flex-shrink: 0;
-}
-.stepStatus {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  font-weight: 650;
-}
-.stepStatus small {
-  font-size: 12px;
 }
 .drawer button svg,
 .soft svg,
@@ -370,14 +348,14 @@
   background: #d6efe2;
   color: #0f735e;
 }
-.drawer label:not(.check) {
+:is(.drawer, .caseTask) label:not(.check) {
   display: block;
   font-weight: 600;
   margin: 12px 0 5px;
 }
-.drawer textarea,
-.drawer select,
-.drawer input:not([type='checkbox']) {
+:is(.drawer, .caseTask) textarea,
+:is(.drawer, .caseTask) select,
+:is(.drawer, .caseTask) input:not([type='checkbox']) {
   display: block;
   width: 100%;
   border: 1px solid #cddad4;
@@ -390,14 +368,11 @@
   font-size: 14px;
   font-weight: 400;
 }
-.drawer textarea:focus,
-.drawer select:focus,
-.drawer input:focus {
+:is(.drawer, .caseTask) :is(textarea, select, input):focus {
   outline: 2px solid #1b9e7d55;
   border-color: var(--green);
 }
-.drawer textarea::placeholder,
-.drawer input::placeholder {
+:is(.drawer, .caseTask) :is(textarea, input)::placeholder {
   color: #758680;
 }
 .check {
@@ -511,12 +486,6 @@
   field-sizing: content;
   min-height: 44px;
   max-height: 180px;
-}
-.scroll:has(.planOptions) .brief {
-  padding-block: 8px;
-}
-.scroll:has(.planOptions) .work {
-  margin-top: 10px;
 }
 .decisionDetails {
   display: flex;
@@ -931,13 +900,6 @@ details[open] > summary {
     font-size: 18px;
     margin: 0;
   }
-  .drawerTitle time {
-    font-size: 16px;
-    line-height: 1.25;
-  }
-  .drawerTitle time small {
-    font-size: 11px;
-  }
   .scroll {
     padding: 10px var(--inset) 18px;
   }
@@ -959,9 +921,6 @@ details[open] > summary {
   }
   .progress {
     margin-bottom: 5px;
-  }
-  .stepStatus small {
-    font-size: 11px;
   }
   .toast {
     top: calc(var(--bar) + 69px);
@@ -1037,9 +996,6 @@ details[open] > summary {
   .challenge {
     padding: 14px;
   }
-  .drawerTitle:has(h2:not(:only-child)) time + button {
-    flex-shrink: 0;
-  }
   @keyframes rise {
     from {
       opacity: 0.5;
@@ -1058,42 +1014,4 @@ details[open] > summary {
   .progress span {
     font-size: 12px;
   }
-}
-
-/* Student case files and the duty desk, independent of the teacher dashboard. */
-@media (min-width: 741px) {
-  .stage:has(> .inside) { --panel: min(604px, 43%); }
-  .inside + .drawer.docked :is(.drawerTitle, .drawerFoot) { padding-block: 11px; }
-  .inside + .drawer.docked .scroll { padding-top: 12px; }
-}
-@media (min-width: 1320px) {
-  .inside + .drawer .planOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .inside + .drawer .planOptions button { gap: 5px; padding: 9px 7px; }
-  .inside + .drawer .planOptions b { width: 20px; }
-  .inside + .drawer .planOptions button span { flex: 1; }
-  .inside + .drawer .planOptions button svg { flex: none; }
-}
-.inside + .drawer {
-  --desk-text: clamp(16px, 1.35vw, 18px);
-  --desk-detail: clamp(14px, 1.2vw, 16px);
-  font-size: var(--desk-text);
-}
-.inside + .drawer :is(.scroll p, textarea, select, .primary, .soft, .planOptions strong, .note, .alertLine, .success) {
-  font-size: var(--desk-text);
-}
-.inside + .drawer :is(.metaLine, .subtle, .scroll p.subtle, .sealed, .options button, .planOptions button,
-  .decisionDetails details, .outcome span, .progress span, .openReading, .textBtn, .stepStatus small, .queryComparison table) {
-  font-size: var(--desk-detail);
-}
-.inside + .drawer h3 { font-size: calc(var(--desk-text) + 2px); }
-.inside + .drawer .brief h3 { font-size: calc(var(--desk-text) + 4px); }
-.inside + .drawer .scroll p { line-height: 1.6; }
-.inside + .drawer .queryComparison :is(th, td) { padding-inline: 3px; }
-.inside + .drawer .progress span:not(:last-child)::after { margin-inline: 4px; }
-@media (max-width: 740px) {
-  .inside + .drawer .options { flex-wrap: wrap; }
-  .inside + .drawer .options button { flex-basis: max-content; }
-  .inside + .drawer .drawerTitle h2 { font-size: 20px; }
-  .inside + .drawer.docked .drawerTitle section small { font-size: 13px; }
-  .inside + .drawer.docked .drawerTitle time small { font-size: 13px; }
 }

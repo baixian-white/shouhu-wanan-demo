@@ -38,7 +38,7 @@ export function SoloScene({ s, active, look, cue, intro, phone, wide, expand, ce
   const config: SceneState = {
     lobbyShot:intro ? 'arrival' : phone ? 'phone' : s.step==='lobby' && !wide && active==='staff' ? 'counter' : undefined,
     focusTarget:!wide && s.room!=='lobby' && !replay ? point : undefined,
-    standaloneHall:true, selected:'civic', night:false, labels:false, free:false, tray:false, live:true, interactive:true,
+    standaloneHall:true, tier:2, selected:'civic', night:false, labels:false, free:false, tray:false, live:true, interactive:true,
     hall:{
       independent:true, view:s.room, active:point,
       playback:replay && normal ? 'normal' : 'incident', time:clock(s.minute), closed:locked, deadline:s.minute === 60,
@@ -61,7 +61,7 @@ export function SoloScene({ s, active, look, cue, intro, phone, wide, expand, ce
     import('../world/engine').then(({mountWorld})=>{
       if (gone) return
       scene.current = mountWorld(host.current!, current.current, false, ()=>{}, id=>onPick.current(id),
-        ()=>setStatus('ready'),fail,()=>{})
+        ()=>setStatus('ready'),fail)
     }).catch(fail)
     return ()=>{ gone=true; scene.current?.dispose(); scene.current=null }
   },[])

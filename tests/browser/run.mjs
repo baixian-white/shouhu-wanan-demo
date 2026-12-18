@@ -14,7 +14,7 @@ const click = (p, name) => role(p, name).click()
 const text = (p, what) => p.getByText(what, { exact: false }).first().waitFor({ state: 'visible' })
 const quiet = async (p) => assert.doesNotMatch(await p.locator('main').innerText(), /SQL|注入|参数化/i)
 const checkCaseCopy = async (page) => {
-  const narrative = page.locator('.notice, .storySpeech, .brief, .caseContent, .timeline, .citizenScreen')
+  const narrative = page.locator('.notice, .storySpeech, .aiRecap, .brief, .caseContent, .timeline, .citizenScreen')
   for (const copy of await narrative.allTextContents()) {
     assert.doesNotMatch(copy, /隔离教学|教学样本|教师|课堂|小组|模拟|示例|迁移思考|随堂自测/)
   }
@@ -42,7 +42,8 @@ const avoidOverflow = async (p) => {
   const items = await p.evaluate(() => {
     const selectors = 'button, h1, h2, h3, .scroll, .drawerTitle, nav, .user, .topbar, .drawerFoot, .locationBar, ' +
       '.options, .progress, .projection, table, .deskHeader, .deskBody, .deskControls, .deskReview, .deskSend, ' +
-      '.projectGrid, .archiveBody, .profileGrid, .exports, .planOptions, .adjust, .radar, .storySpeech, .storyActions, .sceneNav, .storyStatus, ' +
+      '.projectGrid, .archiveBody, .profileGrid, .exports, .planOptions, .adjust, .radar, .storySpeech, .storyActions, .sceneNav, ' +
+      '.aiHeader, .aiBoard, .aiBoardTop, .aiRecap, .aiRoomTitle, .aiTools, .objectPicker, .caseTask, ' +
       '.readerBody, .readerShelf, .readerPage, .readerTop, .readingRow, .codeStudy, .trace, .checkpoint, ' +
       '.citizenScreen, .portalResults li, .mobilePortal, .citizenScreen figcaption'
     return Array.from(document.querySelectorAll(selectors))
@@ -116,6 +117,9 @@ async function exercise(mobile) {
     await room(id)
   }
   const marker = (id) => p.locator(`[data-target="${id}"]`)
+  const board = p.getByRole('complementary', { name: '行动工作台' })
+  const objects = p.getByRole('group', { name: '现场对象' })
+  const task = p.locator('.caseTask')
   const phone = p.getByRole('figure', { name: '市民甲的手机页面' })
   const intersects = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
   async function checkBubble(id) {
@@ -126,7 +130,9 @@ async function exercise(mobile) {
     assert.match(await bubble.getAttribute('data-side'), /^(above|below|left|right)$/)
     assert.equal(await p.locator('.guide > .storySpeech').count(), 0)
     assert.equal(await bubble.locator('.storySpeech').count(), 1)
-    assert.ok(!intersects(rect, await p.locator('.speakerActions').boundingBox()), 'Dialogue overlaps actions')
+    assert.ok(!intersects(rect, await board.boundingBox()), 'Dialogue overlaps the workbench')
+    assert.ok(!intersects(rect, await role(p, '现场对象').boundingBox()), 'Dialogue overlaps the object picker')
+    assert.ok(!intersects(rect, await p.locator('.aiTools').boundingBox()), 'Dialogue overlaps the camera controls')
     if (target) {
       assert.ok(!intersects(rect, target), `${id}: dialogue covers its marker`)
       const dx = Math.max(rect.x - target.x - target.width, target.x - rect.x - rect.width, 0)
@@ -153,8 +159,9 @@ async function exercise(mobile) {
     const target = await marker('citizen').boundingBox()
     assert.ok(!intersects(screen, speech), 'Phone overlaps the dialogue')
     assert.ok(await phone.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'Both records should fit the screen')
-    if (target) assert.ok(target.x > screen.x + screen.width || target.y >= screen.y + screen.height - 1,
-      'Phone overlaps the speaker marker')
+    if (target) assert.ok(!intersects(screen, target), 'Phone overlaps the speaker marker')
+    assert.ok(await board.locator('.citizenScreen').isVisible())
+    assert.ok(!intersects(screen, await p.locator('.world canvas').boundingBox()), 'Phone overlaps the scene')
     assert.ok(await role(p, '接收事件委托').isVisible())
     assert.equal(await t.getByTestId('auto-score').innerText(), '0')
     await avoidOverflow(p)
@@ -165,13 +172,17 @@ async function exercise(mobile) {
     await reader(page).waitFor({ state: 'detached' })
   }
   const press = async id => {
-    await marker(id).waitFor()
-    if (mobile) await marker(id).tap()
-    else await marker(id).click()
+    const visible = await marker(id).isVisible()
+    if (!visible) await click(p, '现场对象')
+    const control = visible ? marker(id) : objects.locator(`[data-object="${id}"]`)
+    if (mobile) await control.tap()
+    else await control.click()
   }
   const panel = async open => {
-    if (!!await p.locator('.drawer').count() !== open) await click(p, open ? '展开面板' : '收起面板')
-    await role(p, open ? '收起面板' : '展开面板').waitFor()
+    if (await task.isVisible() !== open) await click(board, open ? '打开任务记录' : '返回现场信息')
+    await task.waitFor({ state: open ? 'visible' : 'hidden' })
+    await board.waitFor()
+    await role(p, '现场对象').waitFor()
     await p.waitForTimeout(570)
   }
   const animated = async () => {
@@ -188,18 +199,20 @@ async function exercise(mobile) {
     await studentOnly(p)
     await click(t, `发布 ${time} · ${phase}`)
     for (const page of [p, t]) await text(page.locator('.progress .current'), phase)
-    await text(p.locator('.storyStatus'), time)
+    await text(p.locator('.aiBoardTop'), time)
+    assert.ok((await p.locator('.aiRoomTitle').textContent()).includes(time))
     await room({ 抉择: 'meeting', 践行: 'lab', 反思: 'review' }[phase])
   }
   async function togglePause(paused) {
     await click(t, paused ? '暂停' : '继续')
     await role(t, paused ? '继续' : '暂停').waitFor()
-    if (await p.locator('.drawer').count()) await p.locator(paused ? 'fieldset:disabled' : 'fieldset:enabled').waitFor()
+    await p.locator('.aiPaused').waitFor({ state: paused ? 'visible' : 'hidden' })
+    if (await task.count()) await task.locator(paused ? 'fieldset:disabled' : 'fieldset:enabled').waitFor()
     else await p.locator(paused ? '.hotspot:disabled' : '.hotspot:enabled').first().waitFor({ state: 'attached' })
-    if (paused) await text(p, '等待教师继续')
+    if (paused) await text(p.locator('.aiPaused'), '等待教师继续')
   }
   async function shot(name, page = p, top = true) {
-    if (top) await page.locator('.scroll, .deskControls, .deskReview, .deskBody, .projection')
+    if (top) await page.locator('.scroll, .aiBoard, .aiModal, .deskControls, .deskReview, .deskBody, .projection')
       .evaluateAll((els) => els.forEach((el) => (el.scrollTop = 0)))
     await page.mouse.move(1, 1)
     await page.evaluate(() => document.fonts.ready)
@@ -286,11 +299,19 @@ async function exercise(mobile) {
     await click(p, '居中视角')
     await p.waitForTimeout(1020)
     for (const site of ['数字安全保障中心', '皖安大学', '皖安智慧医院', '新能源汽车产业园']) {
+      const siteId = await role(p, site).getAttribute('data-site')
       await click(p, site)
+      if (siteId === 'security' || siteId === 'university') {
+        await p.locator('.world[data-room=site] [data-target=witness]').waitFor()
+        await text(p.locator('.aiRoomTitle'), siteId === 'security' ? '保障中心值班室' : '校园服务中心')
+        await shot(siteId)
+        await click(p, '返回皖安城')
+        await ready(p)
+        continue
+      }
       await p.getByRole('heading', { name: site, exact: true }).waitFor()
       await p.waitForTimeout(980)
       await avoidOverflow(p)
-      const siteId = await p.locator('.place').filter({ hasText: site }).getAttribute('data-site')
       await shot(siteId)
       await click(p, '城市全景')
       await p.waitForTimeout(980)
@@ -304,14 +325,30 @@ async function exercise(mobile) {
   }
   await text(p, '接收事件委托')
   await room('lobby')
-  await text(p.locator('.storySpeech'), '现场反馈')
+  await board.getByRole('heading', { name: '事件回溯' }).waitFor()
+  const recap = board.locator('.aiRecap[open]')
+  await text(recap, '市民甲')
+  await text(recap, '18:00')
   assert.equal(await phone.count(), 0)
-  assert.doesNotMatch(await p.locator('.storySpeech p').innerText(), /M0[12]|来电/)
-  assert.deepEqual(await p.locator('.progress span').allTextContents(), ['1溯源', '2抉择', '3践行', '4反思'])
+  assert.equal(await p.locator('.speakerBubble').count(), 0)
+  assert.doesNotMatch(await recap.innerText(), /来电|SQL|注入|参数化/)
+  assert.deepEqual(await p.locator('header .progress span').allTextContents(), ['1溯源', '2抉择', '3践行', '4反思'])
+  assert.equal(await p.locator('.aiStops').count(), 0)
+  await click(p, '现场对象')
+  await role(objects, '市民甲').waitFor()
+  await role(objects, '窗口人员').waitFor()
+  await click(p, '现场对象')
+  assert.equal(await p.getByLabel('守护者代号').inputValue(), 'WA-01')
   await p.waitForTimeout(2100)
-  await checkBubble('citizen')
+  await shot('hall')
+  await click(p, '收起工作台')
+  await board.waitFor({ state: 'hidden' })
+  await role(p, '现场对象').waitFor()
+  await marker('citizen').waitFor()
   await shot('expanded')
-  await press('staff')
+  await click(p, '现场对象')
+  await click(objects, '窗口人员')
+  await board.waitFor()
   await p.waitForTimeout(680)
   await text(p.locator('.speakerBubble'), '备案还能继续受理吗')
   const beforeZoom = await checkBubble('staff')
@@ -359,9 +396,10 @@ async function exercise(mobile) {
       await text(reader(p), '禁止事项')
       await avoidOverflow(p)
       await closeReader()
-      await click(p, '展开面板')
-      await role(p, '收起工作台').waitFor()
       await click(p, '收起工作台')
+      await board.waitFor({ state: 'hidden' })
+      await click(p, '展开工作台')
+      await board.waitFor()
       await role(p, '接收事件委托').waitFor()
     }
     await p.setViewportSize(options.viewport)
@@ -382,7 +420,7 @@ async function exercise(mobile) {
   await p.waitForTimeout(650)
   assert.ok(diff(indoor, await pixels(p)) > 1200)
   await shot('terminal')
-  await click(p, '居中视角')
+  await click(p, '全景')
   await p.waitForTimeout(870)
   if (!mobile) {
     // Hit the actual character below the projected label, not its DOM shortcut.
@@ -398,7 +436,7 @@ async function exercise(mobile) {
   await shot('citizen')
   await p.keyboard.press('Escape')
   await phone.waitFor({ state: 'detached' })
-  await text(p.locator('.storySpeech'), '现场反馈')
+  await text(recap, '市民甲')
   await p.waitForTimeout(540)
   await press('citizen')
   await phone.waitFor()
@@ -414,7 +452,7 @@ async function exercise(mobile) {
   await checkCaseCopy(p)
   await click(p, '返回研判工作台')
   await p.waitForTimeout(710)
-  await shot('hall')
+  await shot('commission')
   await panel(false)
   assert.equal(await phone.count(), 0)
   await click(p, '接收事件委托')
@@ -424,7 +462,7 @@ async function exercise(mobile) {
   await fact.waitFor()
   assert.equal(await t.getByTestId('auto-score').innerText(), '0')
   await shot('initial')
-  await click(p.locator('.drawerTitle'), '核查授权书')
+  await click(board, '随案资料')
   await text(reader(p), '允许范围')
   await closeReader()
   await fact.waitFor()
@@ -441,6 +479,7 @@ async function exercise(mobile) {
   await click(p, '提交并封存个人初判')
   await text(t, '涉及人数与影响时段')
   await text(p, '个人初判已封存')
+  assert.ok(await p.getByLabel('守护者代号').isDisabled())
   assert.equal(await p.getByLabel('已知事实').count(), 0)
   await quiet(p)
   if (!mobile) {
@@ -457,6 +496,7 @@ async function exercise(mobile) {
   await p.waitForTimeout(550)
   await press('application')
   await text(p.locator('.storySpeech'), 'F02')
+  assert.equal(await board.locator('.caseEvidence [aria-label=已核对]').count(), 2)
   assert.equal(await role(p, '封存个人研判').count(), 0)
   await p.waitForTimeout(750)
   await shot('evidence')
@@ -546,6 +586,7 @@ async function exercise(mobile) {
   await closeReader()
   await press('business')
   await text(p.locator('.storySpeech'), '医保负责人')
+  assert.equal(await board.getByRole('group', { name: '团队方案' }).getByRole('button').count(), 2)
   await p.waitForTimeout(600)
   await checkBubble('business')
   await shot('discussion')
@@ -557,6 +598,7 @@ async function exercise(mobile) {
   await p.waitForTimeout(950)
   await press('all')
   await text(p.locator('.storySpeech'), '方案 B')
+  assert.equal(await board.locator('.planOptions button').last().getAttribute('aria-pressed'), 'true')
   await press('verify')
   await text(p.locator('.hallway'), '应急受理')
   await press('query')
@@ -571,14 +613,15 @@ async function exercise(mobile) {
   async function finishPlan(plan, verified) {
     const independent = plan === 'query'
     const route = independent ? '独立受理' : '应急受理'
-    const choice = p.getByRole('button', { name: independent ? /暂停异常查询/ : /暂停全部线上办理/ })
+    const choices = board.getByRole('group', { name: '团队方案' })
+    const choice = choices.getByRole('button', { name: independent ? /暂停异常查询/ : /暂停全部线上办理/ })
     if (await choice.getAttribute('aria-pressed') !== 'true') await choice.click()
     const reason = p.getByLabel('选择理由')
     const cost = p.getByLabel('对群众的影响')
     assert.match(await reason.inputValue(), independent ? /隔离/ : /核准/)
     assert.match(await cost.inputValue(), /市民/)
     if (independent && !mobile) {
-      await p.getByRole('button', { name: /暂停全部线上办理/ }).click()
+      await choices.getByRole('button', { name: /暂停全部线上办理/ }).click()
       await p.getByLabel(/已取得通道核准/).waitFor()
       assert.match(await reason.inputValue(), /核准/)
       await choice.click()
@@ -626,6 +669,9 @@ async function exercise(mobile) {
     const auth = p.getByRole('checkbox', { name: /服务端权限隔离/ })
     await panel(false)
     await press(verified ? 'parameters' : 'authorization')
+    const switches = board.getByRole('switch')
+    assert.equal(await switches.count(), 2)
+    assert.equal(await switches.nth(verified ? 0 : 1).getAttribute('aria-checked'), 'true')
     if (verified) {
       await press('editor')
       await text(reader(p), '一笔查询，两道防线')
@@ -667,7 +713,7 @@ async function exercise(mobile) {
       await text(p, '已登记线下应急复核')
       assert.doesNotMatch(await p.locator('main').innerText(), /M04-01/)
     }
-    await click(p, '居中视角')
+    await click(p, '全景')
     await p.waitForTimeout(930)
     await shot(verified ? 'issued' : 'registered')
     await press('leaflet')
@@ -688,7 +734,8 @@ async function exercise(mobile) {
     await panel(true)
     assert.ok(await (verified ? params : auth).isChecked())
     await panel(false)
-    await press(verified ? 'authorization' : 'parameters')
+    await switches.nth(verified ? 1 : 0).click()
+    assert.equal(await p.locator('.hotspot.marked').count(), 2)
     await click(p, '提交技术验收')
     await text(p, '双防线验收通过')
     await text(p.locator('.storySpeech'), '待上线审批')
@@ -767,7 +814,7 @@ async function exercise(mobile) {
     const feedback = await t.getByLabel('复核评语').inputValue()
     assert.match(feedback, verified ? /据实发号/ : /应急复核/)
     assert.ok(!pending.includes(feedback))
-    assert.ok(!(await p.locator('.archiveDrawer').innerText()).includes(feedback))
+    assert.ok(!(await p.getByRole('dialog', { name: '成长档案' }).innerText()).includes(feedback))
     if (!verified) {
       await t.getByLabel('总分调整').press('ArrowRight')
       await t.getByLabel('总分调整').press('ArrowRight')
@@ -822,7 +869,7 @@ async function exercise(mobile) {
     await role(p, '提交处置方案').waitFor()
     await text(p, '上轮')
     await text(p, '17:40')
-    assert.ok(await p.getByRole('button', { name: /暂停异常查询/ }).isDisabled())
+    assert.ok(await board.getByRole('group', { name: '团队方案' }).getByRole('button', { name: /暂停异常查询/ }).isDisabled())
     await p.getByText('回看溯源结论', { exact: true }).click()
     await text(p, 'SQL 注入')
     await p.getByText('回看溯源结论', { exact: true }).click()
@@ -831,7 +878,7 @@ async function exercise(mobile) {
   }
   await click(t, '重开本轮')
   await click(t, '确认重开')
-  await p.locator('aside').waitFor({ state: 'hidden' })
+  await p.locator('aside:visible').first().waitFor({ state: 'hidden' })
   await ready(p)
   await dashboard()
   await quiet(t)
@@ -841,8 +888,8 @@ async function exercise(mobile) {
   await click(p, '成长档案')
   await text(p, '尚未提交个人初判')
   assert.ok(await role(p, '导出 CSV 成绩单').isDisabled())
-  assert.doesNotMatch(await p.locator('aside').innerText(), /M04-01|涉及人数与影响时段/)
-  await click(p, '关闭面板')
+  assert.doesNotMatch(await p.getByRole('dialog', { name: '成长档案' }).innerText(), /M04-01|涉及人数与影响时段/)
+  await click(p, '关闭')
   await click(p, '地图设置')
   await p.getByRole('button', { name: /渲染质量/ }).click()
   await ready(p)
@@ -901,7 +948,7 @@ async function present() {
   await text(game.locator('.storySpeech'), '已保留备案顺序')
   await click(game, '个人反思')
   await click(game, '提交反思并归档')
-  await game.locator('.archiveDrawer').waitFor()
+  await game.getByRole('dialog', { name: '成长档案' }).waitFor()
   await click(t, '返回教师控制台')
   await click(t, '确认复核')
   await text(t, '已复核 ·')

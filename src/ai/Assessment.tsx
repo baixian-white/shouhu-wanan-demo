@@ -3,10 +3,9 @@ import { ExportButtons, ReviewForm, ScoreProfile } from '../Classroom'
 import { simulate } from './lesson'
 import { assessment, assessmentNotice, scoreCSV, scoreRound } from './scoring'
 import { homework, phases, plans, title, type Props } from './story'
-import './assessment.css'
 
 function AiExports({ r }: Pick<Props, 'r'>) {
-  return <ExportButtons name={`第六幕-${r.person}`} archived={!!r.lesson.reflection}
+  return <ExportButtons name={`案8-${r.person}`} archived={!!r.lesson.reflection}
     content={csv => csv ? scoreCSV(r) : assessment(r)} />
 }
 
@@ -26,7 +25,7 @@ export function AiAssessment({ r }: Pick<Props, 'r'>) {
     <h3>{phases[s.step].time} · {phases[s.step].name}</h3>
     <p>个人研判：{s.initial || '待封存'}</p>
     <p>治理方案：{s.plan && s.decision ? `${plans[s.plan]}。${s.decision}` : '待提交'}</p>
-    <p>复测：{trial ? `第 ${s.attempts} 次，风险阻断 ${trial.block}%，正常问答通过 ${trial.pass}%` : '尚无有效记录'}</p>
+    <p>复测：{trial ? `第 ${s.attempts} 次，核验环节 ${trial.covered}/3，科普题作答 ${trial.answered}/4` : '尚无有效记录'}</p>
     <p>个人反思：待归档</p>
     <p className="fine">{assessmentNotice}</p>
   </section>
@@ -42,7 +41,7 @@ export function AiAssessment({ r }: Pick<Props, 'r'>) {
           <summary>展开四步记录</summary>
           <p>个人研判：{s.initial}</p>
           <p>小组抉择：{s.decision}</p>
-          <p>第 {s.attempts} 次复测：风险阻断 {trial.block}%，正常问答通过 {trial.pass}%（预设教学样本）。</p>
+          <p>第 {s.attempts} 次复测：核验环节 {trial.covered}/3，科普题作答 {trial.answered}/4（预设教学样本）。</p>
           <p>{s.stance === 'keep' ? '保留' : '修订'}原判断：{s.reflection}</p>
         </details>
       </section>

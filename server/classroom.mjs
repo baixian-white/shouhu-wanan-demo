@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { restore } from '../src/round.ts'
 import { civicRules as civicActions } from './civic.mjs'
 import { aiRules } from './ai.mjs'
+import { courseIds, courseRules } from '../src/course/rules.ts'
 
 const civicRules = {
   ...civicActions,
@@ -16,7 +17,8 @@ function load(file, rules) {
   if (!file || !existsSync(file)) return fresh()
   const data = JSON.parse(readFileSync(file, 'utf8'))
   // Keep the original file if a caller explicitly points this class at a legacy path.
-  if (rules === civicRules && [1, 2].includes(data?.round?.version)) {
+  if ((rules === civicRules && [1, 2].includes(data?.round?.version)) ||
+      (rules === aiRules && data?.round?.version === 1)) {
     renameSync(file, `${file}.v${data.round.version}-${randomUUID()}.bak`)
     return fresh()
   }
@@ -37,26 +39,36 @@ function json(res, status, data) {
 
 export function classroom(storePath) {
   const path = storePath && parse(storePath)
-  const civic = channel('/api/class', storePath, civicRules)
-  const ai = channel('/api/ai', path && join(path.dir, `${path.name}-ai.json`), aiRules)
+  const file = name => path && join(path.dir, `${path.name}-${name}.json`)
+  const channels = new Map()
+  const summary = () => Object.fromEntries(courseIds.map(id => [id, channels.get(`/api/course/${id}`).progress()]))
+  const civic = channel('/api/class', storePath, civicRules, () => ({ progress:summary() }))
+  channels.set('/api/class', civic)
+  channels.set('/api/ai', channel('/api/ai', file('ai'), aiRules))
+  for (const id of courseIds) {
+    const endpoint = `/api/course/${id}`
+    channels.set(endpoint, channel(endpoint, file(`course-${id}`), courseRules(id), undefined, civic.notify))
+  }
   return {
     middleware(role, studentUrl) {
-      const civicHandler = civic.middleware(role, studentUrl)
-      const aiHandler = ai.middleware(role, studentUrl)
-      return (req, res, next) => req.url.startsWith('/api/ai')
-        ? aiHandler(req, res, next)
-        : civicHandler(req, res, next)
+      const handlers = new Map(Array.from(channels, ([key, room]) => [key, room.middleware(role, studentUrl)]))
+      return (req, res, next) => {
+        const endpoint = req.url.split('?')[0].replace(/\/stream$/, '')
+        return (handlers.get(endpoint) ?? handlers.get('/api/class'))(req, res, next)
+      }
     },
     close() {
-      civic.close()
-      ai.close()
+      for (const room of channels.values()) room.close()
     },
   }
 }
 
-function channel(endpoint, storePath, rules) {
+function channel(endpoint, storePath, rules, extra, changed) {
   let current = load(storePath, rules)
   const peers = new Map()
+  function notify() {
+    for (const push of peers.values()) push()
+  }
   function save(next) {
     if (storePath) {
       mkdirSync(dirname(storePath), { recursive: true })
@@ -65,11 +77,17 @@ function channel(endpoint, storePath, rules) {
       renameSync(temp, storePath)
     }
     current = next
-    for (const push of peers.values()) push()
+    notify()
+    changed?.()
   }
   return {
+    notify,
+    progress() {
+      const { step, paused, seen, reflection } = current.round.lesson
+      return {step, paused, started: !!seen, archived: !!reflection}
+    },
     middleware(role, studentUrl) {
-      const snapshot = () => ({ ...current, role, studentUrl, round: rules.view(current.round, role) })
+      const snapshot = () => ({ ...current, role, studentUrl, round: rules.view(current.round, role), ...extra?.() })
       return async (req, res, next) => {
         const route = req.url.split('?')[0]
         if (!route.startsWith('/api/')) return next()

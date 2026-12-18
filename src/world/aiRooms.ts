@@ -6,7 +6,7 @@ import type { Target } from './scene.ts'
 
 export type AiRoom = 'museum' | 'meeting' | 'lab' | 'monitor'
 export type AiObject =
-  | 'child' | 'terminal' | 'east' | 'guide' | 'alarm'
+  | 'child' | 'terminal' | 'east' | 'guide' | 'record'
   | 'director' | 'safety' | 'educator' | 'technician' | 'board'
   | 'knowledge' | 'reason' | 'output' | 'core'
   | 'strong' | 'layered' | 'chief'
@@ -15,9 +15,9 @@ export type AiVisual = {
   layers: number
   tested: boolean
   result: keyof typeof answer | ''
-  pass: number
-  block: number
-  previous?: { plan: keyof typeof plans; pass: number; block: number }
+  answered: number
+  covered: number
+  previous?: { plan: keyof typeof plans; answered: number; covered: number }
 }
 type Spot = Omit<Target, 'id'> & { id: AiObject }
 type Update = (t: number, state: AiVisual) => void
@@ -127,15 +127,17 @@ function museum(k: Part, targets: Spot[]): Update {
   k.box(7.46, 1.04, -1.64, 3.1, 2.08, 1.78, ink)
   k.box(7.46, 2.09, -1.64, 3.4, 0.19, 2.03, wood)
   k.box(7.46, 2.51, -1.36, 3.32, 1.65, 0.16, graphite, 0, -0.55)
-  sign(k.node, 7.46, 2.57, -1.27, 3.11, 1.47, 0.55)('R-07', '公测告警', rust)
-  k.shape(k.rod, 7.46, 2.95, -2.25, 0.22, 1.62, 0.22, steel)
-  k.shape(k.rod, 7.46, 3.81, -2.25, 0.68, 0.24, 0.68, graphite)
-  const light = new Part(k.node, 'alarm-light')
-  light.node.position.set(7.46, 4.28, -2.25)
-  light.shape(light.rod, 0, 0, 0, 0.53, 0.79, 0.53, red)
-  for (const z of [-0.51, 0.51]) light.box(0, 0, z, 0.26, 0.73, 0.084, gold)
-  light.build()
-  targets.push({ id: 'alarm', center: [7.46, 2.34, -1.65], size: [3.43, 4.68, 2.32] })
+  const citation = sign(k.node, 7.46, 2.57, -1.27, 3.11, 1.47, 0.55)
+  k.box(7.46, 3.57, -2.36, 3.42, 2.78, 0.24, blue)
+  k.box(7.46, 3.57, -2.17, 3.09, 2.54, 0.15, trim)
+  k.box(7.2, 4.54, -2.07, 2.2, 0.22, 0.08, jade)
+  for (let i = 0; i < 4; i++) k.box(7.35, 4.1 - i * 0.31, -2.07, 2.49, 0.11, 0.07, i === 1 ? gold : steel)
+  const lens = new Part(k.node, 'reference-lens')
+  lens.node.position.set(7.66, 3.94, -1.84)
+  lens.shape(new TorusGeometry(0.59, 0.094, 8, 24), 0, 0, 0, 1, 1, 1, gold)
+  lens.beam([0.42, -0.42, 0], [1.19, -1.19, 0], 0.15, ink)
+  lens.build()
+  targets.push({ id: 'record', center: [7.46, 2.48, -1.65], size: [3.43, 4.96, 2.32] })
   const guide = character(k, targets, 'guide', -7.95, 3.36, 0.86, jade, 1)
   const child = character(k, targets, 'child', 1.19, 4.92, -0.45, blue, 0, 1.23)
   k.plant(9.46, 3.16, 1.37)
@@ -146,8 +148,9 @@ function museum(k: Part, targets: Spot[]): Update {
     guide(t)
     child(t)
     plasma.rotation.y = -t * 1.48
-    light.node.rotation.y = t * 2.48
+    lens.node.position.x = 7.44 + Math.sin(t * 1.2) * 0.43
     const status = resultOf(state)
+    citation('引用核查', state.result === 'corrected' ? '出处已标注' : 'Q-1066', sea, amber)
     screen('皖知', status || '公测中', !status ? dark : state.result === 'corrected' ? sea : rust)
   }
 }
@@ -313,7 +316,7 @@ function monitorScreen(k: Part, targets: Spot[], id: keyof typeof plans, x: numb
   const totals = sign(station.node, 0, 3.94, -5.64, 9.24, 2.02)
   station.box(0, 0.48, -1.88, 8.93, 0.96, 5.48, ink)
   station.box(0, 1.01, -1.88, 9.02, 0.11, 5.58, trim)
-  const bars = ['风险拦截', '正常放行'].map((label, i) => {
+  const bars = ['核验环节', '科普作答'].map((label, i) => {
     const dx = i ? 2.07 : -2.07
     const color = i ? jade : blue
     station.box(dx, 1.2, -2.12, 3.64, 0.27, 3.31, graphite)
@@ -331,12 +334,12 @@ function monitorScreen(k: Part, targets: Spot[], id: keyof typeof plans, x: numb
     const live = state.plan === id && !!resultOf(state)
     const report = live ? state : state.previous?.plan === id ? state.previous : undefined
     title(plans[id], report ? live ? '本轮回流' : '上轮回流' : '方案对照', live ? sea : dark, live ? amber : '#ffffff')
-    if (report) totals(`风险拦截 ${report.block}%`, `正常放行 ${report.pass}%`, dark)
-    else totals(id === 'strong' ? '入口整类拦截' : '来源 · 前提 · 输出', '非本轮数据', dark)
+    if (report) totals(`核验环节 ${report.covered}/3`, `科普作答 ${report.answered}/4`, dark)
+    else totals(id === 'strong' ? '入口整类拒答' : '检索 · 前提 · 出处', '非本轮数据', dark)
     bars.forEach((bar, i) => {
-      const value = report ? i ? report.pass : report.block : 0
+      const value = report ? i ? report.answered / 4 : report.covered / 3 : 0
       bar.visible = value > 0
-      bar.scale.y = value / 100
+      bar.scale.y = value
     })
   }
 }

@@ -1,4 +1,16 @@
-.aiStudent .aiModal:has(.archiveBody.aiRecord) {
+.archivePicker {
+  display: block;
+  width: min(100%, 400px);
+  margin-bottom: 18px;
+  padding: 9px;
+  color: var(--deep);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.aiModal:has(.archiveBody.aiRecord) {
   width: min(1180px, calc(100% - 32px));
   max-width: calc(100% - 32px);
 }
