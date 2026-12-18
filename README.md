@@ -32,7 +32,18 @@ npm run dev
 
 端口被占用时，运行 `npm run dev -- --offset=100`，使用终端打印的新地址。不同端口组使用独立存档。
 
-本项目需要 Node.js 服务同步师生状态，不能只打开 `index.html` 或把 `dist/` 放到静态托管服务上。默认仅监听本机，按端口区分角色，未提供账号认证。请勿将教师控制台直接暴露到公网。
+本机版需要 Node.js 服务同步师生状态，不能只打开 `index.html` 或把 `dist/` 放到静态托管服务上。默认仅监听本机，按端口区分角色，未提供账号认证。请勿将本机教师控制台直接暴露到公网。
+
+## 公网同屏演示
+
+```bash
+npm run build:public
+npm run check:public
+```
+
+将 `output/public-demo/` 内的静态文件发布到 HTTPS 站点的 `/wanan/` 目录。保留目录末尾的斜杠，允许同源 iframe，设置 `Referrer-Policy: same-origin`。访问 `/wanan/` 或 `/wanan/#stage` 进入双告警地图。可运行 `npm run check:public -- https://example.org/wanan/` 验证已部署的站点。
+
+公网包复用两案的判定、预填和评分规则。教师栏和学生现场在同一标签页内共享 `sessionStorage`，刷新后保留进度，独立打开的标签页互不控场。演示记录不会提交到服务器，不能用于跨设备授课或正式成绩存档。需要保留的报告请在关闭标签页前导出。
 
 ## 第六幕：智启未来
 

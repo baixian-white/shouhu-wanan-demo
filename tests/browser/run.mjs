@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { startClassroom } from '../../server/start.mjs'
+import { publicService, checkPublic } from './public.mjs'
 
 const out = 'output/playwright/checks'
 const diagnostics = 'output/playwright/diagnostics'
@@ -909,10 +910,15 @@ async function present() {
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const mode = process.argv[2]
-  service = await startClassroom({ studentPort: 0, teacherPort: 0, storePath: null })
-  assert.notEqual(new URL(service.studentUrl).port, new URL(service.teacherUrl).port)
-  if (mode !== 'mobile' && mode !== 'presenter') await exercise(false)
-  if (mode !== 'desktop' && mode !== 'presenter') await exercise(true)
+  if (mode === 'public') {
+    service = await publicService(process.argv[3])
+    await checkPublic(browser, service.teacherUrl, errors)
+  } else {
+    service = await startClassroom({ studentPort: 0, teacherPort: 0, storePath: null })
+    assert.notEqual(new URL(service.studentUrl).port, new URL(service.teacherUrl).port)
+    if (mode !== 'mobile' && mode !== 'presenter') await exercise(false)
+    if (mode !== 'desktop' && mode !== 'presenter') await exercise(true)
+  }
   if (mode !== 'mobile') await present()
   assert.deepEqual(errors, [])
   console.log('No console or page errors')

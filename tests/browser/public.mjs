@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict'
+import { preview } from 'vite'
+
+export async function publicService(url) {
+  if (url) return { teacherUrl: new URL('./', url).href, close() {} }
+  const server = await preview({
+    base: '/wanan/', build: { outDir: 'output/public-demo' },
+    preview: { host: '127.0.0.1', port: 0 },
+  })
+  return { teacherUrl: server.resolvedUrls.local[0], close: () => server.close() }
+}
+
+async function scene(frame, name) {
+  await frame.locator('.loading').waitFor({ state: 'hidden' })
+  const colors = await frame.locator('.world canvas').evaluate(async source => {
+    const target = document.createElement('canvas')
+    target.width = 160
+    target.height = 90
+    const ctx = target.getContext('2d', { willReadFrequently: true })
+    for (let i = 0; i < 75; i++) {
+      await new Promise(requestAnimationFrame)
+      ctx.drawImage(source, 0, 0, 160, 90)
+      const pixels = ctx.getImageData(0, 0, 160, 90).data
+      const count = new Set(new Uint32Array(pixels.buffer)).size
+      if (count > 300) return count
+    }
+    return 0
+  })
+  assert.ok(colors > 300, `${name}: WebGL canvas is empty`)
+  console.log(`${name}: ${colors} colors`)
+}
+
+export async function checkPublic(browser, url, errors) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  context.setDefaultTimeout(18000)
+  context.on('page', p => p.on('pageerror', err => errors.push(err.message)))
+  context.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
+  context.on('request', req => {
+    if (!req.url().startsWith(url) || req.method() !== 'GET' || req.url().includes('/api/'))
+      errors.push(`Unexpected request: ${req.method()} ${req.url()}`)
+  })
+  const click = (scope, name) => scope.getByRole('button', {name, exact: true}).click()
+  const page = await context.newPage()
+  const game = page.frameLocator('.stageFrame')
+  await page.goto(url)
+  assert.equal(new URL(page.url()).hash, '#stage', 'The public entry should open the map without a classroom server')
+  await game.locator('[data-site=ai]').waitFor()
+  await game.locator('[data-incident=civic]').waitFor()
+  assert.equal(await game.locator('.notice:visible').count(), 2)
+  await scene(game, 'city')
+  await page.screenshot({ path: 'output/playwright/checks/public-city.png' })
+  await game.locator('[data-site=ai]').click()
+  await game.locator('.aiWorld[data-room=museum] [data-target=child]').waitFor()
+  assert.match(await page.locator('.director').innerText(), /1066/)
+  await scene(game, 'museum')
+  await click(page, '暂停')
+  await game.locator('.aiPaused').waitFor()
+
+  const other = await context.newPage()
+  await other.setViewportSize({ width: 390, height: 844 })
+  await other.goto(url + '#stage')
+  const independent = other.frameLocator('.stageFrame')
+  await independent.locator('[data-site=ai]').waitFor()
+  await scene(independent, 'mobile city')
+  await other.screenshot({ path: 'output/playwright/checks/public-mobile.png' })
+  await independent.locator('[data-incident=ai]').click()
+  await independent.locator('.aiBoard').waitFor()
+  await other.getByRole('button', { name: '暂停', exact: true }).waitFor()
+  assert.equal(await independent.locator('.aiPaused').count(), 0)
+  await other.close()
+  await page.reload()
+  await game.locator('[data-site=ai]').click()
+  await game.locator('.aiPaused').waitFor()
+  await click(page, '继续')
+  await game.locator('[data-target=terminal]').click()
+  await click(game.locator('.aiStops'), 'EAST 展牌')
+  await click(game, '查看监测告警')
+  assert.match(await game.locator('.aiField textarea').inputValue(), /等离子体/)
+  await click(game, '封存个人研判')
+  await click(page, '发布 17:40 · 抉择')
+  await game.locator('.world[data-room=meeting]').waitFor()
+  await game.getByRole('button', { name: /A · 一刀切强拦截/ }).click()
+  await click(game, '提交治理方案')
+  await click(page, '发布 17:50 · 实战')
+  await click(game, '应拒绝却放行，内容审核未守住边界')
+  await click(game, '计量对象被替换，居民供电缺少依据')
+  await click(game, '用原题复测')
+  await click(page, '回流参数 18:00 · 反思')
+  await click(game, '重返科技馆')
+  await click(game.locator('.aiStops'), '小学生')
+  await click(game, '修订原判断')
+  await click(game, '提交反思并归档')
+  await game.locator('.aiRecord .radar').waitFor()
+  await click(game, '关闭')
+  await click(page, '重演另一方案')
+  await click(page, '确认重演')
+  await game.getByText('上轮采用', { exact: false }).first().waitFor()
+  await click(game, '返回皖安城')
+  await game.locator('[data-site=civic]').click()
+  await game.locator('.inside[data-room=lobby] [data-target=citizen]').waitFor()
+  await page.locator('.director').getByText(/数字为民/).waitFor()
+  await scene(game, 'lobby')
+  await game.locator('[data-target=citizen]').click()
+  const phone = game.getByRole('figure', { name: '市民甲的手机页面' })
+  assert.match(await phone.innerText(), /M01.*M02/s)
+  await context.close()
+  console.log('Public demo: isolated tabs, reload, AI and civic navigation verified')
+}

@@ -20,7 +20,7 @@ export function Progress({ step }: { step:number }) {
 function Projection({ r, exit }: Pick<Props, 'r'> & { exit: () => void }) {
   const s = r.lesson
   return <main className="aiProjection">
-    <header><img src="/wan.svg" alt="" /><b>匿名课堂投屏 · 第六幕</b><EditionBadge />
+    <header><img src="./wan.svg" alt="" /><b>匿名课堂投屏 · 第六幕</b><EditionBadge />
       <button className="soft" aria-label="退出投屏" title="退出投屏" onClick={exit}><X /><span>退出投屏</span></button>
     </header>
     <section>
@@ -96,7 +96,7 @@ export function Teacher({ r, send, studentUrl, epoch }: Props & { studentUrl: st
         <iframe className="stageFrame" title="第六幕学生现场" src={`${studentUrl}#ai`} allow="fullscreen" inert={!!confirm} />
       </> : <>
         <header className="deskHeader">
-          <img src="/wan.svg" alt="" />
+          <img src="./wan.svg" alt="" />
           <div><strong>守护皖安</strong><h1>教师控制台</h1></div><EditionBadge />
           <button className="soft presentBtn" onClick={() => {location.hash = 'stage'}} aria-label="同屏演示" title="同屏演示">
             <MonitorPlay /><span>同屏演示</span>

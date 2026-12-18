@@ -246,7 +246,7 @@ function Civic() {
   if (!snapshot)
     return (
       <main className="loading">
-        <img src="/wan.svg" alt="" />
+        <img src="./wan.svg" alt="" />
         <b>守护皖安</b>
         <span>{connectionIssue || '正在连接课堂'}</span>
       </main>
@@ -316,7 +316,7 @@ function Civic() {
     <main>
       <header className="topbar">
         <button className="brand" onClick={() => select(null)} aria-label="守护皖安，返回全景">
-          <img src="/wan.svg" alt="" />
+          <img src="./wan.svg" alt="" />
           <span>
             <b>守护皖安</b>
             <small>{indoor ? '第五幕 · 数字为民  /  最后的三十分钟' : '网络空间安全沉浸式情境教学与成长评价平台'}</small>

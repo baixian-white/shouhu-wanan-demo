@@ -217,7 +217,7 @@ export function World({
       <div className="veil" />
       {!ready && !error && (
         <div className="loading">
-          <img src="/wan.svg" alt="" />
+          <img src="./wan.svg" alt="" />
           <b>守护皖安</b>
           <span>正在构建皖安城</span>
           <i />

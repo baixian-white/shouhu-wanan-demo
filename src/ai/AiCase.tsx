@@ -63,7 +63,7 @@ function Student({ r, send }: Props) {
         if (window.top === window || !document.referrer) location.hash = 'city'
         else window.parent.postMessage('wanan:city', new URL(document.referrer).origin)
       }}><ArrowLeft size={18} /></button>
-      <img src="/wan.svg" alt="" />
+      <img src="./wan.svg" alt="" />
       <div className="aiName"><small>守护皖安 · 第六幕 · 智启未来</small><h1>{title}</h1></div>
       <Progress step={s.step} />
       <EditionBadge />
@@ -111,7 +111,7 @@ export default function AiCase() {
   useEffect(() => {
     document.title = `守护皖安 · 演示版 | ${title}`
   }, [])
-  if (!snapshot) return <main className="loading"><img src="/wan.svg" alt="" />{offline ? '第六幕连接已中断，正在重连' : '正在连接第六幕'}</main>
+  if (!snapshot) return <main className="loading"><img src="./wan.svg" alt="" />{error || (offline ? '第六幕连接已中断，正在重连' : '正在连接第六幕')}</main>
   const props = { r: snapshot.round, send }
   return <>
     <div inert={offline}>

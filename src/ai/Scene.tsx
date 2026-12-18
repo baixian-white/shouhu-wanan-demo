@@ -84,7 +84,7 @@ export function Scene({ room, active, r, select, collapsed, toggle, reset }: Sce
           else void document.documentElement.requestFullscreen()
         }}><Maximize /></button>}
       </div>
-      {state === 'loading' && <div className="loading"><img src="/wan.svg" alt="" />正在进入现场<i /></div>}
+      {state === 'loading' && <div className="loading"><img src="./wan.svg" alt="" />正在进入现场<i /></div>}
       {state === 'failed' && <div className="aiFallback">三维显示不可用，下方可直接访问现场对象。{line && <p>{line}</p>}</div>}
       <small className="aiWatermark"><Radio size={14} />教学模拟数据</small>
     </div>

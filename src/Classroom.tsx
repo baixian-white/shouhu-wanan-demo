@@ -215,7 +215,7 @@ export function Teacher(p: PanelProps & { present?: () => void }) {
   return (
     <>
       <header className="deskHeader">
-        <img src="/wan.svg" alt="" />
+        <img src="./wan.svg" alt="" />
         <div><strong>守护皖安</strong><h1>教师控制台</h1></div>
         <EditionBadge />
         {p.present && <button className="soft presentBtn" onClick={p.present} title="同屏演示" aria-label="同屏演示">
@@ -328,7 +328,7 @@ export function Projection({ r, exit }: PanelProps & { exit: () => void }) {
   return (
     <main className="projection">
       <header>
-        <img src="/wan.svg" alt="" /><strong>守护皖安</strong>
+        <img src="./wan.svg" alt="" /><strong>守护皖安</strong>
         <EditionBadge />
         <span>第五幕 · 数字为民</span>
         <MaterialsButton key={s.step} lesson={s} initial={byRoom[currentRoom(s)]}>随案资料</MaterialsButton>

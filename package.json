@@ -7,10 +7,12 @@
     "dev": "node --experimental-strip-types server/start.mjs",
     "dev:demo": "node --experimental-strip-types server/start.mjs --demo",
     "build": "tsc -p tsconfig.json && vite build",
+    "build:public": "npm run build -- --config vite.public.mjs",
     "test": "node --experimental-strip-types --test tests/*.mjs",
     "check:browser": "node --experimental-strip-types tests/browser/run.mjs",
     "check:ai": "node --experimental-strip-types tests/browser/ai.mjs",
     "check:city": "node --experimental-strip-types tests/browser/city.mjs",
+    "check:public": "node --experimental-strip-types tests/browser/run.mjs public",
     "preview": "node --experimental-strip-types server/start.mjs --preview"
   },
   "dependencies": {
