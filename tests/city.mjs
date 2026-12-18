@@ -33,12 +33,32 @@ test('A nearby marker cannot hide the active event or overlap it', () => {
   const projected = [
     { id: 'university', x: 240, y: 206, width: 120 },
     { id: 'civic', x: 230, y: 190, width: 145 },
+    { id: 'hospital', x: 450, y: 190, width: 120 },
     { id: 'ai', x: 480, y: 190, width: 132 },
     { id: 'ev', x: 50, y: 20, width: 132 },
   ]
   const visible = layout.visibleLabels(projected, 700, 530)
   assert.ok(visible.includes('civic'))
   assert.ok(visible.includes('ai'))
+  assert.ok(!visible.includes('hospital'))
   assert.ok(!visible.includes('university'))
   assert.ok(!visible.includes('ev'))
+})
+
+test('地图上两个告警各自显示阶段，完成一案不影响另一案', async () => {
+  const { newRound } = await import('../src/round.ts')
+  const { newAiRound } = await import('../src/ai/lesson.ts')
+  const { cityIncidents } = await import('../src/alerts.ts')
+  const civic = newRound(), ai = newAiRound()
+  const initial = cityIncidents(civic, ai)
+  assert.deepEqual(initial.map(item => item.site), ['civic','ai'])
+  assert.ok(initial.every(item => item.status === '突发告警'))
+  assert.match(initial[0].title, /医保/)
+  assert.match(initial[1].title, /1066秒/)
+  civic.lesson.revision = '反思归档'
+  ai.lesson.step = 2
+  assert.deepEqual(cityIncidents(civic, ai).map(item => item.status), ['已归档', '处置中'])
+  assert.equal(cityIncidents(civic, ai)[1].action, '继续实战')
+  ai.lesson.reflection = '完成反思'
+  assert.ok(cityIncidents(civic, ai).every(item => item.status === '已归档'))
 })

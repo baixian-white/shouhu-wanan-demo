@@ -51,6 +51,15 @@ export function Teacher({ r, send, studentUrl, epoch }: Props & { studentUrl: st
   const next = phases[s.step + 1]
   const blocker = aiGate(r)
   useEffect(() => {
+    if (!stage) return
+    const back = (e: MessageEvent) => {
+      if (e.origin === new URL(studentUrl).origin && e.source === document.querySelector<HTMLIFrameElement>('.stageFrame')?.contentWindow &&
+          e.data === 'wanan:city') location.hash = 'stage'
+    }
+    window.addEventListener('message', back)
+    return () => window.removeEventListener('message', back)
+  }, [stage, studentUrl])
+  useEffect(() => {
     function route() {
       setStage(location.hash === '#ai-stage')
       setProjection(location.hash === '#ai-projection')
@@ -89,7 +98,7 @@ export function Teacher({ r, send, studentUrl, epoch }: Props & { studentUrl: st
         <header className="deskHeader">
           <img src="/wan.svg" alt="" />
           <div><strong>守护皖安</strong><h1>教师控制台</h1></div><EditionBadge />
-          <button className="soft presentBtn" onClick={() => {location.hash = 'ai-stage'}} aria-label="同屏演示" title="同屏演示">
+          <button className="soft presentBtn" onClick={() => {location.hash = 'stage'}} aria-label="同屏演示" title="同屏演示">
             <MonitorPlay /><span>同屏演示</span>
           </button>{projectBtn}
         </header>

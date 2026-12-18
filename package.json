@@ -10,6 +10,7 @@
     "test": "node --experimental-strip-types --test tests/*.mjs",
     "check:browser": "node --experimental-strip-types tests/browser/run.mjs",
     "check:ai": "node --experimental-strip-types tests/browser/ai.mjs",
+    "check:city": "node --experimental-strip-types tests/browser/city.mjs",
     "preview": "node --experimental-strip-types server/start.mjs --preview"
   },
   "dependencies": {

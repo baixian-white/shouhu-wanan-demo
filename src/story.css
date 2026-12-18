@@ -1,40 +1,3 @@
-.incident {
-  width: min(570px, calc(100% - 230px));
-  max-width: 100%;
-  gap: 4px;
-  padding: 15px 142px 16px 21px;
-  overflow: hidden;
-}
-.incident .go {
-  right: 18px;
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  width: 109px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.incident .excerpt {
-  color: var(--ink);
-  line-height: 1.5;
-}
-.incident .duty {
-  color: var(--muted);
-  font-size: 12px;
-}
-.introTimer {
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: var(--green);
-  transform-origin: left;
-  animation: timeToEnter 3.8s linear both;
-}
-@keyframes timeToEnter {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
 .sceneNav, .storyStatus, .storyStatus time, .querySwitch, .storyActions, .storySpeech b {
   display: flex;
   align-items: center;
@@ -428,12 +391,6 @@
   .storyActions button { font-size: 13px; padding-inline: 11px; }
 }
 @media (max-width: 740px) {
-  .incident { width: calc(100% - 2 * var(--gutter)); padding: 12px 13px; }
-  .incident .go { top: auto; right: 10px; bottom: 8px; height: 32px; width: 87px; font-size: 12px; gap: 3px; }
-  .incident .duty { font-size: 11px; width: calc(100% - 83px); margin-top: 5px; }
-  .incident .excerpt { margin: 0; }
-  .world:has(.incident) .mapTools { bottom: 170px; }
-  .world:has(.incident) .mapCredit { bottom: 168px; }
   .inside .locationBar { top: 10px; height: 36px; font-size: 12px; }
   .sceneNav > button { padding-inline: 6px; gap: 4px; }
   .sceneNav .sceneMap { left: auto; right: 0; }

@@ -240,10 +240,10 @@ async function exercise(mobile) {
   await shot('teacher-start', t)
   await p.goto(`${service.studentUrl}#projection`)
   await ready(p)
-  if (!mobile) await p.keyboard.press('Shift')
   await studentOnly(p)
   await quiet(p)
-  await text(p.locator('.notice'), '医保')
+  await text(p.locator('[data-incident="civic"]'), '医保')
+  await text(p.locator('[data-incident="ai"]'), '1066秒')
   await shot('city')
   const a = await pixels(p)
   await p.waitForTimeout(600)
@@ -284,7 +284,7 @@ async function exercise(mobile) {
     assert.ok(diff(a, await pixels(p)) > 9000)
     await click(p, '居中视角')
     await p.waitForTimeout(1020)
-    for (const site of ['数字安全保障中心', '皖安大学', '皖安智慧医院', '新能源汽车产业园', '人工智能产业园']) {
+    for (const site of ['数字安全保障中心', '皖安大学', '皖安智慧医院', '新能源汽车产业园']) {
       await click(p, site)
       await p.getByRole('heading', { name: site, exact: true }).waitFor()
       await p.waitForTimeout(980)
@@ -297,6 +297,7 @@ async function exercise(mobile) {
     const mark = await role(p, '政务服务中心').boundingBox()
     await p.mouse.click(mark.x + mark.width / 2, mark.y + mark.height + 42)
   } else {
+    await click(p, '政务服务中心')
     await text(p, '跳过运镜')
     await click(p, '跳过运镜')
   }
@@ -508,6 +509,7 @@ async function exercise(mobile) {
   await togglePause(false)
   await click(t, '同屏演示')
   const game = t.frameLocator('.stageFrame')
+  await click(game, '政务服务中心')
   await text(game.locator('.storySpeech'), '个人研判已封存')
   await game.locator('[data-target="application"]').waitFor()
   assert.equal(await game.locator('.director, .deskHeader').count(), 0)
@@ -854,7 +856,7 @@ async function present() {
   t.on('console', msg => { if (msg.type() === 'error') errors.push(`presenter: ${msg.text()}`) })
   await t.goto(`${service.teacherUrl}#stage`)
   const game = t.frameLocator('.stageFrame')
-  await game.locator('.notice').click()
+  await game.locator('[data-incident="civic"]').click()
   await click(game, '接收事件委托')
   await click(game, '提交并封存个人初判')
   await click(game, '只调阅本次查询的脱敏摘要')

@@ -59,8 +59,10 @@ function Student({ r, send }: Props) {
   const props = { r, send, active, pick, open }
   return <main className="aiStudent">
     <header className="aiHeader" inert={s.paused}>
-      {window.top === window && <button className="icon" title="返回皖安城" aria-label="返回皖安城"
-        onClick={() => { location.hash = 'city' }}><ArrowLeft size={18} /></button>}
+      <button className="icon" title="返回皖安城" aria-label="返回皖安城" onClick={() => {
+        if (window.top === window || !document.referrer) location.hash = 'city'
+        else window.parent.postMessage('wanan:city', new URL(document.referrer).origin)
+      }}><ArrowLeft size={18} /></button>
       <img src="/wan.svg" alt="" />
       <div className="aiName"><small>守护皖安 · 第六幕 · 智启未来</small><h1>{title}</h1></div>
       <Progress step={s.step} />

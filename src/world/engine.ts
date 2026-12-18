@@ -41,6 +41,7 @@ export function mountWorld(
   interact: (id: TargetId) => void,
   ready: () => void,
   failed: () => void,
+  enterAi: () => void,
 ): SceneControls {
   const canvas = container.querySelector('canvas')!
   const veil = container.querySelector<HTMLElement>('.veil')!
@@ -121,7 +122,7 @@ export function mountWorld(
   function fit() {
     const room = space !== 'street'
     controls.minDistance = room ? 13 : 17
-    controls.maxDistance = room ? 210 : 335
+    controls.maxDistance = room ? 210 : 465
     controls.minPolarAngle = room ? 0.5 : 0.13
     controls.maxPolarAngle = room ? 1.34 : 1.29
     controls.minAzimuthAngle = room ? -0.55 : -Infinity
@@ -158,13 +159,14 @@ export function mountWorld(
       direction = close ? vec(0.19, 0.45, 1) : vec(0.48, 0.67, 1)
       distance = fitArea(close ? 24 : 35, close ? 16.5 : p.h > 13 ? 31 : 25)
     } else {
-      target = vec(0, 0.65, small ? 7 : 1.8)
+      // On portrait displays frame the two active landmarks together, not just city hall.
+      target = small ? vec(34, 0.65, 6) : vec(0, 0.65, 1.8)
       direction = state.free ? vec(0.39, 0.8, 1) : vec(1, 1, 1)
-      distance = fitArea(small ? 67 : 170, small ? 91 : state.free ? 94 : 106)
+      distance = fitArea(small ? 110 : 170, small ? 91 : state.free ? 94 : 106)
     }
     return {
       target,
-      camera: target.clone().addScaledVector(direction.normalize(), Math.min(distance, 330)),
+      camera: target.clone().addScaledVector(direction.normalize(), Math.min(distance, 460)),
       right,
       bottom: kind !== 'street' && !panel ? (small ? 95 : 56) : bottom,
     }
@@ -258,6 +260,11 @@ export function mountWorld(
     fit()
     city.roof.position.y = 0
     flight = undefined
+    if (state.selected === 'ai') {
+      if (!animate) enterAi()
+      else travel(pose('street', true), 1190, enterAi, true)
+      return
+    }
     if (animate) travel(pose(space), 810)
     else {
       apply(pose(space))
@@ -362,7 +369,7 @@ export function mountWorld(
         w > 740
           ? (Math.abs(x - w / 2) < 353 && y > h - 179) || (x < 217 && y < 97) || (x > w - 122 && y > h - 266)
           : y > h - 160 || (x < 210 && y < 90)
-      const show = visible.includes(id) && !behindTray && (!blocked || id === 'civic')
+      const show = visible.includes(id) && !behindTray && (!blocked || id === 'civic' || id === 'ai')
       el.style.visibility = show ? 'visible' : 'hidden'
       if (show) el.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
     })
@@ -385,7 +392,7 @@ export function mountWorld(
         bottom: T.MathUtils.lerp(from.bottom, to.bottom, t),
       })
       if (lift) {
-        city.roof.position.y = 13 * ease(Math.max(0, (u - 0.59) / 0.41))
+        if (state.selected === 'civic') city.roof.position.y = 13 * ease(Math.max(0, (u - 0.59) / 0.41))
         veil.style.opacity = String(ease(Math.max(0, (u - 0.82) / 0.18)))
       } else veil.style.opacity = String(Math.max(0, 1 - u * 2.44) * parseFloat(veil.style.opacity || '0'))
       if (u >= 1) {
@@ -466,6 +473,11 @@ export function mountWorld(
     reset: () => focus(),
     skip() {
       if (!flight) return
+      if (state.selected === 'ai') {
+        flight = undefined
+        enterAi()
+        return
+      }
       if (flight.lift) showRoom(state.hall.view)
       apply(pose(space))
       flight = undefined

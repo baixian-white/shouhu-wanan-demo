@@ -28,6 +28,7 @@ export function useClassroom() {
 
 export function useStream<R extends { lesson: { step: number; paused: boolean } }, A>(
   endpoint: string, draft: (action: A, round: R) => Partial<R> | undefined,
+  enabled = true,
 ) {
   const [snapshot, setSnapshot] = useState<Snapshot<R>>()
   const [offline, setOffline] = useState(false)
@@ -52,6 +53,7 @@ export function useStream<R extends { lesson: { step: number; paused: boolean } 
     renderCurrent()
   }
   useEffect(() => {
+    if (!enabled) return
     const stream = new EventSource(`${endpoint}/stream`)
     stream.onmessage = (event) => {
       const state: Snapshot<R> = JSON.parse(event.data)
@@ -60,7 +62,7 @@ export function useStream<R extends { lesson: { step: number; paused: boolean } 
     }
     stream.onerror = () => setOffline(true)
     return () => stream.close()
-  }, [endpoint])
+  }, [endpoint, enabled])
 
   async function flush() {
     if (sending.current) return

@@ -42,6 +42,7 @@ import type { Safety } from './lesson/journey'
 import { byRoom, materials } from './lesson/materials'
 import { Reader } from './Materials'
 import { RoomBar, StoryStatus, useStory } from './Story'
+import type { CityIncidents } from './alerts'
 
 export const icons = {
   civic: Landmark,
@@ -57,7 +58,8 @@ type Props = {
   select: (id: SiteId | null) => void
   tray: boolean
   toggle: () => void
-  showIncident: boolean
+  incidents: CityIncidents
+  enterAi: () => void
   live: boolean
   room: Room
   changeRoom: (id: Room) => void
@@ -73,7 +75,8 @@ export function World({
   select,
   tray,
   toggle,
-  showIncident,
+  incidents,
+  enterAi,
   live,
   room,
   changeRoom,
@@ -95,13 +98,12 @@ export function World({
   const [full, setFull] = useState(false)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
-  const [opening, setOpening] = useState(location.hash !== '#city' && !round.accepted && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [entering, setEntering] = useState(false)
   const [reading, setReading] = useState(false)
   const material = byRoom[room]
-  const accepted = useRef(round.accepted)
   const scene = useRef<SceneControls | null>(null)
   const indoor = selected === 'civic'
+  const goingToAi = selected === 'ai'
   const interactive = indoor && !tray && !s.paused && !offline && ready
   const story = useStory({ p, safety, room, changeRoom, toggle, read: () => setReading(true), reading }, interactive, scene)
   const point = useRef(story.point)
@@ -159,6 +161,7 @@ export function World({
           (id) => point.current(id),
           () => setReady(true),
           () => setError(true),
+          enterAi,
         )
       })
       .catch((e) => {
@@ -181,38 +184,16 @@ export function World({
   }, [])
   useEffect(() => {
     setMenu(null)
-    if (selected || tray) setOpening(false)
   }, [selected, tray, room])
   useEffect(() => { setReading(false) }, [room, selected, s.step, tray])
   useEffect(() => {
-    if (accepted.current && !round.accepted && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      setOpening(true)
-    accepted.current = round.accepted
-  }, [round.accepted])
-  useEffect(() => {
-    if (!ready || !opening || selected || tray || s.paused || offline || round.accepted) return
-    const enter = window.setTimeout(() => {
-      if (document.hidden) return
-      setOpening(false)
-      setEntering(true)
-      selectRef.current('civic')
-    }, 3800)
-    const cancel = () => setOpening(false)
-    window.addEventListener('pointerdown', cancel)
-    window.addEventListener('keydown', cancel)
-    window.addEventListener('wheel', cancel)
-    return () => {
-      clearTimeout(enter)
-      window.removeEventListener('pointerdown', cancel)
-      window.removeEventListener('keydown', cancel)
-      window.removeEventListener('wheel', cancel)
-    }
-  }, [opening, ready, selected, tray, s.paused, offline, round.accepted])
-  useEffect(() => {
-    if (!entering) return
+    if (goingToAi && error) enterAi()
+    const moving = (indoor || goingToAi) && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    setEntering(moving)
+    if (!moving) return
     const timer = window.setTimeout(() => setEntering(false), 1800)
     return () => clearTimeout(timer)
-  }, [entering])
+  }, [selected, error])
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
@@ -221,7 +202,7 @@ export function World({
       notify('当前浏览器不支持全屏')
     }
   }
-  const showTools = !tray || !!selected
+  const showTools = !goingToAi && (!tray || !!selected)
   const choose = (id: SiteId) => {
     setMenu(null)
     select(id)
@@ -259,8 +240,9 @@ export function World({
         </section>
       )}
       {plots.map((p) => {
-        const Icon = icons[p.id],
-          urgent = p.id === 'civic' && !s.revision
+        const Icon = icons[p.id]
+        const incident = incidents.find(item => item.site === p.id)
+        const urgent = incident && incident.status !== '已归档'
         return (
           <button
             type="button"
@@ -305,13 +287,13 @@ export function World({
         </button>
       )}
       {indoor && reading && <Reader lesson={s} initial={material} close={() => setReading(false)} />}
+      {entering && !tray && ready && <button className="float skipIntro" onClick={() => { scene.current?.skip(); setEntering(false) }}>
+        <FastForward size={15} />跳过运镜
+      </button>}
       {indoor && !tray && ready && <>
         <StoryStatus p={p} room={room} />
         {story.markers}
         {story.citizenScreen}
-        {entering && <button className="float skipIntro" onClick={() => { scene.current?.skip(); setEntering(false) }}>
-          <FastForward size={15} />跳过运镜
-        </button>}
         <div className="guide">
           {room === 'system' && s.step === 0 && s.inspected.length === layers.length && (
             <div className="querySwitch float" role="group" aria-label="查询回放">
@@ -346,22 +328,19 @@ export function World({
           </div>
         </button>
       )}
-      {showIncident && !selected && !tray && (
-        <button className={`notice incident ${s.revision ? 'ended' : ''}`} onClick={() => choose('civic')}>
-          <span className="notice-meta">
-            <i />
-            {s.revision ? '已复盘' : service.deadline ? '待复盘' : round.accepted ? '处置中' : '突发事件'}
-            <em />
-            第五幕 · 数字为民  /  最后的三十分钟
-          </span>
-          <strong>{ev.title}</strong>
-          <span className="excerpt">{ev.body}</span>
-          <span className="duty">{s.step === 3 ? '当日发号截止' : '今日备案发号 18:00 截止'} · 值班安全工程师</span>
-          <span className="go">
-            {s.revision ? '回看处置' : round.accepted ? `继续${ev.phase}` : '进入现场'}<ArrowRight size={18} />
-          </span>
-          {opening && ready && !s.paused && <i className="introTimer" />}
-        </button>
+      {!selected && !tray && !error && (
+        <section className="cityAlerts" aria-label="城市告警">
+          {incidents.map(item => (
+            <button key={item.site} data-incident={item.site}
+              className={`notice incident site-${item.site}${item.status === '已归档' ? ' ended' : ''}`}
+              onClick={() => choose(item.site)}>
+              <span className="notice-meta"><i />{item.status}<em />{item.building}<em />{item.chapter}</span>
+              <strong>{item.title}</strong>
+              <span className="excerpt">{item.summary}</span>
+              <span className="go"><span>{item.action}</span><ArrowRight size={18} /></span>
+            </button>
+          ))}
+        </section>
       )}
       {showTools && (
         <div className="mapTools">

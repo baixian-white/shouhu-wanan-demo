@@ -85,7 +85,8 @@ export const actOrder: SiteId[] = ['security', 'university', 'hospital', 'ev', '
 type Mark = { id: string; x: number; y: number; width: number }
 export function visibleLabels(labels: Mark[], width: number, height: number) {
   const shown: Mark[] = []
-  for (const p of [...labels].sort((a, b) => +('civic' === b.id) - +('civic' === a.id))) {
+  const priority = (id: string) => Number(id === 'civic' || id === 'ai')
+  for (const p of [...labels].sort((a, b) => priority(b.id) - priority(a.id))) {
     const half = p.width / 2 + 5
     if (p.x < half || p.x + half > width || p.y < 27 || p.y > height - 42) continue
     if (shown.some((q) => Math.abs(q.x - p.x) < half + q.width / 2 && Math.abs(q.y - p.y) < 53)) continue

@@ -59,6 +59,7 @@ Windows 本机、Node.js 22、项目锁定的依赖、Chrome 可用。自动化�
 | S5 failure recovery | 复测后更改配置，再用旧参数复测；重启并读回临时文件 | 过期操作 409；合法记录保留，损坏存档不覆盖 | HTTP、临时文件 |
 | S6 downstream | 归档并复核后下载两种格式 | UTF-8 BOM、四维评分与评语一致，报告反思不是对象字符串 | 规则、真实下载 |
 | S7 regression | 运行第五幕案例、同屏演示及第六幕画布检查 | 城市、医保两条结局可用；抽样 19,800 像素，动画前后有变化，无页面异常 | 浏览器、人工核图 |
+| S8 统一入口 | 从教师同屏或学生首页进入，停留后依次点两栋楼、返回全景、再点告警 | 地图保留两个入口；进入与建筑对应的现场，教师栏切换联动，返回后未误重开 | 浏览器、真实鼠标与模拟触摸 |
 
 ## 测试层级与 MCP 映射
 
@@ -72,9 +73,10 @@ Windows 本机、Node.js 22、项目锁定的依赖、Chrome 可用。自动化�
 
 - 第五幕：`npm.cmd run check:browser -- desktop`、`npm.cmd run check:browser -- mobile` 完成。桌面包含单窗口同屏、回放、复核和两种导出。
 - 第六幕：`npm.cmd run check:ai -- desktop`、`npm.cmd run check:ai -- mobile` 通过。包含 320 像素窄屏标题、暂停后回到原链路节点、三维设备开关、过期复测、匿名投屏、双轨回访、复核导出及重开。四个房间均检出非空 WebGL 画面与运动，两端无页面和控制台错误。
-- `npm.cmd test` 73 项通过，无失败或跳过。`npm.cmd run build` 类型检查与 Vite 构建成功，三维依赖分块约 513 kB，有体积提醒。
+- `npm.cmd test` 74 项通过，无失败或跳过。`npm.cmd run build` 类型检查与 Vite 构建成功，三维依赖分块约 513 kB，有体积提醒。
 - [本地检查目录](../output/playwright/checks/) 包含第六幕 20 张 2400×1620 桌面截图、21 张手机截图及两组 CSV/TXT。失败时查看 `output/playwright/diagnostics/`。使用 `Import-Csv` 确认桌面样例的记录为 WA-01、分层精准治理、已复核、93 分。此为演示用例，不是学生成绩。
-- 无头 Chrome 打开本机 `http://127.0.0.1:5738/#ai-stage`，确认正常加载学生端科技馆和交互点。只读请求 `/api/ai` 验证两端同一课堂，`/api/class` 另有独立进度。
+- `npm.cmd run check:city` 在 1366×812 同屏、390×844 和 320×676 触屏视口实点两栋楼，核查双告警、标记避让、旧书签回城与控场切换。截图为 `city-1366-alerts.png`、`city-390-alerts.png` 和 `city-320-alerts.png`。
+- 本机 `http://127.0.0.1:5738/#stage` 用 Chrome 验证“全景 → 人工智能产业园 → 返回皖安城 → 政务服务中心”。教师栏分别显示第六幕与第五幕，切换期间没有发出提交请求。两案的 `/api/ai` 和 `/api/class` 进度独立。
 
 ## 剩余风险
 

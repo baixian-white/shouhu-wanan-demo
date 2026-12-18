@@ -21,14 +21,16 @@ import {
 } from 'lucide-react'
 import { World, icons } from './World'
 import { plots, type SiteId } from './world/layout'
-import { events, type Action, type Design } from './lesson'
+import type { Action, Design } from './lesson'
 import { availableRooms, currentRoom, switchGuard, type Safety } from './lesson/journey'
 import type { Room } from './world/scene'
 import { editionName, gate, incidentBrief, newRound, type PanelProps, type Round } from './round'
-import { useClassroom } from './useClassroom'
+import { useClassroom, useStream } from './useClassroom'
 import { Archive, EditionBadge, Exports, Projection, Teacher, TeacherAction, Timeline } from './Classroom'
 import { Student } from './Student'
 import { MaterialsButton } from './Materials'
+import { cityIncidents } from './alerts'
+import type { AiRound } from './ai/lesson'
 
 type Panel = 'task' | 'events' | 'timeline' | 'archive' | 'identity' | 'site' | null
 const empty = newRound()
@@ -55,6 +57,7 @@ function Civic() {
   const [panel, setPanel] = useState<Panel>(null)
   const [projection, setProjection] = useState(location.hash === '#projection')
   const [presenting, setPresenting] = useState(location.hash === '#stage')
+  const [inCivic, setInCivic] = useState(false)
   const studentUrl = isTeacher ? snapshot.studentUrl : undefined
   const [room, setRoom] = useState<Room>('lobby')
   const [guards, setGuards] = useState<Design | ''>()
@@ -67,6 +70,8 @@ function Civic() {
   const blocker = gate(r)
   const site = plots.find((p) => p.id === selected)
   const indoor = selected === 'civic'
+  const ai = useStream<AiRound, never>('/api/ai', () => undefined, snapshot?.role === 'student' && (!indoor || panel === 'events'))
+  const incidents = cityIncidents(r, ai.offline ? undefined : ai.snapshot?.round)
   const safety: Safety = {
     value: s.designPassed ? 'both' : guards ?? s.designLast,
     toggle: id => {
@@ -92,18 +97,26 @@ function Civic() {
   }
   function select(id: SiteId | null) {
     setSelected(id)
-    setPanel(id && id !== 'civic' ? 'site' : null)
+    setPanel(id && id !== 'civic' && id !== 'ai' ? 'site' : null)
     setRoom(currentRoom(s))
   }
   function enterAi() {
-    if (window.top === window) location.hash = 'ai'
-    else window.parent.postMessage('wanan:ai-stage', '*')
+    if (window.top === window || !document.referrer) location.hash = 'ai'
+    else window.parent.postMessage('wanan:ai-stage', new URL(document.referrer).origin)
   }
   useEffect(() => {
-    if (!studentUrl || !presenting) return
+    if (isTeacher || window.top === window || !document.referrer) return
+    window.parent.postMessage(indoor ? 'wanan:civic' : 'wanan:city', new URL(document.referrer).origin)
+  }, [isTeacher, indoor])
+  useEffect(() => {
+    if (!studentUrl || !presenting) {
+      setInCivic(false)
+      return
+    }
     const switchStage = (e: MessageEvent) => {
-      if (e.origin === new URL(studentUrl).origin && e.source === document.querySelector('iframe')?.contentWindow &&
-        e.data === 'wanan:ai-stage') location.hash = 'ai-stage'
+      if (e.origin !== new URL(studentUrl).origin || e.source !== document.querySelector<HTMLIFrameElement>('.stageFrame')?.contentWindow) return
+      if (e.data === 'wanan:ai-stage') location.hash = 'ai-stage'
+      if (e.data === 'wanan:city' || e.data === 'wanan:civic') setInCivic(e.data === 'wanan:civic')
     }
     window.addEventListener('message', switchStage)
     return () => window.removeEventListener('message', switchStage)
@@ -145,7 +158,6 @@ function Civic() {
     if (!snapshot) return
     const last = previous.current
     previous.current = { epoch: snapshot.epoch, step: s.step, archived: !!s.revision }
-    if (!last && !isTeacher && r.accepted && location.hash === '#scene') select('civic')
     if (last?.step !== s.step || last?.epoch !== snapshot.epoch) {
       setRoom(currentRoom(s))
       setGuards(undefined)
@@ -154,7 +166,7 @@ function Civic() {
     if (last && snapshot.epoch !== last.epoch) {
       setConfirm(null)
       showToast('')
-      if (!isTeacher) select(r.accepted ? 'civic' : null)
+      if (!isTeacher && indoor) select(r.accepted ? 'civic' : null)
     } else if (!isTeacher && last && !last.archived && s.revision) setPanel('archive')
   }, [snapshot?.epoch, s.step, !!s.revision])
   useEffect(() => {
@@ -255,17 +267,19 @@ function Civic() {
               <button className="soft" onClick={() => present(false)} title="返回教师控制台" aria-label="返回教师控制台">
                 <PanelTop /><span>教师控制台</span>
               </button>
-              <strong>数字为民 · 最后的三十分钟</strong>
-              <small>{blocker || '本阶段已就绪'}</small>
-              <button className="soft" onClick={props.project} title="匿名投屏" aria-label="匿名投屏"><Presentation /></button>
-              <button className="soft" onClick={props.reset} title="重开本轮" aria-label="重开本轮"><RotateCcw /></button>
-              <button className="soft" onClick={() => act({ type: 'pause' })}
-                title={s.paused ? '继续' : '暂停'} aria-label={s.paused ? '继续' : '暂停'}>
-                {s.paused ? <Play /> : <Pause />}
-              </button>
-              <TeacherAction {...props} />
+              {inCivic ? <>
+                <strong>数字为民 · 最后的三十分钟</strong>
+                <small>{blocker || '本阶段已就绪'}</small>
+                <button className="soft" onClick={props.project} title="匿名投屏" aria-label="匿名投屏"><Presentation /></button>
+                <button className="soft" onClick={props.reset} title="重开本轮" aria-label="重开本轮"><RotateCcw /></button>
+                <button className="soft" onClick={() => act({ type: 'pause' })}
+                  title={s.paused ? '继续' : '暂停'} aria-label={s.paused ? '继续' : '暂停'}>
+                  {s.paused ? <Play /> : <Pause />}
+                </button>
+                <TeacherAction {...props} />
+              </> : <><b>皖安城 · 事件全景</b><small>第五幕 · 数字为民　/　第六幕 · 智启未来</small></>}
             </div>
-            <iframe className="stageFrame" title="演示版学生现场" src={`${studentUrl}#scene`} allow="fullscreen" inert={!!confirm} />
+            <iframe className="stageFrame" title="演示版学生现场" src={`${studentUrl}#city`} allow="fullscreen" inert={!!confirm} />
           </> : <Teacher {...props} present={studentUrl ? () => present(true) : undefined} />}
           {confirm && (
             <div className="cover">
@@ -318,7 +332,7 @@ function Civic() {
             >
               <Icon size={19} />
               {label}
-              {id === 'events' && <i className="count">2</i>}
+              {id === 'events' && <i className="count">{incidents.length}</i>}
             </button>
           ))}
         </nav>
@@ -326,7 +340,7 @@ function Civic() {
           <EditionBadge />
           <span className="class-state">
             <Radio size={16} />
-            {offline ? '重连中' : s.paused ? '等待教师继续' : indoor ? '教学模拟数据' : '学生端'}
+            {offline ? '重连中' : !indoor ? '学生端' : s.paused ? '等待教师继续' : '教学模拟数据'}
           </span>
           <i />
           <button
@@ -349,7 +363,8 @@ function Civic() {
           select={select}
           tray={!!panel}
           toggle={() => setPanel(panel ? null : indoor ? 'task' : 'site')}
-          showIncident={!selected}
+          incidents={incidents}
+          enterAi={enterAi}
           live={panel !== 'archive'}
           room={availableRooms(s).includes(room) ? room : currentRoom(s)}
           changeRoom={id => {
@@ -403,29 +418,19 @@ function Civic() {
               {panel === 'events' && (
                 <>
                   <div className="metaLine">
-                    <span>情境案例 · 2</span>
-                    <span>{ev.time}</span>
+                    <span>情境案例 · {incidents.length}</span>
                   </div>
-                  <button className="eventRow" onClick={student}>
-                    <span>
-                      <small>
-                        <i className="dot" />
-                        {s.revision ? '已复盘' : r.accepted ? '处置中' : '待接收'} · 政务服务中心
-                      </small>
-                      <strong>{events[0].title}</strong>
-                      <span>{s.step === 0 && !s.revealed ? '医保线上办理 · 今日 18:00 停止发号' : ev.title}</span>
-                    </span>
-                    <ChevronRight />
-                  </button>
-                  <button className="eventRow" onClick={enterAi}>
-                    <span>
-                      <small>第六幕 · 人工智能产业园</small>
-                      <strong>AI守正：被改写的1066秒</strong>
-                      <span>科技馆的科普助手说，“人造太阳”已经给合肥居民供电了。</span>
-                    </span>
-                    <ChevronRight />
-                  </button>
-                  <Timeline {...props} />
+                  {incidents.map(item => (
+                    <button key={item.site} className="eventRow" onClick={() => select(item.site)}>
+                      <span>
+                        <small>{item.status} · {item.building}</small>
+                        <strong>{item.title}</strong>
+                        <span>{item.summary}</span>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  ))}
+                  {indoor && <Timeline {...props} />}
                 </>
               )}
               {panel === 'identity' && (
@@ -466,9 +471,6 @@ function Civic() {
                     情境委托
                   </h3>
                   <p>{site.summary}</p>
-                  {site.id === 'ai'
-                    ? <div className="note">皖安科技馆 · 科普问答公测<p>AI守正：被改写的1066秒</p></div>
-                    : <div className="note">政务服务中心 · {s.revision ? '已复盘' : r.accepted ? '处置中' : '待接收'}<p>{ev.title}</p></div>}
                 </>
               )}
             </div>
@@ -495,8 +497,8 @@ function Civic() {
             )}
             {panel === 'site' && (
               <div className="drawerFoot">
-                <button className="primary wide" onClick={site?.id === 'ai' ? enterAi : student}>
-                  {site?.id === 'ai' ? '进入第六幕 · 智启未来' : '前往政务服务中心'}
+                <button className="primary wide" onClick={() => select(null)}>
+                  返回城市全景
                   <ChevronRight />
                 </button>
               </div>

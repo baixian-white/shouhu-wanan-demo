@@ -221,6 +221,7 @@ async function exercise(mobile) {
       for (const word of ['被改写的1066秒','复核','WA-01','法治意识','职业伦理','社会责任','家国担当']) assert.ok(data.includes(word),word)
     }
     await click(t,'同屏演示')
+    await click(t.frameLocator('.stageFrame'), '人工智能产业园')
     await t.frameLocator('.stageFrame').locator('.aiBoard').waitFor()
     await click(t,'匿名投屏')
     await visible(t,'小组质询')
@@ -231,7 +232,7 @@ async function exercise(mobile) {
     await t.frameLocator('.stageFrame').locator('.world[data-room="museum"] .hotspot:visible').first().waitFor()
     await shot('stage',t)
     await click(p,'返回皖安城')
-    await p.locator('.notice').waitFor()
+    await p.locator('[data-incident="ai"]').waitFor()
     await p.locator('nav button').filter({hasText:'事件中心'}).click()
     await p.locator('.eventRow').filter({hasText:'被改写'}).click()
     await p.locator('.world[data-room="museum"]').waitFor()
