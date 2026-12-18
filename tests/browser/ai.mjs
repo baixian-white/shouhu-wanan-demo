@@ -47,7 +47,7 @@ async function exercise(mobile) {
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(610)
     const overflow = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('button,h1,h2,dialog,.aiBoard,.aiStops,.aiHeader,.deskBody,table,.aiModalBody,.aiProjection'))
+      Array.from(document.querySelectorAll('button,.aiPracticeLink,h1,h2,dialog,.aiBoard,.aiStops,.aiHeader,.deskBody,table,.aiModalBody,.aiProjection'))
         .filter(el => el.clientWidth && getComputedStyle(el).visibility !== 'hidden' &&
           !el.closest('[hidden]') && (el.scrollWidth > el.clientWidth + 2 ||
           el.getBoundingClientRect().right > innerWidth + 1 || el.getBoundingClientRect().left < -1))
@@ -86,10 +86,33 @@ async function exercise(mobile) {
       await visible(p, '上轮采用')
       await shot('decision')
     }
+    const practice = p.getByRole('link', { name: /进入大模型安全交互系统/ })
+    const destination = 'http://llmsafe.aifor.ah.cn:8080/solution/adversarial-test'
     await click(p,'提交治理方案')
+    assert.equal(await practice.count(), 0)
     await click(t,'发布 17:50 · 实战')
     await visible(p,'越狱风险判定')
+    assert.ok(await practice.isVisible(), '教师发布实战后，学生应在实验室看到交互系统入口')
+    assert.equal(await practice.getAttribute('href'), destination)
+    assert.equal(await practice.getAttribute('target'), '_blank')
+    assert.match(await practice.getAttribute('rel'), /noopener/)
+    assert.match(await practice.getAttribute('rel'), /noreferrer/)
+    assert.equal(await t.getByRole('link', { name: /大模型安全交互系统/ }).getAttribute('href'), destination)
     if (strong) {
+      await shot('practice')
+      await click(t, '暂停')
+      await p.locator('.aiPaused').waitFor()
+      assert.equal(await practice.count(), 0)
+      await click(t, '继续')
+      await p.locator('.aiPaused').waitFor({state:'detached'})
+      // Exercise the actual link without running a third-party application in the test.
+      await context.route(destination, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }), { times: 1 })
+      const [external] = await Promise.all([context.waitForEvent('page'), practice.click()])
+      await external.waitForURL(destination)
+      assert.equal(await external.evaluate(() => window.opener === null && !document.referrer), true)
+      await external.close()
+      assert.equal(p.url(), service.studentUrl + '#ai')
+      assert.ok(await button(t, '回流参数 18:00 · 反思').isDisabled())
       await click(p, '事后已隔离，可以认定当时没有风险')
       await visible(p, '隔离是事后处置')
     }
@@ -130,6 +153,7 @@ async function exercise(mobile) {
     }
     await click(t, '回流参数 18:00 · 反思')
     await visible(p,'重返科技馆')
+    assert.equal(await practice.count(), 0)
     if (!strong) {
       await animate('monitor')
       await visible(p, '上轮回流')

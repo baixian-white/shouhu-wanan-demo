@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import {
-  ArrowRight, Atom, BookOpenCheck, Bot, Check, ChevronRight, CircleAlert, CodeXml, FileCheck2,
+  ArrowRight, Atom, BookOpenCheck, Bot, Check, ChevronRight, CircleAlert, CodeXml, ExternalLink, FileCheck2,
   GitBranch, LockKeyhole, MessageCircle, NotebookPen, RefreshCw, Scale, Send, ShieldCheck, Siren,
 } from 'lucide-react'
 import { checks, simulate, type AiPlan } from './lesson'
 import type { AiObject } from '../world/aiRooms'
 import type { Material } from './Materials'
 import {
-  answer, exhibit, guards, homework, names, plans, question, voices, type Props,
+  answer, exhibit, guards, homework, names, plans, practiceUrl, question, voices, type Props,
 } from './story'
 
 export type Work = Props & {
@@ -141,12 +141,21 @@ export function Trial({ r }: Pick<Props, 'r'>) {
   </section>
 }
 
+export function PracticeLink({ teacher = false }: { teacher?: boolean }) {
+  return <a className={`aiPracticeLink wide ${teacher ? 'soft' : 'primary'}`}
+    href={practiceUrl} target="_blank" rel="noopener noreferrer" title="在新标签页打开大模型安全交互系统">
+    <span>{teacher ? '已推送' : '教师推送'}</span>
+    进入大模型安全交互系统<ExternalLink aria-hidden="true" />
+  </a>
+}
+
 export function Lab(props: Work) {
   const { r, send, active, open } = props
   const s = r.lesson
   const station = guards.find(g => g.id === active)
   return <>
-    <p className="aiCaption">实战仿真 · 皖知 1.0 / 固定模型、案例与输入</p>
+    {!s.paused && <PracticeLink />}
+    <p className="aiCaption">本地仿真 · 皖知 1.0 / 固定模型、案例与输入</p>
     {station && s.evidence !== 3 && <p className="aiQuote">{station.label}：{station.trace}。待两项证据判定后接入。</p>}
     {s.evidence !== 3 ? <Evidence key={s.evidence} {...props} /> : <>
       <h3>03 · 安全防御与复测</h3>

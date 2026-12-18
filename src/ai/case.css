@@ -128,6 +128,17 @@
 .aiLinks button:not(.primary, .soft):hover { text-decoration: underline }
 .aiLinks button + button { margin-left: auto }
 .aiLinks svg { width: 16px; height: 16px }
+.aiPracticeLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 10px;
+  margin-bottom: 14px;
+  text-decoration: none;
+}
+.aiPracticeLink span { flex: none; padding-right: 8px; border-right: 1px solid currentColor; font-size: 12px }
+.aiPracticeLink:focus-visible { outline: 3px solid #37b8a3; outline-offset: 2px }
 .aiNotebook {
   border: 1px solid #e6daba;
   background: #fffdf1;

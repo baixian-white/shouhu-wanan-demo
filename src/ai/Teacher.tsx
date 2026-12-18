@@ -6,7 +6,7 @@ import { EditionBadge } from '../Classroom'
 import { AiReview } from './Assessment'
 import { aiGate } from './lesson'
 import { Modal } from './Materials'
-import { Comparison, Trial } from './Steps'
+import { Comparison, PracticeLink, Trial } from './Steps'
 import { guards, phases, plans, title, type Props } from './story'
 
 export function Progress({ step }: { step:number }) {
@@ -72,7 +72,8 @@ export function Teacher({ r, send, studentUrl, epoch }: Props & { studentUrl: st
     setProjection(on)
     history.replaceState(null, '', on ? '#ai-projection' : stage ? '#ai-stage' : '#ai')
   }
-  const advance = next ? <button className="primary wide" disabled={s.paused || !!blocker} onClick={() => send({type: 'next'})}>
+  const advance = next ? <button className="primary wide" disabled={s.paused || !!blocker}
+    title={s.step === 1 ? '发布实战并推送大模型安全交互系统' : undefined} onClick={() => send({type: 'next'})}>
     <Megaphone />{s.step === 2 ? '回流参数' : '发布'} {next.time} · {next.name}
   </button> : <button className="primary wide" disabled={s.paused} onClick={() => ask('replay')}><RefreshCw />重演另一方案</button>
   const pause = <button className="soft" aria-label={s.paused ? '继续' : '暂停'} title={s.paused ? '继续' : '暂停'} onClick={() => send({type: 'pause'})}>
@@ -110,6 +111,7 @@ export function Teacher({ r, send, studentUrl, epoch }: Props & { studentUrl: st
             <div className="clockRow"><time>{phase.time}</time><span>{phase.name}</span>{pause}</div>
             <Progress step={s.step} />{advance}
             <p className="deskStatus" role="status">{s.paused ? '已暂停' : s.reflection ? '个人反思已归档' : blocker || '本阶段已就绪'}</p>
+            {s.step === 2 && <PracticeLink teacher />}
             <div className="aiLog">
               <h2>{title}</h2>
               <p><Clock3 size={15} />{phase.place} · {phase.task}</p>
