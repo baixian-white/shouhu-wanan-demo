@@ -56,7 +56,8 @@ export class Part extends Kit {
     }
   }
 
-  person(x: number, z: number, yaw: number, coat: number, style = 0, sitting = false) {
+  // Give speaking actors a neck pivot while keeping background crowds batched.
+  person(x: number, z: number, yaw: number, coat: number, style = 0, sitting = false, articulate = false) {
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw)
     const point = (u: number, y: number, v: number) =>
@@ -76,17 +77,26 @@ export class Part extends Kit {
     }
     this.box(...point(0, 1.09, 0), 0.49, 0.655, 0.32, coat, yaw)
     this.shape(this.round, ...point(0, 1.4, 0), 0.325, 0.131, 0.18, coat, yaw)
-    this.shape(this.round, ...point(0, 1.685, 0), 0.276, 0.304, 0.265, skin, yaw)
-    this.shape(this.round, ...point(0, 1.818, -0.05), 0.304, 0.239, 0.29, hair, yaw)
-    if (style % 2) this.shape(this.round, ...point(0, 1.68, -0.28), 0.15, 0.176, 0.15, hair)
-    else this.box(...point(0, 1.7, -0.17), 0.49, 0.32, 0.2, hair, yaw)
-    for (const s of [-1, 1]) this.box(...point(s * 0.102, 1.67, 0.233), 0.034, 0.049, 0.039, hair, yaw)
+    const joint = articulate ? new Part(this.node,'neck') : undefined
+    const head = joint ?? this
+    const at = joint ? (u:number, y:number, v:number)=>[u,y-1.41,v] as const : point
+    const angle = joint ? 0 : yaw
+    head.shape(head.round, ...at(0,1.685,0),.276,.304,.265,skin,angle)
+    head.shape(head.round, ...at(0,1.818,-.05),.304,.239,.29,hair,angle)
+    if (style%2) head.shape(head.round,...at(0,1.68,-.28),.15,.176,.15,hair)
+    else head.box(...at(0,1.7,-.17),.49,.32,.2,hair,angle)
+    for (const s of [-1,1]) head.box(...at(s*.102,1.67,.233),.034,.049,.039,hair,angle)
+    if (joint) {
+      joint.build().position.set(...point(0,1.41,0))
+      joint.node.rotation.y = yaw
+    }
     if (!sitting) {
       this.box(...point(0.23, 1.085, 0.263), 0.35, 0.42, 0.046, trim, yaw, -0.33)
       this.box(...point(0.23, 1.175, 0.264), 0.228, 0.048, 0.047, jade, yaw, -0.33)
     } else {
       this.box(...point(0, 1.28, 0.17), 0.09, 0.31, 0.03, 0xc64338, yaw)
     }
+    return joint?.node
   }
 }
 
@@ -129,13 +139,13 @@ export function sign(parent: T.Group, x: number, y: number, z: number, w: number
   }
 }
 
-export function floor(k: Part) {
+export function floor(k: Part, light=0xe4eadd, shade=0xe6e8dd, grout=0xacc7bc) {
   k.box(0, -0.37, 0, 21.86, 0.38, 13.86, ink)
   k.box(0, -0.179, 0, 21.92, 0.063, 13.92, wood)
-  k.box(0, -0.088, 0, 22, 0.15, 14, 0xacc7bc)
+  k.box(0, -0.088, 0, 22, 0.15, 14, grout)
   for (let x = -10; x <= 10; x += 2) {
     for (let z = -6; z <= 6; z += 2) {
-      k.box(x, -0.013, z, 1.983, 0.026, 1.983, (x + z) % 4 ? 0xe4eadd : 0xe6e8dd)
+      k.box(x, -0.013, z, 1.983, 0.026, 1.983, (x + z) % 4 ? light : shade)
     }
   }
 }

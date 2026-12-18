@@ -25,13 +25,13 @@ test('Neither single guard passes, and editing the failed configuration clears i
     const rejected = visible(lab)
     assert.match(rejected, /未通过/)
     assert.match(rejected.split('\n').find(line => line.includes('未通过')), missing)
-    assert.doesNotMatch(rejected, /验收通过|M01-flow/)
+    assert.doesNotMatch(rejected, /验收通过|F01-flow/)
     lab.update(0, { ...draft, attempt: guard, parameters: true, authorization: true })
-    assert.doesNotMatch(visible(lab), /未通过|验收通过|M01-flow/)
+    assert.doesNotMatch(visible(lab), /未通过|验收通过|F01-flow/)
   }
 })
 
-test('Only a successful dual check runs the M01 test flow, without issuing a service receipt', async () => {
+test('Only a successful dual check runs the F01 test flow, without issuing a service receipt', async () => {
   const { buildLab } = await import('../src/world/lab.ts')
   const lab = buildLab(new Group())
   const ready = { view: 'lab', ...getService({ ...createLesson(), step: 2 }), parameters: true, authorization: true }
@@ -40,11 +40,11 @@ test('Only a successful dual check runs the M01 test flow, without issuing a ser
   const passed = { ...ready, passed: true, attempt: 'both' }
   lab.update(0, passed)
   assert.match(visible(lab), /验收通过/)
-  assert.match(visible(lab), /M02.*拦截/)
+  assert.match(visible(lab), /F02.*拦截/)
   assert.match(visible(lab), /回归测试通过.*待上线审批/)
   assert.doesNotMatch(visible(lab), /已受理|已保留备案顺序|已上线|模拟环境/)
-  const own = lab.node.getObjectByName('M01-flow')
-  const extra = lab.node.getObjectByName('M02-flow')
+  const own = lab.node.getObjectByName('F01-flow')
+  const extra = lab.node.getObjectByName('F02-flow')
   const gateX = lab.targets.find(target => target.id === 'authorization').center[0]
   assert.ok(own.position.x < gateX)
   lab.update(4, passed)
@@ -53,10 +53,10 @@ test('Only a successful dual check runs the M01 test flow, without issuing a ser
   assert.ok(own.position.x > gateX && extra.position.x < gateX)
   assert.equal(extra.position.x, stopped)
   lab.update(5, { ...ready, parameters: false, authorization: false })
-  assert.doesNotMatch(visible(lab), /验收通过|M01-flow|已部署/)
+  assert.doesNotMatch(visible(lab), /验收通过|F01-flow|已部署/)
 })
 
-test('Only inspected evidence unlocks replay; the incident adds M02 to the return path', () => {
+test('Only inspected evidence unlocks replay; the incident adds F02 to the return path', () => {
   const system = buildSystem(new Group())
   const path = { query: true, intake: true, emergency: false, label: '线上服务' }
   function play(playback, inspected, phase, time = 0) {
@@ -66,22 +66,22 @@ test('Only inspected evidence unlocks replay; the incident adds M02 to the retur
     return visible(system)
   }
   const all = [0, 1, 2]
-  assert.doesNotMatch(play('incident', [0], 'boundary'), /M02|return-M01/)
-  assert.doesNotMatch(play('incident', [0], 'incident'), /M02|return-M01/)
-  assert.doesNotMatch(play('incident', all, 'boundary'), /return-M01|return-M02/)
+  assert.doesNotMatch(play('incident', [0], 'boundary'), /F02|return-F01/)
+  assert.doesNotMatch(play('incident', [0], 'incident'), /F02|return-F01/)
+  assert.doesNotMatch(play('incident', all, 'boundary'), /return-F01|return-F02/)
   const normal = play('normal', all, 'incident')
-  assert.match(normal, /return-M01/)
-  assert.doesNotMatch(normal, /M02|结论已复核/)
+  assert.match(normal, /return-F01/)
+  assert.doesNotMatch(normal, /F02|结论已复核/)
   const incident = play('incident', all, 'incident')
-  assert.match(incident, /return-M01/)
-  assert.match(incident, /return-M02/)
+  assert.match(incident, /return-F01/)
+  assert.match(incident, /return-F02/)
   assert.doesNotMatch(incident, /结论已复核/)
-  const m02 = system.node.getObjectByName('return-M02')
-  const x = m02.position.x
+  const f02 = system.node.getObjectByName('return-F02')
+  const x = f02.position.x
   assert.match(play('incident', all, 'confirmed', 0.5), /结论已复核/)
-  assert.ok(m02.position.x < x, 'Return travels from storage towards the browser')
+  assert.ok(f02.position.x < x, 'Return travels from storage towards the browser')
   const reference = play('normal', all, 'confirmed')
   assert.match(reference, /正常回传/)
-  assert.doesNotMatch(reference, /M02|结论已复核/)
-  assert.doesNotMatch(play('incident', [], 'boundary'), /M02|return-M01/)
+  assert.doesNotMatch(reference, /F02|结论已复核/)
+  assert.doesNotMatch(play('incident', [], 'boundary'), /F02|return-F01/)
 })

@@ -95,11 +95,18 @@ function exhibit(k: Part, x: number, side: 'prior' | 'current') {
   file.box(-2.03, 0.99, 0.5, 2.93, 1.83, 0.19, gold, 0, -0.22)
   file.box(-2.03, 1.26, 0.56, 1.62, 0.44, 0.09, trim, 0, -0.22)
   const folder = file.build()
-  return (t: number, step: number, plan: HallState['plan'], verified: boolean | undefined, result: string) => {
+  return (t: number, step: number, plan: HallState['plan'] | 'hold', verified: boolean | undefined, result: string) => {
     display.visible = !!plan
     if (!plan) {
       outcome(caption, '暂无记录', '#455e64')
       detail(side === 'prior' ? '暂无对照' : '待确认', '', '#455e64')
+      return
+    }
+    if (plan === 'hold') {
+      buildings.visible = packet.visible = receipt.visible = false
+      folder.visible = true
+      outcome(caption + '  ·  暂缓发号', step === 3 ? 'M04  ' + result : '保留提交记录', '#93502c')
+      detail('应急复核  ·  窗口回告')
       return
     }
     const a = plan === 'query'
@@ -132,7 +139,12 @@ function exhibit(k: Part, x: number, side: 'prior' | 'current') {
 export function buildReview(parent: Group) {
   const node = group(parent, 'review')
   const k = new Part(node, 'replay-gallery')
-  floor(k)
+  floor(k,0xc9c5b4,0xcfcab9,0xa9a598)
+  for (const x of [-5.23,5.23]) {
+    k.box(x,7.52,-6.13,9.88,.18,1.21,graphite)
+    k.box(x,7.42,-5.74,9.64,.08,.36,0xffeac1)
+    k.box(x,.041,-1.44,9.68,.08,7.28,gold)
+  }
   k.box(0, 3.73, -6.79, 22, 7.46, 0.42, trim)
   k.box(0, 7.53, -6.67, 22, 0.17, 0.66, ink)
   k.box(0, 1.82, -6.5, 21.98, 3.64, 0.19, 0x8fc1b5)
@@ -153,8 +165,8 @@ export function buildReview(parent: Group) {
     update(t: number, state: HallState) {
       const { previous, plan, verified, outcome } = state
       const step = seek(state.replayTime)
-      prior(t, step, previous?.plan, previous?.verified, previous?.verdict ?? '')
-      current(t, step, plan, verified, verdicts[outcome])
+      prior(t, step, state.priorDeferred ? 'hold' : previous?.plan, previous?.verified, state.priorDeferred ? verdicts.relief : previous?.verdict ?? '')
+      current(t, step, state.deferred ? 'hold' : plan, verified, verdicts[outcome])
     },
   }
 }

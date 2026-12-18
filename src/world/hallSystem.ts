@@ -8,6 +8,10 @@ const ivory = 0xf2ede2,
 
 function workstation(k: Part) {
   const x = -7.12
+  k.box(x-1.81,1.57,-1.9,.71,.11,.83,0x3277a4,.12)
+  k.box(x-1.81,1.65,-1.9,.62,.06,.75,trim,.12)
+  k.shape(k.rod,x+2.1,1.7,-2.44,.2,.5,.2,0x3177a7)
+  k.shape(k.rod,x+2.1,1.96,-2.44,.17,.035,.17,graphite)
   k.box(x, 1.33, -2.42, 5, 0.23, 2.41, wood)
   for (const dx of [-2.06, 2.06]) k.box(x + dx, 0.759, -2.53, 0.26, 1.01, 1.78, trim)
   k.box(x, 1.531, -2.87, 1.73, 0.17, 1.08, ink)
@@ -95,9 +99,9 @@ function track(k: Part, lane: string, z: number, color: number) {
   }
 }
 
-function returnLane(parent: T.Group, id: 'M01' | 'M02', z: number) {
+function returnLane(parent: T.Group, id: 'F01' | 'F02', z: number) {
   const lane = new Part(parent, `trace-${id}`)
-  const own = id === 'M01'
+  const own = id === 'F01'
   const color = own ? '#086554' : '#9d3d27'
   lane.box(1.52, 0.1, z, 15.21, 0.2, 1.06, graphite)
   for (const side of [-1, 1]) {
@@ -117,24 +121,51 @@ function returnLane(parent: T.Group, id: 'M01' | 'M02', z: number) {
   }
 }
 
-const normalBadges = ['页面显示 1 条', '回传 M01', '市民甲 · M01']
+const normalBadges = ['页面显示 1 条', '回传 F01', 'F01 属于 M01']
 
 export function buildSystem(parent: T.Group) {
   const node = group(parent, 'system')
   const k = new Part(node, 'business-systems')
-  floor(k)
-  k.box(0, 3.79, -6.838, 21.948, 7.58, 0.301, trim)
-  k.box(0, 7.633, -6.72, 21.977, 0.256, 0.512, ink)
-  k.box(0, 1.95, -6.628, 21.92, 3.904, 0.191, 0x7eb8ad)
-  for (let i = 0; i < 65; i++) k.box(-10.658 + i * 0.333, 2.39, -6.45, 0.091, 4.789, 0.156, wood)
-  k.box(0, 4.81, -6.428, 21.91, 0.181, 0.447, gold)
-  k.box(0, 6.084, -6.494, 21.857, 2.44, 0.235, ink)
-  const headline = sign(node, -5.4, 6.07, -6.34, 10.546, 2.199)
-  const receipt = sign(node, 5.4, 6.07, -6.34, 10.546, 2.199)
+  floor(k,0x35526a,0x38546c,0x182f47)
+  const navy=0x10273f, rim=0x557895, cyan=0x59e2f5
+  // A continuous operations wall, with illuminated cable spines along the three bays.
+  k.box(0,3.92,-6.86,22,7.92,.36,navy)
+  k.box(0,7.96,-6.68,22.08,.21,.62,rim)
+  k.box(0,7.78,-6.44,21.78,.08,.14,cyan)
+  k.box(0,4.84,-6.39,21.97,.22,.53,navy)
+  for (const x of [-10.78,-3.57,3.57,10.78]) {
+    k.box(x,2.42,-6.24,.46,4.84,.85,rim)
+    k.box(x,2.42,-5.78,.1,4.54,.06,cyan)
+  }
+  for (const x of [-7.12,0,7.12]) {
+    k.box(x,2.5,-6.51,6.61,4.24,.31,0x204362)
+    for (let j=-3;j<=3;j++) {
+      const dx=x+j*.86
+      k.box(dx,2.45,-6.33,.775,4.04,.19,0x102337)
+      for (let row=0;row<10;row++) {
+        k.box(dx, .75+row*.36,-6.21,.66,.18,.07,0x36516d)
+        k.box(dx+.19,.75+row*.36,-6.16,.14,.07,.04,(j+row)%5 ? cyan : gold)
+      }
+    }
+  }
+  for (const side of [-1,1]) {
+    k.box(side*10.83,2.42,-3.58,.28,4.85,5.87,navy)
+    for (let i=0;i<6;i++) {
+      k.box(side*10.65,2.42,-6+i*.98,.17,4.72,.084,rim)
+      k.box(side*10.58,2.42,-6+i*.98,.08,3.58,.068,cyan)
+    }
+    k.box(side*10.83,4.91,-3.58,.45,.18,6.07,rim)
+    k.box(side*10.69,.05,3.14,.083,.04,7.4,cyan)
+  }
+  const headline = sign(node,-5.43,6.31,-6.42,10.47,2.32)
+  const receipt = sign(node,5.43,6.31,-6.42,10.47,2.32)
+  const rails = new Part(node,'audit-scan')
+  for (const x of [-7.12,0,7.12]) rails.box(x,0,-6.12,6.17,.075,.08,cyan)
+  const scan = rails.build()
   const labels = [-7.12, 0, 7.12].map((x) => {
     k.box(x, 0.112, -2.21, 6.213, 0.206, 5.931, ink)
-    k.box(x, 0.225, -2.21, 6.106, 0.099, 5.872, ivory)
-    k.box(x, 0.332, 0.57, 5.898, 0.157, 0.388, wood)
+    k.box(x, 0.225, -2.21, 6.106, 0.099, 5.872, 0x69879b)
+    k.box(x, 0.332, 0.57, 5.898, 0.157, 0.388, cyan)
     k.base.add(x, 0.019, -2.21, 7.72, 9.44)
     k.box(x, 0.858, 0.987, 5.908, 1.542, 0.151, jade, 0, -0.512)
     return sign(node, x, 0.918, 1.083, 5.867, 1.511, 0.512)
@@ -147,14 +178,16 @@ export function buildSystem(parent: T.Group) {
   const intake = track(channels, 'intake', 4.175, 0x2181b6)
   const emergency = track(channels, 'emergency', 5.746, gold)
   channels.build()
-  const own = returnLane(node, 'M01', 3.21)
-  const extra = returnLane(node, 'M02', 5.41)
+  const own = returnLane(node, 'F01', 3.21)
+  const extra = returnLane(node, 'F02', 5.41)
   k.build()
   return {
     node,
     update(t: number, path: Channels, state: HallState, status: string) {
+      scan.position.y=2.55+1.86*Math.sin(t*1.2)
       const { closed, inquiry } = state
-      const focus = inquiry?.inspected.at(-1)
+      const activeIndex = ['browser','application','storage'].indexOf(state.active ?? '')
+      const focus = inquiry?.inspected.includes(activeIndex) ? activeIndex : inquiry?.inspected.at(-1)
       const replay = !!inquiry && inquiry.phase !== 'boundary' && layers.every((_, i) => inquiry.inspected.includes(i))
       const normal = replay && state.playback === 'normal'
       channels.node.visible = !replay
@@ -163,20 +196,20 @@ export function buildSystem(parent: T.Group) {
       labels.forEach((label, i) => {
         const layer = layers[i]
         const detail = normal ? normalBadges[i] : inquiry?.inspected.includes(i) ? layer.badge : layer.duty
-        label(layer.title, detail, focus === i ? '#a44320' : '#0a564c')
+        label(layer.title, detail, focus === i ? '#ac471c' : '#103f68')
       })
       query(t, path.query, path.query ? '查询开放' : '查询暂停')
       intake(t, path.intake, path.intake ? (path.query ? '线上受理' : '独立受理') : '线上暂停')
       emergency(t, path.emergency, path.emergency ? '应急受理' : '应急未开')
       if (inquiry) {
         if (replay) {
-          headline('医保线上办理', '授权范围 · 仅 M01')
-          receipt(normal ? '正常回传' : inquiry.phase === 'confirmed' ? '结论已复核' : '本次查询',
-            normal ? '仅返回本人记录' : '查询含义改变 · 多出 M02', normal ? '#086554' : '#8d3d24', '#fff3cb')
+          headline(normal ? '正常对照' : '本次查询 · Q17', '授权范围 · 仅 M01', '#102842','#bcf2ff')
+          receipt(normal ? '正常回传' : inquiry.phase === 'confirmed' ? '结论已复核' : '服务回传',
+            normal ? '仅返回本人记录' : state.independent && !state.confirmed ? 'F01、F02 · 待研判' : '查询含义改变 · 多出 F02', normal ? '#086554' : '#8d3d24', '#fff3cb')
         } else {
-          headline('医保线上办理', `脱敏材料 ${inquiry.inspected.length} / ${layers.length}`)
+          headline('网络安全监测中心', `Q17  ·  脱敏材料 ${inquiry.inspected.length} / ${layers.length}`, '#102842','#bcf2ff')
           receipt(focus === undefined ? '市民甲' : layers[focus].title,
-            focus === undefined ? '仅限本人参保进度' : layers[focus].badge, '#13454a', '#ffdb84')
+            focus === undefined ? '仅限本人参保进度' : layers[focus].badge, '#102842', '#ffdb84')
         }
         return
       }

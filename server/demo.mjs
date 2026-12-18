@@ -2,12 +2,12 @@ import { layers } from '../src/lesson/index.ts'
 
 const plans = {
   query: {
-    reason: '先暂停异常查询，核验隔离后让独立受理通道继续接收备案。',
-    cost: '市民暂时无法自助查询进度，医保窗口需另行回告。',
+    reason: '暂停异常查询，核验隔离后保留独立受理。',
+    cost: '市民陪父亲检查前等不到结果，先告知材料已留存。',
   },
   all: {
     reason: '先暂停全部线上办理，防止越权回传。应急通道须经核准才能发号。',
-    cost: '市民等待时间可能延长，需保留提交记录并逐笔跟进。',
+    cost: '两位市民要多等，须在换班前回电并给老人读通知。',
   },
 }
 
@@ -33,7 +33,7 @@ export function fillExample(next, field) {
   if (field === 'diagnosisDraft') {
     next.diagnosisDraft = {
       kind: 'both',
-      reason: '输入改变了查询指令的含义，服务端未校验记录归属，将市民乙的 M02 返回给了市民甲。',
+      reason: '输入改变了查询指令的含义，服务端未校验记录归属，将市民乙 M02 的记录 F02 返回给了市民甲 M01。',
     }
   }
   if (field === 'teamDraft') {
@@ -47,7 +47,10 @@ export function fillExample(next, field) {
     next.bulletinDraft = status + '已确认一次参保进度查询越权，相关查询已暂停，影响范围仍在核查。'
   }
   if (field === 'reflection') {
-    next.reflection = `回传记录证实了越权，但不能只凭现场反馈推断影响范围。${outcomeText(s)}` +
+    const followUp = !s.receipt ? '我会和家属约好复核回电的时间，不让他们明早再来碰运气。'
+      : s.decision.plan === 'query' ? '我可以在核验结束前先告诉家属材料还在，不让他们在检查室里一直猜。'
+      : '急件有了受理号，我还欠另外两个人一个说法。下次应先约好他们方便接听的时间。'
+    next.reflection = `回传记录证实了越权，影响范围仍需核实。${outcomeText(s)}${followUp}` +
       '我会按最小权限原则复查授权，开展数据安全审计，并与本地运维团队定期演练通道切换，保障公共服务连续稳定。'
   }
   if (field === 'feedbackDraft') {

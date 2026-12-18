@@ -17,12 +17,12 @@ export function QueryComparison() {
     <section className="queryComparison">
       <h3><ScanSearch />参保进度查询 · 同一身份与授权</h3>
       <table>
-        <thead><tr><th>核验项</th><th>正常查询</th><th>本次查询</th></tr></thead>
+        <thead><tr><th>核验项</th><th>正常查询</th><th>本次查询 Q17</th></tr></thead>
         <tbody>
           <tr><th>授权范围</th><td>仅本人 M01</td><td>仅本人 M01</td></tr>
           <tr><th>查询含义</th><td>保持不变</td><td className="changed">受输入影响</td></tr>
           <tr><th>服务端</th><td>核验记录归属</td><td className="changed">未拦截越权</td></tr>
-          <tr><th>实际回传</th><td>M01</td><td>M01 <strong>+ M02</strong></td></tr>
+          <tr><th>实际回传</th><td>F01</td><td>F01 <strong>+ F02</strong></td></tr>
         </tbody>
       </table>
     </section>

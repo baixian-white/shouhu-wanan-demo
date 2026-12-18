@@ -179,6 +179,29 @@ nav button.active:after {
   padding: 3px 9px;
   border-radius: 4px;
 }
+.soloEntry {
+  padding: 7px 12px;
+  color: white;
+  background: var(--green);
+  border-radius: 6px;
+  gap: 5px;
+  font-weight: 650;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.soloEntry:hover { background: var(--deep); }
+@media (max-width: 1260px) {
+  .user:has(.soloEntry) .class-state { display:none; }
+  .user:has(.soloEntry) .identity span + span { display:none; }
+}
+@media (max-width: 1010px) {
+  .topbar:has(.soloEntry) .brand small { display:none; }
+}
+@media (max-width: 940px) {
+  .user:has(.soloEntry) .editionBadge { display:none; }
+  .soloEntry + .class-state { display: none; }
+  .soloEntry { padding: 6px 8px; font-size: 14px; }
+}
 .editionBadge.demo {
   background: #fff1d6;
   color: #874d11;
@@ -632,6 +655,7 @@ nav button.active:after {
   margin: 0 2px;
 }
 .notice strong {
+  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
   font-size: 19px;
   font-weight: 700;
   line-height: 1.38;

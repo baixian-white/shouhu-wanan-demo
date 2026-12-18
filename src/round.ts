@@ -1,3 +1,4 @@
+import { reflectionPrompt } from './lesson/voices.ts'
 import { createLesson, diagnoses, events, getService, nextBlocker, outcomeDetails, restoreLesson, verification } from './lesson/index.ts'
 import type { Action, Decision, Diagnosis, Plan } from './lesson/index.ts'
 
@@ -72,7 +73,7 @@ export function incidentBrief(r: Round) {
   const service = getService(s)
   if (s.step === 0 && s.revealed) return {
     ...event, source: '网络安全监测中心', title: '已确认一次查询越权',
-    body: '市民甲的查询返回了未经授权的 M02。其他查询是否受影响仍待核实。',
+    body: '市民甲 M01 的请求 Q17 越权返回了市民乙 M02 的记录 F02。其他查询是否受影响仍待核实。',
     note: '须尽快阻断异常查询，同时核实急诊备案能否继续受理。',
   }
   if (s.step === 1 && s.decision) return {
@@ -86,7 +87,9 @@ export function incidentBrief(r: Round) {
       : '受理通道未获确认。保留提交时间，登记线下应急复核。',
     note: s.designPassed ? '双防线验收通过，查询服务待上线审批。' : '查询服务仍暂停，两项防护须同时通过验收。',
   }
-  if (s.step === 3) return { ...event, body: `M04 ${verdict(r)}。${event.body}` }
+  if (s.step === 3) return {
+    ...event, body: `M04 ${verdict(r)}。${reflectionPrompt(s.decision?.verified ? s.decision.plan : 'hold', !!s.receipt)}`,
+  }
   return event
 }
 

@@ -15,7 +15,7 @@ export function cityIncidents(r: Round, ai?: AiRound) {
   return [
     {
       site: 'civic', building: '政务服务中心', chapter: '第五幕 · 数字为民',
-      title: events[0].title, summary: '市民查询参保进度，却看到了另一人的办理记录。',
+      title: '医保查询：异常告警', summary: '市民查询参保进度，却看到了另一人的办理记录。',
       ...progress(!!s.revision, s.paused, r.accepted, events[s.step].phase),
     },
     {

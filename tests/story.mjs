@@ -77,19 +77,13 @@ test('Every room has spatial hit regions for its actions and hides the last room
   }
 })
 
-test('The civic-hospital route reflects a suspended channel and clears at the deadline', () => {
+test('The ambulance moves without drawing a route across the city', () => {
   const city = new Group()
   const update = dispatch(city)
-  update(1, 'alert')
-  const link = city.getObjectByName('medical-link')
+  update(1)
+  assert.equal(city.getObjectByName('medical-link'), undefined)
   const ambulance = city.getObjectByName('ambulance')
   const before = ambulance.position.clone()
-  const parcel = link.children[0].position.clone()
-  update(2, 'online')
+  update(2)
   assert.ok(before.distanceTo(ambulance.position) > 0)
-  assert.ok(link.visible && link.children[0].visible && parcel.distanceTo(link.children[0].position) > 0)
-  update(3, 'offline')
-  assert.ok(link.children.every(card => !card.visible))
-  update(4, 'hidden')
-  assert.equal(link.visible, false)
 })

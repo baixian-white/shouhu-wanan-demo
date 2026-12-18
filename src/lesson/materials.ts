@@ -1,6 +1,9 @@
 import { getService, type Lesson } from './index.ts'
 import type { Room } from '../world/scene.ts'
+import { progressRecords } from './querySnapshot.ts'
 import { statusQuery } from './defense.ts'
+
+export { progressRecords } from './querySnapshot.ts'
 
 export const sources = {
   privacy: {
@@ -58,12 +61,6 @@ export const samples = [
   { label: '本人记录', member: 'M01', filing: 'F01' },
   { label: '他人记录', member: 'M01', filing: 'F02' },
   { label: '身份缺失', member: null, filing: 'F01' },
-] as const
-
-// The citizen's screen and the later regression test use the same two fictional records.
-export const progressRecords = [
-  { filing: 'F01', member: 'M01', name: '市民甲', status: '待核验' },
-  { filing: 'F02', member: 'M02', name: '市民乙', status: '已受理' },
 ] as const
 
 export function simulateStatus(sample: typeof samples[number]) {

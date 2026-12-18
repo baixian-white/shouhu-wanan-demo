@@ -17,6 +17,9 @@ export type SceneState = {
   live: boolean
   active?: TargetId
   interactive: boolean
+  standaloneHall?: boolean
+  focusTarget?: TargetId
+  lobbyShot?: 'arrival' | 'phone' | 'counter'
   playbackStart?: number
 }
 export type SceneControls = {
@@ -45,7 +48,7 @@ export function mountWorld(
 ): SceneControls {
   const canvas = container.querySelector('canvas')!
   const veil = container.querySelector<HTMLElement>('.veil')!
-  const marks = plots.map((p) => container.querySelector<HTMLButtonElement>(`[data-site="${p.id}"]`)!)
+  const marks = initial.standaloneHall ? [] : plots.map((p) => container.querySelector<HTMLButtonElement>(`[data-site="${p.id}"]`)!)
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: false,
@@ -58,7 +61,7 @@ export function mountWorld(
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   const scene = new T.Scene()
-  const targets = interactions(container, scene)
+  const targets = interactions(container, scene, initial.standaloneHall)
   const camera = new T.PerspectiveCamera(32, 1, 0.45, 560)
   const ortho = new T.OrthographicCamera(-1, 1, 1, -1, camera.near, camera.far)
   let activeCamera: T.Camera = camera
@@ -99,17 +102,29 @@ export function mountWorld(
     | undefined
   const current = (): Pose => ({ camera: camera.position.clone(), target: controls.target.clone(), right, bottom })
 
+  const plinth = new T.MeshLambertMaterial({color:0xcadfd9})
+  const interiorLight = {
+    lobby:   [0xcbdcd6,0xffe2b8,0xfff1dd],
+    system:  [0x233f59,0xcce9ff,0xd0edff],
+    meeting: [0xe5d2b8,0xffddb2,0xfff1df],
+    clinic:  [0xc2dae6,0xf7fcff,0xe1f3ff],
+    lab:     [0x526f80,0xd2f7ff,0xe1edff],
+    review:  [0xa6c7c5,0xffe8c0,0xfff6ec],
+  }
   function light() {
     const room = space !== 'street'
     const dark = state.night && !room
-    const bg = room ? 0xe1ebe3 : dark ? 0x244560 : 0xffefcf
+    const palette = space==='street' ? undefined : interiorLight[space]
+    if (palette) plinth.color.setHex(palette[0])
+    const bg = palette ? palette[0] : dark ? 0x244560 : 0xffefcf
     scene.background = new T.Color(bg)
     scene.fog = new T.Fog(bg, room ? 235 : 203, room ? 340 : 349)
-    sky.color.setHex(dark ? 0x84a1e5 : 0xe3f2ff)
+    sky.color.setHex(palette ? palette[2] : dark ? 0x84a1e5 : 0xe3f2ff)
     sky.groundColor.setHex(dark ? 0x506195 : 0xded6cc)
-    sky.intensity = dark ? 0.64 : room ? 2.23 : 1.82
+    sky.intensity = dark ? 0.64 : space==='system' ? 1.88 : room ? 2.16 : 1.82
     key.position.set(room ? 17 : -64, room ? 26 : 53, room ? 23 : 32)
-    key.color.setHex(dark ? 0x91bdff : room ? 0xffefd9 : 0xffe6bd)
+    if (space==='meeting' || space==='lobby') key.position.set(-21,23,18)
+    key.color.setHex(palette ? palette[1] : dark ? 0x91bdff : 0xffe6bd)
     key.intensity = dark ? 0.78 : room ? 1.82 : 2.91
     fill.intensity = dark ? 0.17 : 0.42
     const sc = key.shadow.camera,
@@ -127,16 +142,48 @@ export function mountWorld(
     controls.maxPolarAngle = room ? 1.34 : 1.29
     controls.minAzimuthAngle = room ? -0.55 : -Infinity
     controls.maxAzimuthAngle = room ? 1.24 : Infinity
-    controls.maxTargetRadius = room ? 8 : 89
+    controls.maxTargetRadius = room ? (state.standaloneHall ? 11 : 8) : 89
     const rotate = state.free || !!state.selected
     controls.enableRotate = rotate
     controls.mouseButtons.LEFT = rotate ? T.MOUSE.ROTATE : T.MOUSE.PAN
     controls.touches.ONE = rotate ? T.TOUCH.ROTATE : T.TOUCH.PAN
   }
   function pose(kind: Space, close = false): Pose {
+    if (state.standaloneHall && state.focusTarget && kind!=='street' && hall) {
+      const item = hall.targets(kind).find(o=>o.id===state.focusTarget)
+      if (item) {
+        const face = item.face
+        const target = vec(...(face ?? item.center))
+        const conference = kind==='meeting' && !!face
+        if (conference) {
+          target.x *= .53
+          target.y = 3.45
+          target.z = -2.25
+        } else if (face) target.y -= .22
+        const direction = vec(-target.x*.035,face ? .36 : .64,1).normalize()
+        const distance = conference ? Math.max(25,21*h/w) :
+          Math.max(face ? 18 : 23, (face ? 14 : 18)*h/w)
+        return {target,camera:target.clone().addScaledVector(direction,distance),right:0,bottom:0}
+      }
+    }
+    if (kind==='lobby' && state.standaloneHall && state.lobbyShot) {
+      const shot = state.lobbyShot
+      const mobile = window.matchMedia('(max-width:820px)').matches
+      const close = shot==='phone'
+      const counter = shot==='counter'
+      const target = counter ? vec(-.85,2.45,0) : vec(2.34,close ? 1.72 : 2.35,3.05)
+      const distance = counter ? Math.max(35,25*h/w) : close ? Math.max(13,9*h/w) : Math.max(23,17*h/w)
+      const direction = counter ? vec(.3,.57,1) : vec(close ? .16 : .23,close ? .31 : .48,1)
+      const reserved = !mobile && close ? Math.min(462,Math.max(374,w*.34)) : 0
+      return {
+        target, camera: target.clone().addScaledVector(direction.normalize(),distance),
+        right: reserved, bottom: !mobile && shot==='arrival' ? Math.min(178,h*.27) : 0,
+      }
+    }
     const small = w <= 740
     const panel = state.tray && !close
-    const right = panel && !small ? Math.min(456, w * 0.43) : 0
+    const drawer = panel ? container.parentElement?.querySelector<HTMLElement>('.drawer') : null
+    const right = !small && drawer ? drawer.offsetWidth : 0
     const bottom = panel && small ? h * 0.54 : 0
     const p = plots.find((p) => p.id === state.selected)
     const viewWidth = w - right
@@ -149,9 +196,9 @@ export function mountWorld(
       direction = kind === 'lobby' ? vec(0.35, 0.69, 1)
         : kind === 'review' ? vec(0.05, 0.72, 1)
         : kind === 'meeting' ? vec(0.24, 0.72, 1) : vec(0.2, 0.7, 1)
-      const reserved = panel ? (small ? 85 : 126) : small ? 282 : 227
+      const reserved = state.standaloneHall ? Math.min(80,h*.19) : panel ? (small ? 85 : 126) : small ? 282 : 227
       distance = fitArea(
-        kind === 'lobby' ? 29.9 : 28.4,
+        kind === 'lobby' ? 29.9 : state.standaloneHall ? 26.6 : 28.4,
         Math.max(18.2, (16.8 * viewHeight) / Math.max(90, viewHeight - reserved)),
       )
     } else if (p) {
@@ -168,10 +215,11 @@ export function mountWorld(
       target,
       camera: target.clone().addScaledVector(direction.normalize(), Math.min(distance, 460)),
       right,
-      bottom: kind !== 'street' && !panel ? (small ? 95 : 56) : bottom,
+      bottom: state.standaloneHall ? 0 : kind !== 'street' && !panel ? (small ? 95 : 56) : bottom,
     }
   }
   function citizenPose() {
+    if (state.standaloneHall) return pose('lobby')
     const item = hall?.targets('lobby').find(target => target.id === 'citizen')
     if (!item) return pose('lobby')
     const target = vec(...item.center)
@@ -213,7 +261,7 @@ export function mountWorld(
     if (space !== 'street' && space !== kind && !reduce) veil.style.opacity = '0.85'
     if (!hall) {
       hall = createHall()
-      const floor = new T.Mesh(new T.PlaneGeometry(470, 470), new T.MeshLambertMaterial({ color: 0xcadfd9 }))
+      const floor = new T.Mesh(new T.PlaneGeometry(470, 470), plinth)
       floor.rotation.x = -Math.PI / 2
       floor.position.y = -0.51
       floor.receiveShadow = true
@@ -229,12 +277,19 @@ export function mountWorld(
     fit()
     light()
     const end = pose(space)
-    const start = { ...end, camera: end.camera.clone().lerp(end.target, 0.14) }
+    const start = { ...end, camera: end.camera.clone().lerp(end.target, state.lobbyShot==='arrival' ? -0.23 : 0.14) }
     start.camera.x += 2
     apply(start)
     travel(end, 560)
   }
   function focus(animate = true) {
+    if (state.standaloneHall && space === state.hall.view) {
+      apply(pose(space))
+      flight = undefined
+      veil.style.opacity = '0'
+      controls.enabled = true
+      return
+    }
     const inside = state.selected === 'civic'
     if (inside && space === 'street') {
       if (!animate) {
@@ -353,6 +408,7 @@ export function mountWorld(
       for (const mark of marks) mark.style.visibility = 'hidden'
       return
     }
+    if (state.standaloneHall) return
     const needle = container.querySelector<HTMLElement>('.needle')
     if (needle) needle.style.transform = `rotate(${controls.getAzimuthalAngle()}rad)`
     const views = plots.map((p, i) => {
@@ -406,13 +462,12 @@ export function mountWorld(
       const fog = scene.fog as T.Fog
       fog.near = Math.max(118, controls.getDistance() + 36)
       fog.far = fog.near + 146
-      const link = state.selected || state.hall.deadline ? 'hidden' : !state.hall.plan ? 'alert'
-        : state.hall.verified ? 'online' : 'offline'
-      city.update(t, state.night, link)
+      city.update(t, state.night)
     } else {
       const replayTime = state.playbackStart === undefined ? undefined : Math.min(8, Math.max(0, (now - state.playbackStart) / 1000))
       if (replayTime !== undefined) renderer.shadowMap.needsUpdate = true
-      hall?.update(t, replayTime === undefined ? state.hall : { ...state.hall, replayTime })
+      const frameState = replayTime === undefined ? state.hall : { ...state.hall, replayTime }
+      hall?.update(reduce ? 0 : t, frameState)
     }
     camera.updateMatrixWorld()
     activeCamera = camera
@@ -446,7 +501,8 @@ export function mountWorld(
       if (prev.playbackStart !== state.playbackStart || prev.hall.closed !== state.hall.closed ||
           prev.hall.parameters !== state.hall.parameters ||
           prev.hall.authorization !== state.hall.authorization || prev.hall.passed !== state.hall.passed ||
-          prev.hall.plan !== state.hall.plan || prev.hall.outcome !== state.hall.outcome)
+          prev.hall.plan !== state.hall.plan || prev.hall.outcome !== state.hall.outcome ||
+          prev.hall.active!==state.hall.active || prev.hall.playback!==state.hall.playback)
         renderer.shadowMap.needsUpdate = true
       if (prev.night !== state.night) light()
       if (prev.free !== state.free) focus()
@@ -456,6 +512,9 @@ export function mountWorld(
           (state.hall.view !== prev.hall.view || (!prev.hall.closed && state.hall.closed)))
       ) {
         focus()
+      } else if (state.standaloneHall && (state.focusTarget!==prev.focusTarget ||
+          (space==='lobby' && state.lobbyShot!==prev.lobbyShot))) {
+        travel(pose(space), 520)
       } else if (prev.tray !== state.tray && state.selected && !flight?.lift) {
         travel(pose(space), 450)
       } else if (space === 'lobby' && prev.active === 'citizen' && !state.active && !state.tray) {

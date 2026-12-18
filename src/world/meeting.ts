@@ -12,15 +12,24 @@ const speakers = [
 ] as const
 
 function conference(k: Part) {
-  floor(k)
+  floor(k,0xc3b59f,0xc8bba7,0xb1a08b)
+  // Inlaid carpet, edge lighting and skyline inside each recessed window.
+  k.box(0,.014,.12,19.73,.025,10.85,0x426067)
+  for (const side of [-1,1]) {
+    k.box(side*9.63,.032,.12,.05,.012,10.45,gold)
+    k.box(0,.032,.12+side*5.21,19.28,.012,.05,gold)
+  }
   k.box(0, 3.76, -6.8, 22, 7.52, 0.4, trim)
   k.box(0, 7.6, -6.7, 22, 0.2, 0.6, ink)
   for (const side of [-1, 1]) {
     const x = side * 8.93
-    k.box(x, 4.14, -6.49, 3.74, 5.86, 0.22, 0x9ed9d6)
+    k.box(x, 4.14, -6.49, 3.74, 5.86, 0.22, 0xffdeac)
+    k.box(x,6.24,-6.36,3.72,1.56,.08,0xb9dbe1)
     for (let j = 0; j < 5; j++) {
       const h = [1.5, 2.9, 1.8, 2.2, 1.1][j]
-      k.box(x + (j - 2) * 0.73, 1.21 + h / 2, -6.34, 0.71, h, 0.1, 0x73aca7)
+      k.box(x + (j - 2) * 0.73, 1.21 + h / 2, -6.34, 0.71, h, 0.1, j%2 ? 0x688599 : 0x849da6)
+      for (let y=1.53;y<1.12+h;y+=.39)
+        k.box(x+(j-2)*.73,y,-6.26,.5,.095,.045,j%2 ? 0xffdd8f : 0xd2e5e3)
     }
     for (const dx of [-1.82, 0, 1.82]) k.box(x + dx, 4.15, -6.28, 0.1, 5.94, 0.23, ink)
     for (const y of [1.19, 5.37, 7.07]) k.box(x, y, -6.29, 3.78, 0.12, 0.27, ink)
@@ -29,7 +38,22 @@ function conference(k: Part) {
     k.plant(side * 9.49, 4.81, 1.04)
   }
   for (let j = 0; j < 43; j++) k.box((j - 21) * 0.32, 3.7, -6.43, 0.22, 7.4, 0.23, wood)
-  k.box(0, 6.33, -6.2, 13.05, 2.06, 0.38, ink)
+  k.box(0, 5.56, -6.2, 13.05, 3.68, 0.38, ink)
+  for (const x of [-5.14,0,5.14]) {
+    k.box(x,7.68,-6.07,3.51,.22,1.31,graphite)
+    k.box(x,7.54,-5.92,3.32,.079,1.12,0xffedba)
+  }
+  // A laptop at each end of the table and briefing folders in reach of the speakers.
+  for (const side of [-1,1]) {
+    const x = side*5.05
+    k.box(x,2.03,-1.59,1.72,.1,.92,steel)
+    k.box(x,2.59,-1.27,1.73,1.09,.09,graphite,0,-.22)
+    k.box(x,2.57,-1.21,.36,.19,.04,trim,0,-.22)
+    k.box(x+side*1.33,2.24,-1.56,.38,.49,.38,trim)
+    k.shape(k.rod,x+side*1.33,2.49,-1.56,.15,.035,.15,0x69422b)
+    k.box(side*.51,2.012,-1.63,.85,.052,.67,jade,side*.15)
+    k.box(side*.51,2.056,-1.63,.77,.04,.57,trim,side*.15)
+  }
   k.box(0, 5.27, -6.17, 13.16, 0.1, 0.48, gold)
 
   k.base.add(0, 0.021, 0.88, 26, 11)
@@ -52,7 +76,7 @@ function speaker(k: Part, { x, coat, id, name }: (typeof speakers)[number], i: n
   k.box(x, 1.25, -3.43, 1.55, 0.32, 1.31, graphite)
   k.box(x, 2.09, -4.01, 1.61, 1.86, 0.35, 0x39596a, 0, -0.13)
   k.box(x, 0.91, -3.43, 0.26, 0.7, 0.26, steel)
-  person.person(0, 0, 0, coat, i, true)
+  const gaze = person.person(0,0,0,coat,i,true,true)!
   const body = person.build()
   body.position.set(x, 0.96, -3.07)
   body.scale.setScalar(1.49)
@@ -67,8 +91,11 @@ function speaker(k: Part, { x, coat, id, name }: (typeof speakers)[number], i: n
   mic.shape(mic.round, tip, 2.62, -1.96, 0.13, 0.118, 0.15, gold)
   mic.box(x, 2.08, -1.22, 2.33, 0.066, 0.14, gold)
   mic.build()
-  return (t: number, active: boolean) => {
+  return (t:number, active:boolean, speakingX:number|undefined) => {
     mic.node.visible = active
+    const listening = speakingX!==undefined && !active
+    gaze.rotation.y = listening ? Math.sign(speakingX-x)*.56 : .095*Math.sin(t*1.4+i)
+    gaze.rotation.x = active ? .11*Math.sin(t*4.2) : listening ? -.03 : .14 + .06*Math.sin(t*1.14+i)
     body.rotation.y = -x * 0.05 + (active ? 0.17 : 0.055) * Math.sin(t * 1.52 + i * 2)
     body.rotation.x = active ? 0.047 * Math.sin(t * 3.1) : 0
   }
@@ -127,7 +154,8 @@ export function buildMeeting(parent: Group) {
   const node = group(parent, 'meeting')
   const k = new Part(node, 'conference-table')
   conference(k)
-  readingStand(k, -5.85, 5.21, '事件初报')
+  readingStand(k, -5.85, 5.21, '会商材料')
+  const floorMic = sign(node,0,4.52,-5.98,12.73,1.18)
   const title = sign(node, 0, 6.33, -5.98, 12.73, 1.78)
   const people = speakers.map((s, i) => speaker(k, s, i))
   const query = route(k, -4.61, 'query')
@@ -149,13 +177,20 @@ export function buildMeeting(parent: Group) {
   return {
     node, targets,
     update(t: number, state: HallState) {
-      people.forEach((person, i) => person(t, state.active === speakers[i].id))
+      const voice = speakers.find(({id})=>id===state.active)
+      people.forEach((person,i)=>person(t,state.active===speakers[i].id,voice?.x))
+      floorMic(voice ? '发言中   /   '+voice.name : '技术核验    ·    医保协调    ·    窗口回告','',voice?'#944124':'#1b414b','#fff1c6')
       query(t, state)
       all(t, state)
       const { plan, verified } = state
       const heading = state.decided ? '研判记录' : '方案推演'
+      if (state.deferred) {
+        title('暂缓发号  ·  保留提交记录')
+        check('登记复核', '窗口回告', '#93502c')
+        return
+      }
       if (!plan) {
-        title(`${heading}  ·  18:00 备案截止`)
+        title(state.independent ? '17:50 交班前定方案' : `${heading}  ·  18:00 备案截止`)
         check('方案待定', '', '#435b61')
         return
       }

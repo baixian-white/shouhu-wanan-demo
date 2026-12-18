@@ -92,7 +92,7 @@ export function interactions<Id extends string = TargetId>(container: HTMLElemen
       }
       label.style.visibility = visible ? 'visible' : 'hidden'
       if (visible) {
-        footprints.push({ x: x - width / 2, y: y - 16, width, height: 32 })
+        if (!label.classList.contains('sQuiet') || over) footprints.push({ x: x - width / 2, y: y - 16, width, height: 32 })
         label.style.setProperty('--stem', `${anchor - y - (small ? 14 : 16)}px`)
         label.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
       }
@@ -111,10 +111,11 @@ export function interactions<Id extends string = TargetId>(container: HTMLElemen
     const top = Math.min(markerTop, y - head)
     const bottom = projectY(speaker.center[1] - speaker.size[1] / 2)
     const phone = container.querySelector<HTMLElement>('.citizenScreen')
-    const minY = compact ? 12 : small && phone ? phone.offsetTop + phone.offsetHeight + 7 : small ? 98 : 74
+    const minY = compact ? Math.min(68,h*.14) : small && phone ? phone.offsetTop + phone.offsetHeight + 7 : small ? 98 : 74
     const maxY = (actions?.offsetTop ?? h) - 10
     const box = container.getBoundingClientRect()
-    for (const item of container.querySelectorAll<HTMLElement>('.mapTools, .mission, .hallway, .citizenScreen, .aiTools, .aiRoomTitle')) {
+    const viewport = container.closest('.soloView') ?? container
+    for (const item of viewport.querySelectorAll<HTMLElement>('.mapTools, .mission, .hallway, .citizenScreen, .aiTools, .aiRoomTitle, .sViewModes, .soloPlace, .soloZoom')) {
       const rect = item.getBoundingClientRect()
       if (rect.width && rect.height)
         footprints.push({ x: rect.x - box.x, y: rect.y - box.y, width: rect.width, height: rect.height })
@@ -122,7 +123,7 @@ export function interactions<Id extends string = TargetId>(container: HTMLElemen
     const position = placeSpeech({ x, y, radius, top, bottom },
       { width: bubble.offsetWidth, height: bubble.offsetHeight },
       { x: 10, y: minY, width: w - 20, height: maxY - minY }, footprints,
-      container.dataset.room === 'meeting' || (small && !phone))
+      (container.dataset.room==='meeting' && !container.classList.contains('soloWorld')) || bubble.dataset.speaker==='family' || (small && !phone))
     if (bubble.dataset.side !== position.side) bubble.dataset.side = position.side
     bubble.style.setProperty('--tip-at', `${position.tip}px`)
     bubble.style.transform = `translate3d(${position.x}px,${position.y}px,0)`

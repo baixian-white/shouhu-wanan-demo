@@ -7,11 +7,17 @@ const targets: Target[] = [
   { id: 'parameters', center: [-4.75, 2.21, -0.41], size: [6.08, 4.38, 6.68] },
   { id: 'authorization', center: [4.75, 2.21, -0.41], size: [6.08, 4.38, 6.68] },
   { id: 'test', center: [0, 1.38, 4.54], size: [5.04, 2.76, 3.2] },
-  { id: 'editor', center: [-7.7, 1.32, 5.01], size: [3.07, 2.64, 2.58] },
+  { id: 'editor', face: [-8.20,1.54,6.33], center: [-7.7, 1.32, 5.01], size: [3.07, 2.64, 2.58] },
 ]
 
 function workshop(k: Part) {
-  floor(k)
+  floor(k,0x7290a1,0x7e9aa9,0x4c6573)
+  for (const side of [-1,1]) {
+    k.box(side*10.41,.036,-.22,.16,.062,12.34,mint)
+    k.box(side*9.14,7.14,-5.1,3.13,.19,2.23,graphite)
+    k.box(side*9.14,7.14,-3.97,2.96,.086,.055,mint)
+    for(let j=0;j<9;j++) k.box(side*(7.53+j*.36),.032,2.36,.19,.028,.45,j%2?gold:ink,.42)
+  }
   k.box(0, 3.71, -6.8, 22, 7.42, 0.4, trim)
   k.box(0, 7.49, -6.65, 22.02, 0.22, 0.65, ink)
   k.box(0, 2.07, -6.44, 21.94, 4.14, 0.33, 0x8dc7bb)
@@ -114,8 +120,8 @@ export function buildLab(parent: Group) {
   const headline = sign(node, 0, 5.77, -6.08, 13.69, 2.78)
   const parameters = device(k, -4.75, '参数化查询', blue)
   const authorization = device(k, 4.75, '服务端权限隔离', jade)
-  const own = sample(node, 'M01', -0.52, jade)
-  const other = sample(node, 'M02', 0.94, red)
+  const own = sample(node, 'F01', -0.52, jade)
+  const other = sample(node, 'F02', 0.94, red)
   k.box(0, 0.57, 5.18, 4.78, 1.14, 1.9, ink)
   k.base.add(0, 0.03, 5.18, 8.67, 4.79)
   k.box(0, 1.18, 5.18, 4.97, 0.15, 2.03, wood)
@@ -136,7 +142,7 @@ export function buildLab(parent: Group) {
         const x = (t % 5) * 3.4 - 8.5
         own.position.x = x
         other.position.x = Math.min(x, 3.35)
-        headline('双防线验收通过', 'M01 正常返回  ·  M02 已拦截', '#086554')
+        headline('双防线验收通过', 'F01 正常返回  ·  F02 已拦截', '#086554')
         panel('回归测试通过', '待上线审批')
       } else if (rejected) {
         headline('单项验收未通过', fixed ? '记录归属未核验' : '查询含义未固定', '#943b2c')

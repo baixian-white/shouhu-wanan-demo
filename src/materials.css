@@ -41,7 +41,7 @@
   position: fixed;
   padding: 0;
   inset: 0;
-  width: min(850px, 94%);
+  width: min(964px, 94%);
   height: min(790px, 92dvh);
   max-width: none;
   max-height: none;
@@ -51,12 +51,12 @@
   border-radius: 8px;
   box-shadow: 0 20px 74px #132e3761;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 18px;
 }
 .reader::backdrop { background: #0a2e3b78; }
 .readerBody {
   display: grid;
-  grid-template-columns: 168px minmax(0,1fr);
+  grid-template-columns: 192px minmax(0,1fr);
   grid-template-rows: auto minmax(0,1fr);
   height: 100%;
 }
@@ -71,8 +71,8 @@
   color: var(--deep);
   border-bottom: 1px solid var(--line);
 }
-.readerTop strong { font-size: 18px; }
-.readerTop small { font-size: 12px; margin-left: 8px; color: var(--muted); }
+.readerTop strong { font-size: 21px; }
+.readerTop small { font-size: 15px; margin-left: 8px; color: var(--muted); }
 .readerTop .icon { margin-left: auto; }
 .readerShelf {
   background: #f1f6f4;
@@ -81,7 +81,7 @@
   overflow-y: auto;
 }
 .readerShelf button {
-  font-size: 14px;
+  font-size: 17px;
   width: 100%;
   min-height: 41px;
   border-radius: 5px;
@@ -99,8 +99,8 @@
   line-height: 1.68;
   overflow-wrap: anywhere;
 }
-.paperType { color: var(--green); font-weight: 650; font-size: 13px; }
-.readerPage h2 { font-size: 22px; line-height: 1.38; margin: 4px 0 15px; }
+.paperType { color: var(--green); font-weight: 650; font-size: 16px; }
+.readerPage h2 { font-size: 25px; line-height: 1.38; margin: 4px 0 15px; }
 .readerPage p { color: #314c4a; margin: 7px 0 12px; }
 .readerPage .docHeading {
   display: flex;
@@ -109,12 +109,12 @@
   justify-content: space-between;
   padding-bottom: 9px;
   border-bottom: 3px double var(--green);
-  font-size: 13px;
+  font-size: 16px;
   color: var(--deep);
 }
 .readingRow {
   display: grid;
-  grid-template-columns: 96px minmax(0,1fr);
+  grid-template-columns: 114px minmax(0,1fr);
   gap: 10px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
@@ -122,13 +122,13 @@
 .readingRow b { color: var(--deep); font-weight: 650; }
 .readingRow strong { font-weight: 600; }
 .readingRow p { margin: 1px 0; }
-.readerPage .readingNote { font-size: 13px; color: #5b6b68; margin-top: 12px; }
+.readerPage .readingNote { font-size: 16px; color: #5b6b68; margin-top: 12px; }
 .documentNote { margin-top: 16px; line-height: 1.55; }
 .documentNote .readingNote { margin: 3px 0 0; }
 .readingSource {
   color: #145a7e;
   line-height: 1.5;
-  font-size: 13px;
+  font-size: 16px;
   padding: 6px 0;
   margin: 10px 0;
   text-underline-offset: 4px;
@@ -137,12 +137,12 @@
 .sourceTitle {
   padding: 9px 16px;
   border-bottom: 1px solid #ffffff26;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 650;
 }
-.sourceTitle small { margin-left: auto; color: #a9d1c8; font-size: 12px; font-weight: 500; }
+.sourceTitle small { margin-left: auto; color: #a9d1c8; font-size: 15px; font-weight: 500; }
 .readerPage code { font-family: Consolas, monospace; }
-.codeStudy pre { padding: 9px 0; margin: 0; font-size: 14px; line-height: 1.51; }
+.codeStudy pre { padding: 9px 0; margin: 0; font-size: 17px; line-height: 1.51; }
 .codeStudy pre > code > span {
   display: grid;
   grid-template-columns: 33px minmax(0, 1fr);
@@ -171,7 +171,7 @@
   font-weight: 550;
   min-height: 34px;
   padding: 5px 12px;
-  font-size: 14px;
+  font-size: 17px;
   line-height: 1.4;
 }
 .codeChoices button:hover, .checkpoint button:hover { border-color: var(--green); }
@@ -180,13 +180,13 @@
   background: var(--mint);
   border-color: var(--green);
 }
-.trace { display: grid; gap: 2px; margin-top: 10px; font-size: 14px; }
+.trace { display: grid; gap: 2px; margin-top: 10px; font-size: 17px; }
 .trace code { color: #115774; white-space: pre-wrap; }
 .trace strong { font-weight: 600; }
 .checkpoint { background: #f0f6f5; padding: 15px 17px; margin-top: 16px; border-left: 3px solid #5a9f93; }
-.checkpoint b { color: var(--deep); font-size: 13px; }
+.checkpoint b { color: var(--deep); font-size: 16px; }
 .checkpoint p { margin: 5px 0; }
-.checkpoint p[role=status] { margin: 12px 0 0; font-size: 14px; }
+.checkpoint p[role=status] { margin: 12px 0 0; font-size: 17px; }
 .checkpoint p.rightAnswer { color: var(--deep); }
 .checkpoint p.retryAnswer { color: #974919; }
 @media (max-width: 1150px) {
@@ -199,8 +199,8 @@
 @media (max-width: 740px) {
   .reader { width: 100%; height: 100dvh; border-radius: 0; }
   .readerTop { padding: 10px 13px; gap: 5px; }
-  .readerTop strong { font-size: 16px; }
-  .readerTop small { font-size: 11px; margin-left: 2px; }
+  .readerTop strong { font-size: 18px; }
+  .readerTop small { font-size: 13px; margin-left: 2px; }
   .readerBody { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto minmax(0,1fr); }
   .readerShelf {
     border-right: 0;
@@ -209,15 +209,15 @@
     grid-template-columns: repeat(4, minmax(0,1fr));
     padding: 7px;
   }
-  .readerShelf button { font-size: 12px; justify-content: center; min-height: 32px; padding: 3px; margin: 0; }
+  .readerShelf button { font-size: 14px; justify-content: center; min-height: 32px; padding: 3px; margin: 0; }
   .readerShelf button svg { display: none; }
-  .readerPage { font-size: 14px; padding: 16px 15px 36px; }
-  .readerPage h2 { font-size: 19px; }
+  .readerPage { font-size: 16px; padding: 16px 15px 36px; }
+  .readerPage h2 { font-size: 21px; }
   .readingRow { grid-template-columns: minmax(0,1fr); gap: 3px; padding-block: 9px; }
-  .codeStudy pre { font-size: 12px; }
+  .codeStudy pre { font-size: 14px; }
   .codeStudy pre > code > span { grid-template-columns: 20px minmax(0,1fr); gap: 7px; padding-inline: 2px; }
   .checkpoint { padding: 12px; }
-  .checkpoint button, .codeChoices button { padding: 5px 8px; font-size: 13px; }
+  .checkpoint button, .codeChoices button { padding: 5px 8px; font-size: 15px; }
   .projection header .openReading { padding: 9px; }
   .projection header .openReading > svg:last-child { display: none; }
 }
@@ -226,7 +226,7 @@
   .locationBar .studyLink { width: 34px; }
 }
 @media (max-width: 365px) {
-  .readerShelf button { font-size: 11px; padding-inline: 1px; }
+  .readerShelf button { font-size: 13px; padding-inline: 1px; }
   .readerTop > svg, .projection header:has(.openReading) img { display: none; }
   .projection header:has(.openReading) { gap: 7px; }
 }

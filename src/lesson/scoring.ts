@@ -70,7 +70,7 @@ export function scoreRound(r: Round) {
       [transfer && /验收|回退|复测|反例|交接/.test(revision) ? 15 : 0, '反思涉及跨场景验收或交接'],
     ),
     dimension('社会责任',
-      [/等待|延误|无法|错过|延长|不便|排队|受阻|中断|不能|耽误/.test(cost) ? 25 : 0, '小组记录群众代价'],
+      [/等待|等不到|(?<!不用|无需|不必|不需|不再)多等|延误|无法|错过|延长|不便|排队|受阻|中断|不能|耽误/.test(cost) ? 25 : 0, '小组记录群众代价'],
       [(decision?.plan === 'query' ? /隔离|独立|依赖/ : /核准|批准|审批/).test(condition) ? 15 : 0, '小组说明通道核验前提'],
       [s.checked && (receipt || relief) ? 25 : 0, action],
       [truthful ? 20 : 0, receipt ? '答复说明受理状态' : '答复提及复核渠道'],

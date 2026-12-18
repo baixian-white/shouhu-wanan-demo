@@ -112,7 +112,7 @@ function Reading({ id, facts }: { id: MaterialId; facts: StudyFacts }) {
         <strong>{layer.duty}</strong>
         <p>{inspected.includes(i) ? layer.observed : '尚未核对，本层不作结论。'}</p>
       </Row>)}
-      {facts.confirmed && <Row label="复核结论">SQL 注入改变了查询含义，服务端未校验记录归属，导致越权返回 M02。其他查询是否受影响仍待核实。</Row>}
+      {facts.confirmed && <Row label="复核结论">SQL 注入改变了查询含义，服务端未校验记录归属，导致 Q17 越权返回市民乙的记录 F02。其他查询是否受影响仍待核实。</Row>}
       <p className="readingNote">关联同一笔请求的时间与标识。核查笔记只记录脱敏证据，不推断其他人的受影响情况。</p>
     </>
     case 'report': return <>

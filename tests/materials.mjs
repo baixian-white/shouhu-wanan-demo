@@ -43,8 +43,8 @@ test('Teaching materials expose public milestones only, without personal respons
 
 test('Teaching traces distinguish data, authorization and missing identity without leaking the other status', () => {
   const [own, other, absent] = samples.map(simulateStatus)
-  assert.match(own.result, /仅含状态：待核验/)
+  assert.match(own.result, /仅含状态：审核中/)
   assert.match(other.result, /0 条/)
-  assert.doesNotMatch(other.result, /已受理/)
+  assert.doesNotMatch(other.result, /审核中/)
   assert.equal(absent.binding, '未生成查询')
 })

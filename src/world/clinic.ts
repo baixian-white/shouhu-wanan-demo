@@ -10,7 +10,15 @@ const outcomes = {
 const channels = { normal: '线上受理', limited: '独立受理', emergency: '应急受理', offline: '暂停发号' }
 
 function department(k: Part) {
-  floor(k)
+  floor(k,0xcde1e6,0xd4e8ed,0xa5c5ce)
+  // Keep the emergency lane open and lead visitors to the separate insurance desk.
+  k.box(5.65,.018,1.16,8.68,.03,.18,blue)
+  for(const x of [3.74,6.24,8.74]) {
+    k.box(x,.018,.67,.13,.03,.98,blue)
+    k.box(x,.018,1.65,.13,.03,.98,blue)
+  }
+  k.box(0,7.16,-6.26,21.85,.25,.54,0xc4d8e6)
+  for(const x of [-7,0,7]) k.box(x,7.09,-5.94,5.19,.11,.16,0xf7ffff)
   k.box(0, 3.74, -6.79, 22, 7.48, 0.42, trim)
   k.box(0, 7.57, -6.7, 22, 0.18, 0.6, blue)
   k.box(0, 1.05, -6.49, 22, 2.1, 0.19, aqua)
@@ -70,7 +78,7 @@ function family(k: Part) {
   chair.node.rotation.y = 0.82
 
   const visitor = new Part(k.node, 'family')
-  visitor.person(0, 0, 0, coral, 1)
+  const head = visitor.person(0,0,0,coral,1,false,true)!
   const body = visitor.build()
   body.scale.setScalar(1.35)
   body.position.set(-4.65, 0, 1.62)
@@ -85,7 +93,9 @@ function family(k: Part) {
   for (let i = 0; i < 3; i++) slip.box(-0.05, 1.25 - i * 0.1, 0.4 + i * 0.016, 0.4, 0.037, 0.023, steel)
   slip.shape(slip.rod, 0.16, 0.9, 0.45, 0.1, 0.03, 0.1, coral, 0, Math.PI / 2)
   const receipt = slip.build()
-  return (t: number, issued: boolean) => {
+  return (t:number, issued:boolean, speaking:boolean) => {
+    head.rotation.x = speaking ? .08*Math.sin(t*3) : issued ? .14 : .2+.14*Math.sin(t*1.63)
+    head.rotation.y = speaking ? -.55 : -.06
     body.rotation.y = (issued ? 0.24 : 0.95) + 0.1 * Math.sin(t * 1.6)
     handset.visible = !issued
     receipt.visible = issued
@@ -145,20 +155,20 @@ export function buildClinic(parent: Group) {
   const targets: Target[] = [
     { id: 'family', center: [-4.65, 1.41, 1.62], size: [2.04, 2.82, 2.04], face: [-4.65, 2.28, 1.62] },
     { id: 'terminal', center: [0.54, 1.92, 2.16], size: [3.05, 3.84, 2.08] },
-    { id: 'desk', center: [6.57, 1.5, -1.36], size: [5.64, 3, 3.22] },
+    { id: 'desk', face:[6.13,2.37,-2.37], center: [6.57, 1.5, -1.36], size: [5.64, 3, 3.22] },
     { id: 'leaflet', center: [-4.51, 1.01, 5.42], size: [2.78, 2.02, 1.8] },
   ]
   return {
     node, targets,
     update(t: number, state: HallState) {
       const { outcome, service, issued, deadline } = state
-      visitor(t, issued)
+      visitor(t,issued,state.active==='family')
       file.visible = outcome === 'relief'
       const color = issued ? '#086354' : file.visible ? '#9c4229' : '#174656'
       const record = issued ? 'M04-01' : 'M04'
       board(`急诊备案  ${record}`, outcomes[outcome], color)
       screen(record, outcomes[outcome], color)
-      clock(deadline ? '18:00  备案截止' : `${state.time ?? '17:50'}  ·  ${channels[service]}`,
+      clock(deadline ? (state.independent ? '18:00  发号截止' : '18:00  备案截止') : `${state.time ?? '17:50'}  ·  ${channels[service]}`,
         '', deadline || service === 'offline' ? '#9c4229' : '#096252', '#fff1b9')
     },
   }

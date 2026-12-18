@@ -5,6 +5,7 @@ import {
 import { designs, events, getFinding, getService, outcomeDetails, verification } from './lesson'
 import type { Decision, Lesson, Plan } from './lesson'
 import type { Safety } from './lesson/journey'
+import { options } from './lesson/voices'
 import { MaterialsButton } from './Materials'
 import { DesignReview, Investigation, InvestigationRecord, RestoreExample } from './Investigation'
 import { incidentBrief, modes, plans, planLabel, verdict, type PanelProps, type Round } from './round'
@@ -117,7 +118,7 @@ function TeamWork({ r, patch, act }: PanelProps) {
             onClick={() => draft.plan !== plan && change({ plan, verified: false })}>
             <b>{plan === 'query' ? 'A' : 'B'}</b>
             <span><strong>{plans[plan]}</strong>
-              {plan === 'query' ? '核验隔离后保留独立受理通道' : '报请核准启用应急受理通道'}
+              {options[plan]}
             </span>
             {draft.plan === plan && <CheckCircle2 />}
           </button>
@@ -137,7 +138,7 @@ function TeamWork({ r, patch, act }: PanelProps) {
           onChange={(e) => change({ reason: e.target.value })} />
       </label>
       <label>对群众的影响
-        <textarea rows={1} maxLength={300} value={draft.cost} placeholder="谁会受到影响？如何弥补？"
+        <textarea rows={1} maxLength={300} value={draft.cost} placeholder="家属、夜班工人和看不清短信的老人，谁要多等？如何回告？"
           onChange={(e) => change({ cost: e.target.value })} />
       </label>
       <div className="decisionDetails">

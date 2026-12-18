@@ -4,6 +4,9 @@ import type { Round } from '../round.ts'
 export type Room = 'lobby' | 'system' | 'meeting' | 'lab' | 'clinic' | 'review'
 
 export type HallState = Pick<Service, 'closed' | 'service' | 'issued' | 'outcome' | 'deadline' | 'queue'> & {
+  independent?: boolean
+  deferred?: boolean
+  priorDeferred?: boolean
   view: Room
   active?: TargetId
   decided?: boolean

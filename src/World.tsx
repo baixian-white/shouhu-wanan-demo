@@ -301,7 +301,7 @@ export function World({
                 <button key={id} aria-pressed={story.playback === id} disabled={!interactive} onClick={() => {
                   story.setPlayback(id)
                   scene.current?.reset()
-                }}>{id === 'normal' ? '正常查询 · M01' : '本次查询 · M01 + M02'}</button>
+                }}>{id === 'normal' ? '正常查询 · F01' : '本次查询 · F01 + F02'}</button>
               ))}
             </div>
           )}

@@ -6,7 +6,8 @@ import {
 } from 'lucide-react'
 import { events, getFinding, getService, layers, outcomeDetails, verification } from './lesson'
 import { availableRooms, currentRoom, failedTest, rooms, type Safety } from './lesson/journey'
-import { progressRecords } from './lesson/materials'
+import { familyVoice, options, windowRequest } from './lesson/voices'
+import { progressRecords, queryTime } from './lesson/querySnapshot'
 import { gate, incidentBrief, modes, planLabel, verdict, type PanelProps, type Round } from './round'
 import { conditionLabel, Progress } from './Student'
 import type { SceneControls } from './world/engine'
@@ -31,9 +32,9 @@ const points: Record<TargetId, [string, LucideIcon]> = {
 const speakers = ['security', 'business', 'engineer', 'clerk'] as const
 const opinions = [
   '异常查询还在运行。先阻断这条回传链路，不能让更多参保信息越界。',
-  '全部停办会影响今天的备案。应急通道要先取得核准，才能受理。',
-  '受理和查询是否共用服务？只有证明隔离有效，才能保留独立受理。',
-  '有人正在医院等急诊结算。不能现场发号的话，谁来跟进复核、回告群众？',
+  '家属 17:45 要陪父亲进检查室。'+options.all,
+  '必须确认受理服务不调用异常查询。'+options.query,
+  windowRequest,
 ]
 
 function lobbyReport(r: Round, target?: TargetId): [string, string, TargetId?] {
@@ -48,7 +49,7 @@ function lobbyReport(r: Round, target?: TargetId): [string, string, TargetId?] {
     if (s.decision) return [title, s.designPassed ? '修复已通过回归测试，待上线审批。参保进度查询仍暂停。' : '参保进度查询已暂停，正在排查并修复。']
     if (preview) return [title, '方案推演中，尚未执行。两种方案都将暂停参保进度查询。']
     if (s.revealed) return [title, incidentBrief(r).body]
-    if (s.inspected.includes(1)) return [title, '本次服务回传了 M01 和 M02。须结合记录归属和代查授权判断是否越权。']
+    if (s.inspected.includes(1)) return [title, '本次请求 Q17 向 M01 回传了 F01 和 F02。须结合记录归属和代查授权判断是否越权。']
     return [title, '平台已发出跨参保人告警。市民反馈多出一条记录，具体回传内容须与服务端记录核对。']
   }
   if (closed) return [deadline ? '当日发号已截止' : '政务大厅人工窗口已关闭',
@@ -60,7 +61,7 @@ function lobbyReport(r: Round, target?: TargetId): [string, string, TargetId?] {
     if (s.decision) return ['综合受理窗口', s.decision.verified
       ? '“查询已经暂停了。备案材料核实后，我们可以继续发号。”'
       : '“现在还不能发号。我们会保留提交记录，跟进复核。”', 'staff']
-    return ['综合受理窗口', '“参保进度查询出了问题。有人正在医院等急诊结算，备案还能继续受理吗？”', 'staff']
+    return ['综合受理窗口', '“查询和备案都在一网通办。另一位家属已提交异地就医备案，查询暂停了，备案还能继续受理吗？”', 'staff']
   }
   if (preview) return ['方案推演 · 尚未执行', `${planLabel(preview)}。${r.teamDraft.verified ? '按当前核验条件，可保留受理渠道。' : '通道条件未满足，暂不能发号。'}`]
   if (s.decision) return ['综合受理窗口', incidentBrief(r).body]
@@ -84,7 +85,7 @@ function CitizenScreen({ close }: { close: () => void }) {
   return <figure className="citizenScreen" id="citizenScreen" aria-label="市民甲的手机页面">
     <figcaption>
       <Smartphone size={17} />市民甲的手机
-      <span>{events[0].time} · 脱敏快照</span>
+      <span>{queryTime} · Q17 脱敏快照</span>
       <button type="button" title="关闭手机页面" aria-label="关闭手机页面" onClick={close}><X size={18} /></button>
     </figcaption>
     <div className="mobilePortal">
@@ -334,7 +335,7 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
         ? '回归测试通过，待上线审批。恢复前继续监测跨参保人告警。'
         : '正在修复查询和权限校验。两项防护均须通过验收。', actions)
       return message(title, detail ? (normal ? detail.normal : detail.observed)
-        : done ? normal ? '授权范围只有市民甲的 M01。' : '市民甲的查询多返回了市民乙的 M02，影响范围仍待核查。'
+        : done ? normal ? '市民甲 M01 只收到了本人的 F01。' : 'Q17 多返回了市民乙 M02 的记录 F02，影响范围仍待核查。'
           : '从浏览器到服务端，再到数据存储。哪一层多出了不属于市民甲的记录？', actions)
     }
     if (room === 'meeting') {
@@ -352,7 +353,7 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
       const plan = decision.plan
       return message(plan ? `方案推演 · ${planLabel(plan)}` : '应急会商 · 数据安全与急诊备案',
         plan ? `${verification[plan].condition}${decision.verified ? '' : '条件未满足，暂停发号。'}`
-          : '只隔离异常查询，还是暂停全部线上办理？先听取各方意见，再确认可用通道。',
+          : '家属 17:45 陪父亲进检查室，等你一句准信。窗口还有两个人。听听他们在等什么。',
         <>{plan && command(decision.verified ? '撤销核验' : plan === 'query' ? '核验隔离' : '确认核准', () => point('verify'), true)}
           {task('记录会商意见')}</>)
     }
@@ -390,7 +391,7 @@ export function useStory({ p, room, changeRoom, safety, toggle, read, reading }:
     }
     const prior = active === 'prior' && r.previous
     const result = prior || s.decision!
-    const record = `${planLabel(result.plan)}，${conditionLabel(result)}。${result.cost ?? ''}`
+    const record = `${planLabel(result.plan)}，${conditionLabel(result)}。家属${familyVoice(result.verified ? result.plan : 'hold', prior ? prior.verified : !!s.receipt)}`
     const replaying = playbackStart !== undefined
     return message(replaying ? `处置回放 · ${events[frame].time}` : `${prior ? '上轮' : '本轮'} · M04 ${prior ? prior.verdict : verdict(r)}`,
       replaying ? [events[0].title, '比较处置方案与线上查询的隔离范围。', '核对受理通道是否满足启用条件。', '备案截止，核对市民最终办理结果。'][frame] : record,
@@ -417,7 +418,7 @@ export function StoryStatus({ p, room }: Pick<Props, 'p' | 'room'>) {
     </div>
     {room === 'lobby' && s.step === 0 && <section className="mission">
       <b><ShieldCheck size={16} />值班安全工程师</b>
-      <strong>查清医保越权告警</strong>
+      <strong>查清医保查询异常</strong>
       <p>18:00 前还要保障急诊备案</p>
     </section>}
   </>

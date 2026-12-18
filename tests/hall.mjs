@@ -30,10 +30,10 @@ test('Revisiting the hall shows the confirmed record and labels draft channel st
   const render = scene()
   const lesson = createLesson()
   const kiosk = { active: 'kiosk' }
-  assert.match(render('lobby', lesson, undefined, kiosk), /M02 \?/)
+  assert.match(render('lobby', lesson, undefined, kiosk), /F02 \?/)
   const confirmed = render('lobby', { ...lesson, revealed: true }, undefined, kiosk)
-  assert.match(confirmed, /M01 · M02/)
-  assert.doesNotMatch(confirmed, /M02 \?/)
+  assert.match(confirmed, /F01 · F02/)
+  assert.doesNotMatch(confirmed, /F02 \?/)
   const decision = { plan: 'query', verified: true }
   const service = { ...lesson, revealed: true, step: 1, decision }
   for (const view of ['lobby', 'system']) {
@@ -50,11 +50,11 @@ test('System signs expose only inspected evidence, then distinguish comparison f
   const lesson = createLesson()
   const first = render('system', lesson, { inspected: [0], phase: 'boundary' })
   assert.match(first, /页面显示 2 条/)
-  assert.doesNotMatch(first, /M02|SQL|注入|结论已复核/)
+  assert.doesNotMatch(first, /F02|SQL|注入|结论已复核/)
   const inspected = [0, 1, 2]
   const comparison = render('system', lesson, { inspected, phase: 'incident' })
   assert.match(comparison, /授权范围 · 仅 M01/)
-  assert.match(comparison, /多出 M02/)
+  assert.match(comparison, /多出 F02/)
   assert.doesNotMatch(comparison, /SQL|注入|结论已复核/)
   const confirmation = render('system', { ...lesson, revealed: true }, { inspected, phase: 'confirmed' })
   assert.match(confirmation, /结论已复核/)
@@ -77,4 +77,25 @@ test('Both rooms distinguish M04 receipt from offline review, including after th
       if (step === 3) assert.match(receipt, /备案截止/)
     }
   }
+})
+
+test('Independent replay distinguishes identities and filings, and keeps cause pending until judgment',()=>{
+  const render = scene()
+  const inspect = {inspected:[0,1,2],phase:'incident'}
+  const s = createLesson()
+  const incident = render('system',s,inspect,{independent:true,playback:'incident'})
+  assert.match(incident,/Q17/)
+  assert.match(incident,/回传 F01、F02/)
+  assert.match(incident,/授权范围 · 仅 M01/)
+  assert.doesNotMatch(incident,/回传 M0|查询含义改变|结论已复核/)
+  const normal = render('system',s,inspect,{independent:true,playback:'normal'})
+  assert.match(normal,/return-F01/)
+  assert.doesNotMatch(normal,/F02|Q17/)
+})
+
+test('Meeting screen follows the active speaker and clears on return to the table',()=>{
+  const render=scene()
+  const s=createLesson()
+  assert.match(render('meeting',s,undefined,{active:'engineer'}),/发言中.*技术负责人/)
+  assert.doesNotMatch(render('meeting',s),/发言中/)
 })

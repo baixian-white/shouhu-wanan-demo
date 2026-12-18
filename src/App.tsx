@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   BellRing,
+  Compass,
   BookOpenCheck,
   ChartNoAxesCombined,
   ChevronDown,
@@ -34,16 +35,19 @@ import type { AiRound } from './ai/lesson'
 
 type Panel = 'task' | 'events' | 'timeline' | 'archive' | 'identity' | 'site' | null
 const empty = newRound()
+const SoloCase = lazy(() => import('./solo/SoloCase'))
 const AiCase = lazy(() => import('./ai/AiCase'))
 const isAi = () => ['#ai', '#ai-stage', '#ai-projection'].includes(location.hash)
 export function App() {
-  const [ai, setAi] = useState(isAi)
+  const [routeName, setRoute] = useState(() => location.hash)
   useEffect(() => {
-    const route = () => setAi(isAi())
+    const route = () => setRoute(location.hash)
     window.addEventListener('hashchange', route)
     return () => window.removeEventListener('hashchange', route)
   }, [])
-  return ai
+  if (routeName === '#solo' && window.top === window)
+    return <Suspense fallback={<main className="loading">正在打开个人值班记录</main>}><SoloCase /></Suspense>
+  return isAi()
     ? <Suspense fallback={<main className="loading">正在进入科技馆</main>}><AiCase /></Suspense>
     : <Civic />
 }
@@ -338,6 +342,9 @@ function Civic() {
         </nav>
         <div className="user">
           <EditionBadge />
+          {window.top === window && <button className="soloEntry" onClick={() => { location.hash = 'solo' }} title="第五幕 · 独立探索，进度单独保存">
+                <Compass size={17} />独立探索
+              </button>}
           <span className="class-state">
             <Radio size={16} />
             {offline ? '重连中' : !indoor ? '学生端' : s.paused ? '等待教师继续' : '教学模拟数据'}

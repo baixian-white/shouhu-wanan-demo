@@ -50,7 +50,8 @@ function lobbyShell(k: Part) {
   k.box(-10.8, 0.51, 0.14, 0.4, 1.02, 13.72, trim)
   for (let i = 0; i < 6; i++) {
     const z = -5.43 + i * 2.22
-    k.box(-10.89, 3.92, z, 0.15, 5.84, 2.21, i % 2 ? 0x9bd5cf : 0xafe3df)
+    k.box(-10.89,3.92,z,.15,5.84,2.21,i%2 ? 0xffdfb1 : 0xf5dabb)
+    k.box(-10.81,5.85,z,.032,2.1,2.21,0xb0d6df)
     k.box(-10.7, 3.96, z - 1.1, 0.34, 6.1, 0.095, ink)
     k.box(-10.73, 4.54, z, 0.12, 4.51, 0.18, 0xe2f6ea, 0, 0.35)
   }
@@ -58,6 +59,12 @@ function lobbyShell(k: Part) {
   k.box(-10.71, 7.2, 0.14, 0.54, 0.58, 13.65, trim)
   k.box(-10.67, 7.54, 0.14, 0.6, 0.15, 13.65, ink)
   k.box(-10.72, 3.42, 6.79, 0.5, 6.84, 0.36, trim)
+  // A warm skyline behind the west windows.
+  for (let i=0;i<24;i++) {
+    const z=-6.22+i*.555, h=1.08+((i*7)%11)*.19
+    k.box(-10.79,1+h/2,z,.044,h,.53,i%3===0 ? 0x7598a6 : 0x89a8b0)
+    for (let y=1.34;y<h+.9;y+=.42) k.box(-10.76,y,z,.035,.11,.29,i%3 ? 0xffde9f : 0xb6ced3)
+  }
   k.plant(-9.46, -1.36, 1.15)
   k.plant(-9.41, 5.6, 1.25)
   k.plant(9.48, -4.43, 1.52)
@@ -89,7 +96,11 @@ function counters(k: Part, open: Part, closed: Part) {
     k.box(x + 1.32, 1.57, -2.61, 0.32, 0.41, 0.3, jade)
     for (let j = 0; j < 4; j++)
       k.box(x + 1.235 + j * 0.062, 1.806, -2.62, 0.038, 0.26, 0.039, j % 2 ? graphite : gold, 0, 0, 0.3 - j * 0.2)
-    open.person(x - 0.46, -4.12, 0, 0x87bccb, i + 1)
+    open.person(x - 0.46, -4.12, 0, 0x87bccb, i + 1, false, i===0)
+    open.box(x+.44,1.38,-2.91,.84,.06,.32,graphite)
+    for(let j=0;j<3;j++) open.box(x+.44,1.42,-3.02+j*.105,.73,.018,.042,steel)
+    open.box(x-1.42,1.65,-2.92,.55,.55,.24,trim)
+    for (let j=0;j<3;j++) open.box(x-1.42,1.86+j*.09,-2.92-j*.04,.42,.41,.044,[jade,gold,steel][j],0,-.16)
     open.box(x + 0.76, 1.57, -3.23, 0.1, 0.4, 0.09, graphite)
     open.box(x + 0.76, 1.91, -3.23, 0.94, 0.59, 0.105, graphite, 0, -0.12)
     open.box(x + 0.76, 1.91, -3.167, 0.31, 0.05, 0.025, steel, 0, -0.12)
@@ -153,6 +164,7 @@ export function createHall() {
   const shutters = new Part(lobby, 'shutters')
   lobbyShell(k)
   counters(k, manual, shutters)
+  const clerkGaze = manual.node.getObjectByName('neck')!
   seats(k)
   readingStand(k, 8.84, 5.72, '核查授权书')
   manual.person(-6.8, 3.54, Math.PI, 0x486f78, 3, true)
@@ -168,7 +180,7 @@ export function createHall() {
   kiosk(k, 5.23)
   kiosk(k, 8.36)
   const visitor = new Part(lobby, 'M01')
-  visitor.person(0, 0, 0, 0xf6a53d, 2)
+  const gaze = visitor.person(0, 0, 0, 0xf6a53d, 2, false, true)!
   visitor.box(-0.34, 1.19, 0.31, 0.29, 0.49, 0.07, graphite, 0, -0.46)
   visitor.box(-0.34, 1.2, 0.35, 0.232, 0.397, 0.018, 0xb7f4f2, 0, -0.46)
   visitor.box(-0.31, 1.19, 0.37, 0.15, 0.06, 0.018, 0xf16c3e, 0, -0.46)
@@ -236,11 +248,14 @@ export function createHall() {
     }
     visitor.node.visible = !closed
     visitor.node.position.set(2.34, 0, 3.05)
-    visitor.node.rotation.y = 0.24 + 0.13 * Math.sin(t * 1.9)
+    visitor.node.rotation.y = 0.18 + 0.055 * Math.sin(t * 1.3)
+    const checking = state.active==='citizen' ? 0 : (1+Math.sin(t*1.12))*.5
+    gaze.rotation.set(.04+.36*checking,-.07-.29*checking,.025*Math.sin(t*1.4))
     clock(state.time ?? '17:30',
       state.deadline ? '已截止' : '18:00 截止', '#173d40', '#ffe095')
     const receiving = path.intake || path.emergency
     manual.node.visible = !closed
+    clerkGaze.rotation.set(state.active==='staff' ? .08*Math.sin(t*3.8) : .27, state.active==='staff' ? .24 : .68,.01)
     shutters.node.visible = closed
     overflow.node.visible = !path.query
     online.node.visible = path.query
@@ -253,8 +268,8 @@ export function createHall() {
     receipt.node.visible = closed && issued
     const dark = '#13454a',
       stop = '#9c3f2f'
-    header(state.deadline ? '18:00 备案截止' : '医保线上办理', '', state.deadline ? stop : '#0b725f')
-    if (path.query && state.active === 'kiosk') lookup('M01', state.confirmed ? 'M02' : 'M02 ?', stop, '#fff2cf')
+    header(state.deadline ? (state.independent ? '18:00 发号截止' : '18:00 备案截止') : '医保线上办理', '', state.deadline ? stop : '#0b725f')
+    if (path.query && state.active === 'kiosk') lookup('F01', state.confirmed ? 'F02' : 'F02 ?', stop, '#fff2cf')
     else lookup('查询', path.query ? '在线' : '暂停', path.query ? dark : stop)
     intake(path.emergency ? '应急' : '受理', receiving ? '开启' : '暂停', receiving ? dark : stop)
     queue(closed ? '急诊备案 M04' : path.label, closed ? status : `待办 ${state.queue} 件`, dark, '#ffdb84')

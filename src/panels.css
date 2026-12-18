@@ -1059,3 +1059,41 @@ details[open] > summary {
     font-size: 12px;
   }
 }
+
+/* Student case files and the duty desk, independent of the teacher dashboard. */
+@media (min-width: 741px) {
+  .stage:has(> .inside) { --panel: min(604px, 43%); }
+  .inside + .drawer.docked :is(.drawerTitle, .drawerFoot) { padding-block: 11px; }
+  .inside + .drawer.docked .scroll { padding-top: 12px; }
+}
+@media (min-width: 1320px) {
+  .inside + .drawer .planOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inside + .drawer .planOptions button { gap: 5px; padding: 9px 7px; }
+  .inside + .drawer .planOptions b { width: 20px; }
+  .inside + .drawer .planOptions button span { flex: 1; }
+  .inside + .drawer .planOptions button svg { flex: none; }
+}
+.inside + .drawer {
+  --desk-text: clamp(16px, 1.35vw, 18px);
+  --desk-detail: clamp(14px, 1.2vw, 16px);
+  font-size: var(--desk-text);
+}
+.inside + .drawer :is(.scroll p, textarea, select, .primary, .soft, .planOptions strong, .note, .alertLine, .success) {
+  font-size: var(--desk-text);
+}
+.inside + .drawer :is(.metaLine, .subtle, .scroll p.subtle, .sealed, .options button, .planOptions button,
+  .decisionDetails details, .outcome span, .progress span, .openReading, .textBtn, .stepStatus small, .queryComparison table) {
+  font-size: var(--desk-detail);
+}
+.inside + .drawer h3 { font-size: calc(var(--desk-text) + 2px); }
+.inside + .drawer .brief h3 { font-size: calc(var(--desk-text) + 4px); }
+.inside + .drawer .scroll p { line-height: 1.6; }
+.inside + .drawer .queryComparison :is(th, td) { padding-inline: 3px; }
+.inside + .drawer .progress span:not(:last-child)::after { margin-inline: 4px; }
+@media (max-width: 740px) {
+  .inside + .drawer .options { flex-wrap: wrap; }
+  .inside + .drawer .options button { flex-basis: max-content; }
+  .inside + .drawer .drawerTitle h2 { font-size: 20px; }
+  .inside + .drawer.docked .drawerTitle section small { font-size: 13px; }
+  .inside + .drawer.docked .drawerTitle time small { font-size: 13px; }
+}

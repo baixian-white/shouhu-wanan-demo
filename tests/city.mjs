@@ -53,8 +53,8 @@ test('地图上两个告警各自显示阶段，完成一案不影响另一案',
   const initial = cityIncidents(civic, ai)
   assert.deepEqual(initial.map(item => item.site), ['civic','ai'])
   assert.ok(initial.every(item => item.status === '突发告警'))
-  assert.match(initial[0].title, /医保/)
-  assert.match(initial[1].title, /1066秒/)
+  assert.match(initial[0].title, /^医保查询：异常告警$/)
+  assert.match(initial[1].title, /^AI守正：被改写的1066秒$/)
   civic.lesson.revision = '反思归档'
   ai.lesson.step = 2
   assert.deepEqual(cityIncidents(civic, ai).map(item => item.status), ['已归档', '处置中'])

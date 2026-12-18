@@ -5,7 +5,7 @@ import { buildLandmark } from './landmarks'
 import { districts } from './districts'
 import { traffic } from './traffic'
 import { waterfront } from './water'
-import { dispatch, type Link } from './dispatch'
+import { dispatch } from './dispatch'
 
 type NightLight = { material: T.MeshLambertMaterial; tint: number }
 const paneColors = new Set([0x398d92, 0x3c929a, 0x36889a, 0x317d89, 0x3fa5ac])
@@ -87,9 +87,9 @@ export function createCity(lite: boolean) {
     sites,
     roof,
     water,
-    update(t: number, night: boolean, status: Link = 'hidden') {
+    update(t: number, night: boolean) {
       move(t, night)
-      respond(t, status)
+      respond(t)
       tick(t, night)
       if (lastNight !== night) {
         lastNight = night

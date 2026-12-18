@@ -10,8 +10,8 @@ function archived() {
   r.feedbackDraft = '尚未发布的教师备忘'
   Object.assign(r.lesson, {
     step: 3, revealed: true, scope: 'limited', inspected: [0, 1, 2],
-    initial: { fact: '甲称看到了 M02', unknown: '待核验实际回传范围', preference: 'query' },
-    diagnosis: { kind: 'both', reason: '查询含义受输入影响，回传 M02 说明未拦截越权。' },
+    initial: { fact: '甲称看到了 F02', unknown: '待核验实际回传范围', preference: 'query' },
+    diagnosis: { kind: 'both', reason: '查询含义受输入影响，回传 F02 说明未拦截越权。' },
     decision: {
       plan: 'query', verified: true, reason: '核验隔离后，保留独立受理通道。',
       cost: '市民无法查询进度，急诊结算可能延误，窗口另行回告。', minority: '需持续监测',
@@ -34,6 +34,17 @@ test('Unsubmitted drafts do not earn points or unlock either export', () => {
   assert.ok(result.dimensions.every((d) => !d.evidence.length && d.score === 0))
   assert.equal(assessment(r), null)
   assert.equal(scoreCSV(r), null)
+})
+
+test('群众代价也能用口语描述，未多等的承诺不算代价', () => {
+  const r = archived()
+  const hasCost = cost => {
+    r.lesson.decision.cost = cost
+    return scoreRound(r).dimensions[2].evidence.join('').includes('群众代价')
+  }
+  assert.equal(hasCost('家属进检查室前等不到结果'), true)
+  assert.equal(hasCost('两位市民要多等'), true)
+  assert.equal(hasCost('市民无需多等'), false)
 })
 
 test('Demo exports always carry the non-credit disclosure', () => {
@@ -166,5 +177,5 @@ test('Both exports identify the simulation and review status, escape CSV cells a
     assert.doesNotMatch(result, /尚未发布的教师备忘/)
   }
   assert.match(scoreCSV(r), /"'\=1\+2,""核查""/)
-  assert.match(assessment(r), /甲称看到了 M02[\s\S]*需持续监测[\s\S]*自主运维演练/)
+  assert.match(assessment(r), /甲称看到了 F02[\s\S]*需持续监测[\s\S]*自主运维演练/)
 })
