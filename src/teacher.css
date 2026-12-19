@@ -54,6 +54,16 @@
 .director .wide { width: auto; background: #ffe195; color: #192f30; }
 .director .wide:not(:disabled):hover { background: #ffcb65; }
 .director .soft { padding-inline: 10px; }
+.teacherPage .clockRow:has(.restartCase) { flex-wrap:wrap; gap:8px; }
+.teacherPage .clockRow .restartCase, .director .restartCase {
+  background:#fff2d9; border:1px solid #d9a654; color:#713d0c; white-space:nowrap; margin-left:0;
+}
+@media (max-width:480px) {
+  .teacherPage .clockRow:has(.restartCase) button { padding-inline:7px; font-size:14px; }
+  .teacherPage .clockRow:has(.restartCase) time { font-size:23px; }
+  .director .restartCase svg { display:none; }
+  .director:has(.restartCase) { flex-wrap:wrap; }
+}
 .stageFrame {
   display: block;
   border: 0;

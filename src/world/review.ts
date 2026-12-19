@@ -105,7 +105,7 @@ function exhibit(k: Part, x: number, side: 'prior' | 'current') {
     if (plan === 'hold') {
       buildings.visible = packet.visible = receipt.visible = false
       folder.visible = true
-      outcome(caption + '  ·  暂缓发号', step === 3 ? 'M04  ' + result : '保留提交记录', '#93502c')
+      outcome(caption + '  ·  暂缓发号', step === 3 ? '陈建国  ' + result : '保留提交记录', '#93502c')
       detail('应急复核  ·  窗口回告')
       return
     }
@@ -117,21 +117,21 @@ function exhibit(k: Part, x: number, side: 'prior' | 'current') {
     folder.visible = step === 3 && result === verdicts.relief
     if (step === 0) {
       outcome(caption, events[0].title)
-      detail('市民甲  ·  查询异常')
+      detail('周明  ·  查询异常')
       return
     }
     receipt.position.y = 0.08 + 0.06 * Math.sin(t * 2)
     folder.rotation.y = 0.05 * Math.sin(t * 1.66)
-    const title = `${caption}  ·  方案 ${a ? 'A' : 'B'}`
+    const title = `${caption}  ·  ${a ? '方案 A' : verified ? '03 号窗口' : '方案 B'}`
     const channel = a ? '独立受理' : '应急受理'
-    const condition = a ? (verified ? '已核验' : '未核验') : (verified ? '已核准' : '未核准')
+    const condition = a ? (verified ? '已核验' : '未通过') : (verified ? '已核准' : '未核准')
     if (step === 1) {
       outcome(title, verification[plan].title)
       detail(a ? '隔离核验' : '应急通道核准')
       return
     }
     if (step === 2) outcome(title, verified ? '受理通道已开启' : '暂停发号', verified ? '#09594b' : '#944129')
-    else outcome(title, `M04  ${result}`, receipt.visible ? '#09594b' : '#944129')
+    else outcome(title, `陈建国  ${result}`, receipt.visible ? '#09594b' : '#944129')
     detail(`${channel}  ·  ${condition}`, '', '#13454a', '#ffdf98')
   }
 }

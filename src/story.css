@@ -220,6 +220,9 @@
 .storySpeech.warning h2, .caseTask .warning { color: var(--amber); }
 .storyActions { flex-wrap: wrap; gap: 9px; padding-top: 8px; }
 .storyActions button { min-height: 43px; }
+.priorityCheck{display:grid;gap:10px;width:100%}
+.priorityCheck button{white-space:normal;line-height:1.5;height:auto}
+.priorityCheck [role=status]{color:#8d4313}
 .storyActions .primary { flex: 1 1 max-content; }
 .storyActions .soft { flex: 1 1 auto; }
 .querySwitch { margin-top: 14px; padding: 3px; gap: 2px; background: var(--soft); border-radius: 6px; }
@@ -371,3 +374,9 @@
   .civicBoard .options button { flex-basis: max-content; }
   .inside .guide > .speakerBubble { width: min(280px, calc(100% - 20px)); }
 }
+.dutyCheck {display:grid;gap:12px;line-height:1.65}
+.dutyCheck .soft.wide {height:auto;white-space:normal;justify-content:flex-start;text-align:left;padding:13px 16px;line-height:1.55;font-size:clamp(16px,1.18vw,20px);border:1px solid #afccc6}
+.dutyCheck .soft[aria-pressed=true] {background:#fff1da;color:#844210;border-color:#cf995a}
+.dutyCheck [role=status] {border-left:3px solid #b96e21;padding-left:12px}
+.dutyCheck summary {cursor:pointer;color:#126856;font-weight:700}
+.civicBoard .storyActions small {align-self:center}

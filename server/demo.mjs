@@ -2,19 +2,32 @@ import { layers } from '../src/lesson/index.ts'
 
 const plans = {
   query: {
-    reason: '暂停异常查询，核验隔离后保留独立受理。',
+    reason: '暂停异常查询，复验专岗能否独立核对身份和材料。隔离通过后再接件。',
     cost: '市民陪父亲检查前等不到结果，先告知材料已留存。',
   },
-  all: {
-    reason: '先暂停全部线上办理，防止越权回传。应急通道须经核准才能发号。',
-    cost: '两位市民要多等，须在换班前回电并给老人读通知。',
+  shared: {
+    reason: '暂停异常查询，复验综合门户能否独立接件。隔离未通过就暂停发号。',
+    cost: '市民要等到复验结束。若不能接件，保留三人的提交时间，逐一回告。',
   },
+  all: {
+    reason: '暂停全部线上办理。人工通道未获核准，先留存三人的材料。',
+    cost: '三位市民都要等复核。先告知家属提交时间已保留，再和赵师傅、吴阿姨约好回电时间。',
+  },
+  manual: {
+    reason: '线上全停。纸质台账独立，医保岗核准陈建国的急诊备案，交经办岗核对发号。',
+    cost: '另外两位市民要多等。请王姐给吴阿姨念通知，问清赵师傅方便接电话的时间。',
+  },
+}
+
+function planDraft({plan, verified}) {
+  if (plan === 'all') return verified ? plans.manual : plans.all
+  return verified ? plans.query : plans.shared
 }
 
 function outcomeText(s) {
   const independent = s.decision.plan === 'query'
   if (!s.receipt) {
-    const reason = independent ? '隔离尚未核验' : '应急通道未核准'
+    const reason = independent ? '综合门户接件仍依赖已暂停的查询，隔离复验未通过' : '应急通道未核准'
     return `${reason}，我没有发号，已登记线下应急复核，仍需跟进回告。`
   }
   const channel = independent ? '隔离核验后的独立受理通道' : '经核准的应急受理通道'
@@ -25,7 +38,7 @@ export function fillExample(next, field) {
   const s = next.lesson
   if (field === 'initialDraft') {
     next.initialDraft = {
-      fact: '市民甲（M01）现场反映查询进度时多出一条记录。平台发出跨参保人告警，涉及 M02。',
+      fact: '周明在现场反映，查本人进度时多出了陈先生的记录。平台发出跨参保人告警。',
       unknown: '还需核查实际回传范围、涉及人数与影响时段。',
       preference: next.initialDraft.preference || 'all',
     }
@@ -33,17 +46,17 @@ export function fillExample(next, field) {
   if (field === 'diagnosisDraft') {
     next.diagnosisDraft = {
       kind: 'both',
-      reason: '输入改变了查询指令的含义，服务端未校验记录归属，将市民乙 M02 的记录 F02 返回给了市民甲 M01。',
+      reason: '输入改变了查询指令的含义，服务端未校验记录归属，把陈建国的记录发给了没有代查授权的周明。',
     }
   }
   if (field === 'teamDraft') {
     const plan = next.teamDraft.plan || 'query'
-    next.teamDraft = { ...next.teamDraft, plan, ...plans[plan] }
+    next.teamDraft = { ...next.teamDraft, plan, ...planDraft({...next.teamDraft, plan}) }
   }
   if (field === 'bulletinDraft') {
     const status = s.receipt
-      ? `您的申请已受理（受理号 ${s.receipt.id}），已保留备案顺序，无需重复提交。受理不代表审批通过，医保窗口将回告审核进度。`
-      : '您的申请尚未发号，暂不能确认备案顺序。我们已保留提交记录并登记线下应急复核，医保窗口将核实提交时间并回告。'
+      ? '陈先生的申请已受理，已保留备案顺序。您收好受理单，医保窗口会回告审核进度。'
+      : '陈先生的申请尚未发号，备案顺序要等复核。我们已保留提交记录并登记线下应急复核，医保窗口将核实提交时间并回告。'
     next.bulletinDraft = status + '已确认一次参保进度查询越权，相关查询已暂停，影响范围仍在核查。'
   }
   if (field === 'reflection') {
@@ -70,10 +83,10 @@ export function prefill(previous, next) {
   }
   if (s.step === 1 && before.step !== 1) {
     fillExample(next, 'teamDraft')
-  } else if (s.step === 1 && previous.teamDraft.plan !== next.teamDraft.plan) {
-    const from = plans[previous.teamDraft.plan]
-    const to = plans[next.teamDraft.plan]
-    if (from && to) {
+  } else if (s.step === 1 && previous.teamDraft !== next.teamDraft) {
+    const from = planDraft(previous.teamDraft)
+    const to = planDraft(next.teamDraft)
+    if (from !== to) {
       const draft = { ...next.teamDraft }
       for (const field of ['reason', 'cost']) {
         if (draft[field] === from[field]) draft[field] = to[field]

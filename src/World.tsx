@@ -58,6 +58,7 @@ export const icons = {
 }
 type Props = {
   p: PanelProps
+  revisit: () => void
   selected: SiteId | null
   select: (id: SiteId | null) => void
   tray: boolean
@@ -78,7 +79,7 @@ type Props = {
 }
 
 export function World({
-  p,
+  p, revisit,
   selected,
   select,
   tray,
@@ -155,8 +156,10 @@ export function World({
     hall: {
       view: room,
       active: interactive ? story.active : undefined,
+      reserveCheck: s.step===1&&!s.decision ? (story.unlocked?3:story.reserve) : 0,
       decided: !!s.decision,
       ...service,
+      queue: s.step <= 1 ? 3 : service.queue,
       time: ev.time,
       plan: s.decision?.plan ?? (round.teamDraft.plan || undefined),
       verified: s.decision?.verified ?? round.teamDraft.verified,
@@ -487,12 +490,6 @@ export function World({
           )}
         </div>
       )}
-      {!indoor && !selected && !tray && (
-        <div className="mapCredit">
-          <i />
-          皖安城 · 教学模拟数据
-        </div>
-      )}
     </div>
     </div>
     {indoor && <aside ref={board} className="aiBoard civicBoard" aria-label="行动工作台" hidden={collapsed} inert={tray}>
@@ -504,9 +501,9 @@ export function World({
       {s.step > 0 && <div className="hallway" aria-live="polite">
         <span>{service.closed ? '政务窗口已关闭' : '政务窗口开放'}</span>
         <span>{preview && '推演 · '}{service.deadline ? '当日发号截止' : modes[service.service]}</span>
-        <span>待办 {service.queue}</span>
+        <span>涉及 3 件 · 1 急件</span>
       </div>}
-      {task ? <Student {...p} safety={safety} /> : <>
+      {task ? <Student {...p} safety={safety} unlocked={story.unlocked} visit={story.visit} /> : <>
         {intro && <CivicRecap key={story.active ?? 'overview'} open={!story.active && !round.accepted} />}
         {story.citizenScreen}
         {room === 'system' && s.step === 0 && s.inspected.length === layers.length && (
@@ -515,7 +512,7 @@ export function World({
               <button key={id} aria-pressed={story.playback === id} disabled={!interactive} onClick={() => {
                 story.setPlayback(id)
                 scene.current?.reset()
-              }}>{id === 'normal' ? '正常查询 · F01' : '本次查询 · F01 + F02'}</button>
+              }}>{id === 'normal' ? '正常查询 · 仅本人' : '本次查询 · 两人'}</button>
             ))}
           </div>
         )}
@@ -526,10 +523,13 @@ export function World({
           <button onClick={() => story.point('citizen')}><Smartphone />{story.citizenScreen ? '收起手机快照' : '查看手机快照'}</button>
           <button onClick={read}><Scale />查阅授权</button>
         </div>}
-        <div className="storyActions">{guide?.actions}</div>
+        <div className="storyActions">{guide?.actions}
+          {room==='review'&&s.step===3&&story.playbackStart===undefined&&
+            <button className="soft" onClick={revisit}>回看大厅交班</button>}
+        </div>
       </>}
       <div className="aiFoot">值班安全工程师 · {s.diagnosis && !s.revealed ? '等待教师确认' :
-        s.step < 3 && !gate(round) ? '等待教师发布' : '示例草稿可编辑'}</div>
+        s.step < 3 && !gate(round) ? '等待教师发布' : '值班记录'}</div>
     </aside>}
     {indoor && reading && <Reader lesson={s} initial={material} close={() => setReading(false)} />}
   </>

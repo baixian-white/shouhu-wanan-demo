@@ -107,7 +107,7 @@ function device(k: Part, x: number, title: string, color: number) {
 function sample(parent: Group, id: string, z: number, color: number) {
   const card = new Part(parent, `${id}-flow`)
   card.box(0, 1.74, z, 1.87, 0.25, 1, color)
-  sign(card.node, 0, 1.88, z, 1.69, 0.9, Math.PI / 2)(id, '', color === red ? '#a63d29' : '#086554')
+  sign(card.node, 0, 1.88, z, 1.69, 0.9, Math.PI / 2)(id==='F01'?'周明':'陈先生', '', color === red ? '#a63d29' : '#086554')
   const body = card.build()
   body.traverse(child => { child.castShadow = false })
   return body
@@ -142,7 +142,7 @@ export function buildLab(parent: Group) {
         const x = (t % 5) * 3.4 - 8.5
         own.position.x = x
         other.position.x = Math.min(x, 3.35)
-        headline('双防线验收通过', 'F01 正常返回  ·  F02 已拦截', '#086554')
+        headline('双防线验收通过', '仅返回本人  ·  他人记录已拦截', '#086554')
         panel('回归测试通过', '待上线审批')
       } else if (rejected) {
         headline('单项验收未通过', fixed ? '记录归属未核验' : '查询含义未固定', '#943b2c')

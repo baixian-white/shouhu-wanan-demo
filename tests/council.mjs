@@ -57,6 +57,9 @@ test('Review displays actual round outcomes even when the deadline has shut all 
     ...state, plan: 'all', verified: false, issued: false, outcome: 'relief',
     previous: { plan: 'query', verified: true, verdict: '已保留备案顺序' },
   }
+  const manual = render(room, {...state, plan:'all'})
+  assert.match(manual, /本轮.*03 号窗口.*已保留备案顺序/)
+  assert.doesNotMatch(manual, /本轮.*方案 B/)
   const comparison = render(room, alternate)
   assert.match(comparison, /上轮.*A.*已保留备案顺序/)
   assert.match(comparison, /本轮.*B.*转线下应急复核/)

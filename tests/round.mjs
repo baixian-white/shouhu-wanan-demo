@@ -11,7 +11,7 @@ test('Live reports track confirmed work, without changing the original witness a
   s.diagnosis = { kind: 'both', reason: '个人判断' }
   assert.doesNotMatch(round.incidentBrief(r).body, /已确认|个人判断|M02/)
   s.revealed = true
-  assert.match(round.incidentBrief(r).body, /M02/)
+  assert.match(round.incidentBrief(r).body, /陈建国/)
   s.step = 1
   r.teamDraft = { plan: 'query', verified: true, reason: '尚未提交的草稿', cost: '', minority: '' }
   assert.equal(round.incidentBrief(r), events[1])
@@ -30,7 +30,7 @@ test('Live reports track confirmed work, without changing the original witness a
   assert.match(round.incidentBrief(r).title, /转线下应急复核/)
   assert.match(round.incidentBrief(r).note, /待上线审批/)
   s.step = 3
-  assert.match(round.incidentBrief(r).body, /M04 转线下应急复核/)
+  assert.match(round.incidentBrief(r).body, /陈建国的申请转线下应急复核/)
   assert.match(events[2].body, /这就算受理了吗/)
   assert.doesNotMatch(JSON.stringify(events), /模拟|教师|课堂|教学|小组/)
 })

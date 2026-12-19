@@ -3,7 +3,13 @@ import { createLesson, diagnoses, events, getService, nextBlocker, outcomeDetail
 import type { Action, Decision, Diagnosis, Plan } from './lesson/index.ts'
 
 export const plans = { query: verification.query.title, all: verification.all.title }
-export function planLabel(plan: Plan) {
+// Each plan has two distinct routes. The query group stays open for the other entrance.
+export function repeatsRoute(previous: Previous | null, plan: Plan | '', verified?: boolean) {
+  if (!previous || previous.plan!==plan || (plan==='query' && verified===undefined)) return false
+  return previous.verified===(verified??false)
+}
+export function planLabel(plan: Plan, verified = false) {
+  if (plan === 'all' && verified) return '03 号窗口 · 线上暂停，人工接急件'
   return `方案 ${plan === 'query' ? 'A' : 'B'} · ${plans[plan]}`
 }
 export const modes = {
@@ -40,6 +46,7 @@ export function newRound() {
 
 export type Round = ReturnType<typeof newRound>
 export type PanelProps = {
+  reserveFound: boolean
   r: Round
   patch: (p: Partial<Round>) => void
   act: (a: Action) => void
@@ -73,22 +80,22 @@ export function incidentBrief(r: Round) {
   const service = getService(s)
   if (s.step === 0 && s.revealed) return {
     ...event, source: '网络安全监测中心', title: '已确认一次查询越权',
-    body: '市民甲 M01 的请求 Q17 越权返回了市民乙 M02 的记录 F02。其他查询是否受影响仍待核实。',
-    note: '须尽快阻断异常查询，同时核实急诊备案能否继续受理。',
+    body: '周明查询本人进度时，系统越权返回了陈建国的记录。其他查询是否受影响仍待核实。',
+    note: '异常查询已暂停，下一步核实急诊备案能否继续受理。',
   }
   if (s.step === 1 && s.decision) return {
     ...event, source: '应急研判会议室', title: '处置方案已提交',
-    body: `${planLabel(s.decision.plan)}。${service.intake ? `${modes[service.service]}通道已开启。` : '通道条件未满足，暂停发号。'}`,
+    body: `${planLabel(s.decision.plan, s.decision.verified)}。${service.intake ? `${modes[service.service]}通道已开启。` : '通道条件未满足，暂停发号。'}`,
   }
   if (s.step === 2 && s.checked) return {
-    ...event, source: '医保窗口 · 受理簿', title: `M04 · ${verdict(r)}`,
+    ...event, source: '医保窗口 · 受理簿', title: `陈建国 · ${verdict(r)}`,
     body: s.receipt || s.relief ? outcomeDetails[service.outcome].next
       : service.intake ? '受理簿中没有受理号。材料与通道已核实，可以发号。'
       : '受理通道未获确认。保留提交时间，登记线下应急复核。',
     note: s.designPassed ? '双防线验收通过，查询服务待上线审批。' : '查询服务仍暂停，两项防护须同时通过验收。',
   }
   if (s.step === 3) return {
-    ...event, body: `M04 ${verdict(r)}。${reflectionPrompt(s.decision?.verified ? s.decision.plan : 'hold', !!s.receipt)}`,
+    ...event, body: `陈建国的申请${verdict(r)}。${reflectionPrompt(s.decision?.verified ? s.decision.plan : 'hold', !!s.receipt)}`,
   }
   return event
 }
@@ -126,7 +133,7 @@ export function restore(raw: string | null) {
       lesson.step < 1 || !validPlan(previous.plan) || typeof previous.verified !== 'boolean' ||
       (previous.cost !== undefined && !draft(previous.cost, 300)) ||
       previous.verdict !== (previous.verified ? '已保留备案顺序' : '转线下应急复核') ||
-      !team.plan || team.plan === previous.plan || lesson.decision?.plan === previous.plan
+      !team.plan || repeatsRoute(previous, team.plan, team.verified) || (lesson.decision && repeatsRoute(previous, lesson.decision.plan, lesson.decision.verified))
     )) return empty
     return { ...r, lesson }
   } catch {

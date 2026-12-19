@@ -4,7 +4,9 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startClassroom } from '../server/start.mjs'
-import { newRound } from '../src/round.ts'
+import { priorityLine } from '../src/lesson/index.ts'
+import { meetingResult } from '../src/lesson/voices.ts'
+import { newRound, restore } from '../src/round.ts'
 
 async function open(t, storePath = null) {
   const app = await startClassroom({ storePath, studentPort: 0, teacherPort: 0, production: true })
@@ -19,13 +21,81 @@ async function open(t, storePath = null) {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: new URL(url).origin },
       body: JSON.stringify({ epoch, step: round.lesson.step, paused: round.lesson.paused,
-        action: type === 'example' ? { type, field: value } : { type, value } }),
+        action: type === 'example' ? { type, field: value } : type==='reply'?{type,...value}:{ type, value } }),
     })
     assert.equal(response.status, expected, `${type} at step ${round.lesson.step}`)
     return (await response.json()).round
   }
   return { student: client(app.studentUrl), teacher: client(app.teacherUrl) }
 }
+
+test('回到会商时允许在暂缓发号与人工急件之间切换，保留各自的后果', async t => {
+  const {student,teacher}=await open(t)
+  const accepted=await student('patch',{accepted:true})
+  await student('initial',accepted.initialDraft)
+  await student('scope','limited')
+  for(const i of [0,1,2])await student('inspect',i)
+  await student('diagnosis',(await student()).diagnosisDraft)
+  await teacher('reveal')
+  await teacher('next')
+  const choose=async(plan,verified)=>{
+    const {teamDraft}=await student()
+    const r=await student('patch',{teamDraft:{...teamDraft,plan,verified}})
+    assert.deepEqual(restore(JSON.stringify(r)),r)
+    return r.teamDraft
+  }
+  const finish=async decision=>{
+    const r=await student('decision',decision)
+    assert.deepEqual(restore(JSON.stringify(r)),r)
+    await teacher('next')
+    await student('design','both')
+    await student('check')
+    await student(decision.verified?'relief':'issue',undefined,409)
+    const result=await student(decision.verified?'issue':'relief')
+    await student('bulletin',result.bulletinDraft)
+    await teacher('next')
+    assert.equal((await teacher()).lesson.relief,!decision.verified)
+  }
+  const wait=await choose('all',false)
+  assert.match(wait.cost,/三位/)
+  await finish(wait)
+  await teacher('replay')
+  await student('decision',wait,409)
+  await student('decision',{...wait,verified:true},409)
+  await student('reply',{topic:'priority',value:'赵师傅愿意让'})
+  await student('patch',{teamDraft:{...wait,verified:true}},409)
+  await student('reply',{topic:'priority',value:priorityLine})
+  const manual=await choose('all',true)
+  assert.match(manual.cost,/另外两位/)
+  assert.match(meetingResult(manual),/17:43.*核准.*17:44.*拨通/)
+  await finish(manual)
+  const record=(await teacher()).lesson.replies
+  assert.deepEqual(record.priority,{first:'赵师傅愿意让',last:priorityLine})
+  await student('reply',{topic:'priority',value:'过期'},409)
+  await student('reply',{topic:'read',value:'再发一次'})
+  await student('reply',{topic:'read',value:'我给您念'})
+  const saved=await student()
+  assert.deepEqual(restore(JSON.stringify(saved)),saved)
+  assert.deepEqual((await teacher()).lesson.replies.read,{first:'再发一次',last:'我给您念'})
+  await teacher('replay')
+  await student('patch',{teamDraft:manual},409)
+  await finish(await choose('all',false))
+  await teacher('replay')
+  assert.match((await choose('query',true)).reason,/专岗/)
+  const shared=await choose('query',false)
+  assert.match(shared.reason,/综合门户/)
+  assert.match(meetingResult(shared),/17:48.*三份材料留档/)
+  await finish(shared)
+  assert.match((await student()).reflection,/复验未通过/)
+  await teacher('replay')
+  assert.equal((await student()).lesson.replies,undefined)
+  await student('decision',shared,409)
+  const separate=await choose('query',true)
+  await finish(separate)
+  await teacher('replay')
+  await student('decision',separate,409)
+  await finish(await choose('query',false))
+})
 
 test('Two presentations are independent and neither endpoint can disable demo mode', async (t) => {
   const demo = await open(t)
@@ -74,7 +144,7 @@ test('Each draft opens at its own stage, stays private, and never submits itself
   assert.equal(accepted.lesson.initial, null)
   await student('example', 'initialDraft')
   assert.deepEqual((await teacher()).initialDraft, empty.initialDraft)
-  assert.match(accepted.initialDraft.fact, /市民甲.*M01.*现场.*告警.*M02/)
+  assert.match(accepted.initialDraft.fact, /周明.*现场.*陈先生.*告警/)
   assert.doesNotMatch(accepted.initialDraft.fact, /来电|已确认|SQL/)
   await student('initial', accepted.initialDraft)
   await student('example', 'initialDraft', 403)
@@ -137,8 +207,10 @@ test('Each draft opens at its own stage, stays private, and never submits itself
   await teacher('next')
   await student('check')
   const issued = await student('issue')
-  assert.ok(issued.bulletinDraft.includes(issued.lesson.receipt.id))
-  assert.match(issued.bulletinDraft, /已保留备案顺序.*不代表审批通过.*医保窗口.*回告/)
+  assert.equal(issued.lesson.receipt.id,'M04-01')
+  assert.ok(!issued.bulletinDraft.includes(issued.lesson.receipt.id))
+  assert.match(issued.bulletinDraft, /陈先生的申请已受理.*已保留备案顺序.*医保窗口.*回告审核进度/)
+  assert.doesNotMatch(issued.bulletinDraft,/审批通过|已获批|保证报销/)
   await student('design', 'both')
   await student('bulletin', issued.bulletinDraft)
   await teacher('next')

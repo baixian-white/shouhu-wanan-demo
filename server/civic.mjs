@@ -1,9 +1,10 @@
-import { layers, reduceLesson } from '../src/lesson/index.ts'
-import { gate, newRound, validAdjustment, verdict } from '../src/round.ts'
+import { layers, priorityLine, reduceLesson } from '../src/lesson/index.ts'
+import { gate, newRound, repeatsRoute, validAdjustment, verdict } from '../src/round.ts'
 import { fillExample, prefill } from './demo.mjs'
 
 const teacherActions = new Set(['next', 'reveal', 'pause', 'reset', 'replay', 'review'])
 const studentActions = new Set([
+  'reply',
   'initial',
   'scope',
   'inspect',
@@ -30,13 +31,18 @@ function allowedFields(role, r) {
   return []
 }
 
+function needsPriorityCheck(r, choice) {
+  return choice?.plan==='all' && choice.verified && r.lesson.replies?.priority?.last!==priorityLine
+    && !(r.teamDraft.plan==='all' && r.teamDraft.verified)
+}
+
 function patchRound(role, r, patch) {
   if (!patch || typeof patch !== 'object' || Object.keys(patch).length !== 1) return 400
   const [key] = Object.keys(patch)
   if (!allowedFields(role, r).includes(key)) return 403
   const value = patch[key]
   if (key === 'accepted' && value !== true) return 400
-  if (key === 'teamDraft' && r.previous && value?.plan === r.previous.plan) return 409
+  if (key === 'teamDraft' && (needsPriorityCheck(r,value) || repeatsRoute(r.previous, value?.plan, value?.verified))) return 409
   const next = { ...r, [key]: value }
   if (typeof value !== typeof r[key] || value === null || Array.isArray(value)) return 400
   if (typeof value === 'object') {
@@ -72,7 +78,7 @@ function apply(role, r, action) {
         (r.reviewed && r.adjustment === adjustment && r.feedback === feedback)) return 409
     return { ...r, adjustment, feedback, reviewed: true }
   }
-  if (action.type === 'decision' && r.previous && action.value?.plan === r.previous.plan) return 409
+  if (action.type === 'decision' && (needsPriorityCheck(r,action.value) || repeatsRoute(r.previous, action.value?.plan, action.value?.verified))) return 409
   const lesson = reduceLesson(s, action)
   if (lesson === s) return 409
   if (action.type === 'replay') {

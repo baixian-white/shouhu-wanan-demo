@@ -3,8 +3,15 @@ import type { Round } from '../round.ts'
 
 export type Room = 'lobby' | 'system' | 'meeting' | 'lab' | 'clinic' | 'review'
 
+export type FamilyMood = 'listen'|'concern'|'check'|'relief'|'father'|'fatherAnswered'
+
 export type HallState = Pick<Service, 'closed' | 'service' | 'issued' | 'outcome' | 'deadline' | 'queue'> & {
   independent?: boolean
+  walking?: boolean
+  talkingToWu?: boolean
+  familyMood?: FamilyMood
+  still?: boolean
+  reserveCheck?: number
   deferred?: boolean
   priorDeferred?: boolean
   view: Room
@@ -25,7 +32,7 @@ export type HallState = Pick<Service, 'closed' | 'service' | 'issued' | 'outcome
 }
 
 export type TargetId =
-  | 'warrant' | 'file' | 'editor' | 'leaflet'
+  | 'reserve' | 'warrant' | 'file' | 'editor' | 'leaflet'
   | 'citizen' | 'staff' | 'kiosk' | 'clock'
   | 'browser' | 'application' | 'storage'
   | 'security' | 'business' | 'engineer' | 'clerk' | 'query' | 'all' | 'verify'

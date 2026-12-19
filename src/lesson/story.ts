@@ -7,24 +7,24 @@ export const events = [
     time: '17:30',
     phase: '溯源',
     title: '医保查询异常告警',
-    source: '市民甲 · M01 现场反馈',
+    source: '周明 · 现场反馈',
     body: citizenQuestion,
     note: '一网通办平台发出跨参保人告警。实际返回了哪些记录？影响范围有多大？',
   },
   {
     time: '17:40',
     phase: '抉择',
-    title: '暂停查询，还是暂停全部线上办理？',
+    title: '查询已停，三件申请怎么办？',
     source: '患者家属 · 请在 17:45 前回电',
     body: familyRequest,
-    note: '17:50 交班前只能核验一条通道，结果出来就回电。',
+    note: '17:50 大厅交班，医院联络席接手，18:00 停止发号。',
   },
   {
     time: '17:50',
     phase: '践行',
     title: '政务大厅人工窗口已关闭',
-    source: '患者家属 · 急诊备案 M04',
-    body: '“陪爸做完检查了。17:28 提交的备案还显示‘已提交、待核验’。这就算受理了吗？”',
+    source: '陈晓雨 · 患者家属',
+    body: '“我爸刚做完检查，让我陪他一起听。我们手上只有 17:28 补交材料的回执，这就算受理了吗？”',
     note: '发号前须核实受理通道。恢复查询前，两项防护都须通过验收。',
   },
   {
@@ -41,23 +41,23 @@ export const layers = [
   {
     title: '浏览器前台',
     duty: '显示本次查询结果',
-    normal: '市民甲查询自己的参保进度，登录人 M01 只应看到 F01。',
-    observed: 'Q17 登录人 M01，脱敏页面出现 F01 和 F02 两行。只看快照，无法判断第二行来自哪里。',
+    normal: '周明选择“仅本人”，应当只看到自己的记录。',
+    observed: '周明本人登录，选择了“仅本人”。屏幕上却出现了周明和陈＊国两个人的记录。',
     badge: '页面显示 2 条',
   },
   {
     title: '应用服务',
     duty: '核对身份、用途与授权',
-    normal: '本次登录身份是市民甲，服务端只应返回甲本人的参保进度。',
-    observed: 'Q17 服务回传清单包含 F01 和 F02。前台显示的两行都来自这次回传。',
-    badge: '回传 F01、F02',
+    normal: '服务端只应返回周明本人的参保进度。',
+    observed: '服务端把周明和陈＊国两个人的记录都发给了周明。',
+    badge: '回传两人记录',
   },
   {
     title: '数据存储',
     duty: '核对参保记录归属',
-    normal: '仅核对记录编号和参保人代号，无需查看诊疗详情。',
-    observed: 'F01 属于市民甲 M01，F02 属于市民乙 M02。乙未授权甲代查，F02 不在本次授权范围内。',
-    badge: 'F01 属甲 · F02 属乙',
+    normal: '逐条核对申请人和代查授权。',
+    observed: '第一条属于周明，第二条属于陈建国。陈建国没有授权周明代查。',
+    badge: '陈先生未授权',
   },
 ] as const
 
@@ -98,7 +98,7 @@ export const verification = {
 } as const
 
 export const outcomeDetails = {
-  pending: { title: '正在办理', next: '核对受理簿，确认 M04 是否已取得受理号。' },
+  pending: { title: '正在办理', next: '核对受理簿，确认陈建国是否已取得受理号。' },
   review: { title: '受理状态待核', next: '保留提交记录，核验通道状态后再决定发号或登记复核。' },
   retained: {
     title: '备案顺序已保留',
@@ -112,5 +112,5 @@ export const outcomeDetails = {
 
 export function getFinding(state: Lesson) {
   if (!state.revealed || !state.diagnosis) return null
-  return 'SQL 注入与服务端鉴权缺陷。输入改变了查询含义，服务端未校验记录归属，越权返回市民乙的记录 F02。须同时落实参数化查询和服务端权限隔离。'
+  return 'SQL 注入与服务端鉴权缺陷。输入改变了查询含义，服务端未校验记录归属，把陈建国的记录越权发给了周明。须同时落实参数化查询和服务端权限隔离。'
 }

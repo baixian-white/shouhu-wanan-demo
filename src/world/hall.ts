@@ -15,6 +15,7 @@ const lobbyTargets: Target[] = [
   { id: 'staff', center: [-7.72, 1.5, -2.91], size: [2.77, 1.94, 2.49], face: [-7.46, 1.69, -4.12] },
   { id: 'kiosk', center: [5.23, 1.56, -0.3], size: [2.1, 3.12, 2.06] },
   { id: 'clock', center: [-1.36, 1.65, 4.23], size: [2.34, 3.26, 1.26] },
+  { id: 'reserve', center: [1, 2.55, -2.9], size: [3.5, 2.4, .65] },
   { id: 'warrant', center: [8.84, 1.06, 5.72], size: [2.73, 2.12, 1.83] },
 ]
 const systemTargets: Target[] = (['browser', 'application', 'storage'] as const).map((id, i) => ({
@@ -36,7 +37,7 @@ const channels = {
 }
 export type Channels = (typeof channels)[HallState['service']]
 
-function lobbyShell(k: Part) {
+export function lobbyShell(k: Part) {
   floor(k)
   k.box(0, 3.75, -6.76, 22, 7.5, 0.42, trim)
   k.box(0, 7.59, -6.67, 22, 0.18, 0.65, ink)
@@ -71,9 +72,9 @@ function lobbyShell(k: Part) {
   k.plant(3.84, -3.24, 0.96)
 }
 
-function counters(k: Part, open: Part, closed: Part) {
+export function counters(k: Part, open: Part, closed: Part, reserve: Part) {
   const bays = [-7, -3, 1]
-  const titles = ['综合受理', '医保核验', '民生咨询']
+  const titles = ['综合受理', '医保核验', '应急受理']
   k.box(-3, 0.58, -2.92, 12.18, 1.14, 1.07, trim)
   k.box(-3, 0.14, -2.92, 12.19, 0.28, 1.09, ink)
   k.box(-3, 0.89, -2.92, 12.19, 0.085, 1.09, gold)
@@ -96,6 +97,10 @@ function counters(k: Part, open: Part, closed: Part) {
     k.box(x + 1.32, 1.57, -2.61, 0.32, 0.41, 0.3, jade)
     for (let j = 0; j < 4; j++)
       k.box(x + 1.235 + j * 0.062, 1.806, -2.62, 0.038, 0.26, 0.039, j % 2 ? graphite : gold, 0, 0, 0.3 - j * 0.2)
+    if (i===2) {
+      reserve.box(x,2.62,-3.07,3.88,2.46,.12,steel)
+      for(let j=0;j<13;j++) reserve.box(x,1.5+j*.184,-2.98,3.86,.025,.06,graphite)
+    }
     open.person(x - 0.46, -4.12, 0, 0x87bccb, i + 1, false, i===0)
     open.box(x+.44,1.38,-2.91,.84,.06,.32,graphite)
     for(let j=0;j<3;j++) open.box(x+.44,1.42,-3.02+j*.105,.73,.018,.042,steel)
@@ -119,13 +124,16 @@ function counters(k: Part, open: Part, closed: Part) {
       k.box(x + dx, 0.93, 0.42, 0.055, 0.146, 2.32, jade)
     }
     k.box(x, 0.024, 0.57, 1.61, 0.02, 0.112, 0xd8a94c)
-    open.person(x, -1.41, Math.PI, [0xc6553e, 0x385787, 0x438165][i], i)
+    if (i!==2) open.person(x, -1.41, Math.PI, [0xc6553e, 0x385787, 0x438165][i], i)
   }
   open.person(-7, 0.03, Math.PI + 0.14, 0x4d718c, 3)
   open.person(-3, 0.42, Math.PI - 0.1, 0xf3a43d, 1)
+  const reserveSign = sign(reserve.node,1,2.63,-2.9,2.96,.9)
+  reserveSign('暂未启用','','#485d61')
+  return reserveSign
 }
 
-function seats(k: Part) {
+export function seats(k: Part) {
   for (const z of [3.66, 5.43]) {
     k.box(-5.6, 0.52, z, 5.93, 0.125, 0.34, steel)
     for (const x of [-8.02, -3.18]) {
@@ -145,7 +153,7 @@ function seats(k: Part) {
   }
 }
 
-function kiosk(k: Part, x: number) {
+export function kiosk(k: Part, x: number) {
   k.base.add(x, 0.022, -0.43, 4.1, 3.3)
   k.box(x, 0.12, -0.48, 1.94, 0.227, 1.37, ink)
   k.box(x, 1.38, -0.5, 1.74, 2.57, 0.916, trim)
@@ -163,7 +171,9 @@ export function createHall() {
   const manual = new Part(lobby, 'manual-queue')
   const shutters = new Part(lobby, 'shutters')
   lobbyShell(k)
-  counters(k, manual, shutters)
+  const reserve = new Part(lobby,'reserve-shutter')
+  const reserveSign = counters(k, manual, shutters, reserve)
+  reserve.build()
   const clerkGaze = manual.node.getObjectByName('neck')!
   seats(k)
   readingStand(k, 8.84, 5.72, '核查授权书')
@@ -186,13 +196,15 @@ export function createHall() {
   visitor.box(-0.31, 1.19, 0.37, 0.15, 0.06, 0.018, 0xf16c3e, 0, -0.46)
   visitor.box(0, 1.09, -0.21, 0.47, 0.59, 0.21, 0x28546d)
   visitor.node.scale.setScalar(1.2)
-  k.base.add(-1.36, 0.021, 4.23, 4.5, 2.3)
-  k.box(-1.36, 0.11, 4.23, 1.83, 0.21, 1.12, ink)
-  k.box(-1.36, 1.25, 4.23, 1.5, 2.33, 0.89, trim)
-  k.box(-1.36, 1.23, 4.68, 1.49, 0.155, 0.07, jade)
-  k.box(-1.36, 1.6, 4.69, 0.85, 0.16, 0.07, graphite)
-  k.box(-1.36, 2.55, 4.23, 2.16, 1.23, 0.97, ink)
-  const clock = sign(lobby, -1.36, 2.55, 4.73, 2.02, 1.12)
+  const clockStand = new Part(lobby, 'clock-stand')
+  clockStand.base.add(-1.36, 0.021, 4.23, 4.5, 2.3)
+  clockStand.box(-1.36, 0.11, 4.23, 1.83, 0.21, 1.12, ink)
+  clockStand.box(-1.36, 1.25, 4.23, 1.5, 2.33, 0.89, trim)
+  clockStand.box(-1.36, 1.23, 4.68, 1.49, 0.155, 0.07, jade)
+  clockStand.box(-1.36, 1.6, 4.69, 0.85, 0.16, 0.07, graphite)
+  clockStand.box(-1.36, 2.55, 4.23, 2.16, 1.23, 0.97, ink)
+  const clock = sign(clockStand.node, -1.36, 2.55, 4.73, 2.02, 1.12)
+  clockStand.build()
   const lookup = sign(lobby, 5.23, 2.04, 0.109, 1.42, 1.1, 0.16)
   const intake = sign(lobby, 8.36, 2.04, 0.109, 1.42, 1.1, 0.16)
   const online = new Part(lobby, 'lookup-queue')
@@ -221,7 +233,9 @@ export function createHall() {
 
   function update(t: number, state: HallState) {
     const { service, closed, issued } = state
-    const channel = channels[service]
+    const channel = service === 'normal'
+      ? { ...channels.normal, query: false, intake: false, label: '查询暂停' }
+      : channels[service]
     const path = state.plan && !state.decided && !closed
       ? { ...channel, label: `推演 · ${channel.label}` }
       : channel
@@ -251,28 +265,36 @@ export function createHall() {
     visitor.node.rotation.y = 0.18 + 0.055 * Math.sin(t * 1.3)
     const checking = state.active==='citizen' ? 0 : (1+Math.sin(t*1.12))*.5
     gaze.rotation.set(.04+.36*checking,-.07-.29*checking,.025*Math.sin(t*1.4))
+    clockStand.node.visible=!(state.walking && (state.deadline || state.talkingToWu))
     clock(state.time ?? '17:30',
       state.deadline ? '已截止' : '18:00 截止', '#173d40', '#ffe095')
     const receiving = path.intake || path.emergency
     manual.node.visible = !closed
     clerkGaze.rotation.set(state.active==='staff' ? .08*Math.sin(t*3.8) : .27, state.active==='staff' ? .24 : .68,.01)
     shutters.node.visible = closed
-    overflow.node.visible = !path.query
+    reserve.node.visible = !closed && !path.emergency
+    const stage = state.reserveCheck ?? 0
+    if (stage >= 3) reserveSign('急件一席','待申请','#146756')
+    else if (stage === 2) reserveSign('台账已核对','名额待确认','#83531a')
+    else if (stage === 1) reserveSign('应急预案','待核对台账','#83531a')
+    else reserveSign('暂未启用','','#485d61')
+    overflow.node.visible = !path.query && !(state.walking && (state.deadline || state.talkingToWu))
     online.node.visible = path.query
     applicants.node.visible = receiving
     // The applicant moves to the active channel, or waits if every channel is down.
-    applicant.node.visible = closed
+    applicant.node.visible = closed && !(state.walking && state.deadline)
     if (issued) applicant.node.position.set(5.49, 0, 4.67)
     else applicant.node.position.set(receiving ? 8.27 : 2.46, 0, receiving ? 4.18 : 2.39)
     applicant.node.rotation.y = issued ? 0.34 : Math.PI
     receipt.node.visible = closed && issued
     const dark = '#13454a',
       stop = '#9c3f2f'
-    header(state.deadline ? (state.independent ? '18:00 发号截止' : '18:00 备案截止') : '医保线上办理', '', state.deadline ? stop : '#0b725f')
-    if (path.query && state.active === 'kiosk') lookup('F01', state.confirmed ? 'F02' : 'F02 ?', stop, '#fff2cf')
+    header(state.deadline ? '18:00 发号截止' : '医保线上办理', '', state.deadline ? stop : '#0b725f')
+    if (service === 'normal' && state.active === 'kiosk') lookup('本人记录', state.confirmed ? '多出一条' : '另一条待核', stop, '#fff2cf')
     else lookup('查询', path.query ? '在线' : '暂停', path.query ? dark : stop)
     intake(path.emergency ? '应急' : '受理', receiving ? '开启' : '暂停', receiving ? dark : stop)
-    queue(closed ? '急诊备案 M04' : path.label, closed ? status : `待办 ${state.queue} 件`, dark, '#ffdb84')
+    if(state.walking && state.deadline)queue('今日发号结束','值班服务继续',dark,'#ffdb84')
+    else queue(closed ? '急诊备案' : path.label, closed ? status : `待办 ${state.queue} 件`, dark, '#ffdb84')
     title('民生服务区', '', '#126c60')
   }
   update(0, { view: 'lobby', service: 'normal', closed: false, issued: false, outcome: 'pending', deadline: false, queue: 2 })

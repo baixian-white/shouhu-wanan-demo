@@ -9,7 +9,7 @@ import { advance, newShift, missing, replayJournal, canIssue, passed, required, 
 
 test('同一笔 Q17 在开场、手机与证据夹中一致，只能根据归属和范围标记异常',()=>{
   const [,rows,answer] = inspections.lobby.rows[0]
-  assert.deepEqual(rows,['F01　市民甲 M01　审核中','F02　市民乙 M02　审核中'])
+  assert.deepEqual(rows,['F01　市民甲 M01　审核中','F02　市民乙 M02　待补材料'])
   assert.equal(progressRecords[answer].member,'M02')
   assert.equal(records.citizen[2],[events[0].body,...rows].join('\n'))
   assert.match(records.citizen[1],/Q17.*17:29.*仅本人/)
@@ -46,9 +46,9 @@ test('交班前的两种回电安排都能成立，重演和旧存档不会替�
     assert.equal(s.outcome,'retained')
     assert.equal(advance(s,act('replay')).picks.call,undefined)
   }
-  assert.match(reportText(a.reports[0],0),/陈师傅接到了电话.*吴阿姨/)
-  assert.match(reportText(b.reports[0],0),/吴阿姨.*陈师傅的手机已锁进柜子/)
-  assert.doesNotMatch(reportText(old.reports[0],0),/陈师傅|吴阿姨/)
+  assert.match(reportText(a.reports[0],0),/赵师傅接到了电话.*吴阿姨/)
+  assert.match(reportText(b.reports[0],0),/吴阿姨.*赵师傅的手机已锁进柜子/)
+  assert.doesNotMatch(reportText(old.reports[0],0),/赵师傅|吴阿姨/)
   assert.equal(replayJournal(work('all').filter(a=>a.field!=='call')).step,'meeting')
 })
 test('通道回音、实际发号和复盘问题分别依据本轮的时间与结果',()=>{

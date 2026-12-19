@@ -146,7 +146,7 @@ function route(k: Part, x: number, id: Plan) {
     records.visible = open
     records.position.x = x + ((t * 0.84) % 1 - 0.5) * 1.26
     gate.rotation.x = open ? -1.42 : 0
-    label(title, '', selected ? '#086554' : '#435b61')
+    label(selected && !a && state.verified ? '03  人工接急件' : title, '', selected ? '#086554' : '#435b61')
   }
 }
 
@@ -190,14 +190,14 @@ export function buildMeeting(parent: Group) {
         return
       }
       if (!plan) {
-        title(state.independent ? '17:50 交班前定方案' : `${heading}  ·  18:00 备案截止`)
+        title(state.independent ? '17:50 交班前定方案' : `${heading}  ·  18:00 发号截止`)
         check('方案待定', '', '#435b61')
         return
       }
       const a = plan === 'query'
       const channel = a ? '独立受理' : '应急受理'
       const status = state.deadline ? '当日发号截止' : verified ? `${channel}开启` : '暂停发号'
-      title(`${heading}  ·  ${a ? 'A' : 'B'}  ${status}`, '', '#13454a', '#ffdf98')
+      title(`${heading}  ·  ${a ? 'A' : verified ? '03' : 'B'}  ${status}`, '', '#13454a', '#ffdf98')
       check(a ? '隔离核验' : '通道核准', verified ? (a ? '已核验' : '已核准') : '条件未满足',
         verified ? '#086554' : '#9c3f2f')
     },

@@ -19,10 +19,10 @@ test('The hall signs identify the three public service windows and urgent filing
   const render = scene()
   const s = createLesson()
   const lobby = render('lobby', s)
-  for (const label of ['01 综合受理', '02 医保核验', '03 民生咨询', '民生服务区', '医保线上办理']) {
+  for (const label of ['01 综合受理', '02 医保核验', '03 应急受理', '暂未启用', '民生服务区', '医保线上办理']) {
     assert.ok(lobby.includes(label), label)
   }
-  assert.match(render('lobby', { ...s, step: 2 }), /急诊备案 M04.*已提交、待核验/)
+  assert.match(render('lobby', { ...s, step: 2 }), /急诊备案.*已提交、待核验/)
   assert.match(render('system', s), /医保线上办理/)
 })
 
@@ -30,10 +30,10 @@ test('Revisiting the hall shows the confirmed record and labels draft channel st
   const render = scene()
   const lesson = createLesson()
   const kiosk = { active: 'kiosk' }
-  assert.match(render('lobby', lesson, undefined, kiosk), /F02 \?/)
+  assert.match(render('lobby', lesson, undefined, kiosk), /另一条待核/)
   const confirmed = render('lobby', { ...lesson, revealed: true }, undefined, kiosk)
-  assert.match(confirmed, /F01 · F02/)
-  assert.doesNotMatch(confirmed, /F02 \?/)
+  assert.match(confirmed, /本人记录 · 多出一条/)
+  assert.doesNotMatch(confirmed, /另一条待核/)
   const decision = { plan: 'query', verified: true }
   const service = { ...lesson, revealed: true, step: 1, decision }
   for (const view of ['lobby', 'system']) {
@@ -53,8 +53,8 @@ test('System signs expose only inspected evidence, then distinguish comparison f
   assert.doesNotMatch(first, /F02|SQL|注入|结论已复核/)
   const inspected = [0, 1, 2]
   const comparison = render('system', lesson, { inspected, phase: 'incident' })
-  assert.match(comparison, /授权范围 · 仅 M01/)
-  assert.match(comparison, /多出 F02/)
+  assert.match(comparison, /授权范围 · 仅本人/)
+  assert.match(comparison, /多出陈先生的记录/)
   assert.doesNotMatch(comparison, /SQL|注入|结论已复核/)
   const confirmation = render('system', { ...lesson, revealed: true }, { inspected, phase: 'confirmed' })
   assert.match(confirmation, /结论已复核/)
@@ -69,12 +69,12 @@ test('Both rooms distinguish M04 receipt from offline review, including after th
   for (const view of ['lobby', 'system']) {
     for (const step of [2, 3]) {
       const review = render(view, { ...deferred, step })
-      assert.match(review, /M04.*转线下应急复核/)
+      assert.match(review, /急诊备案.*转线下应急复核/)
       assert.doesNotMatch(review, /issued-receipt|已保留备案顺序/)
       const receipt = render(view, { ...accepted, step })
-      assert.match(receipt, /M04.*已保留备案顺序/)
+      assert.match(receipt, /急诊备案.*已保留备案顺序/)
       if (view === 'lobby') assert.match(receipt, /issued-receipt/)
-      if (step === 3) assert.match(receipt, /备案截止/)
+      if (step === 3) assert.match(receipt, /发号截止/)
     }
   }
 })
@@ -84,9 +84,9 @@ test('Independent replay distinguishes identities and filings, and keeps cause p
   const inspect = {inspected:[0,1,2],phase:'incident'}
   const s = createLesson()
   const incident = render('system',s,inspect,{independent:true,playback:'incident'})
-  assert.match(incident,/Q17/)
-  assert.match(incident,/回传 F01、F02/)
-  assert.match(incident,/授权范围 · 仅 M01/)
+  assert.match(incident,/老周的查询/)
+  assert.match(incident,/回传两人记录/)
+  assert.match(incident,/授权范围 · 仅本人/)
   assert.doesNotMatch(incident,/回传 M0|查询含义改变|结论已复核/)
   const normal = render('system',s,inspect,{independent:true,playback:'normal'})
   assert.match(normal,/return-F01/)

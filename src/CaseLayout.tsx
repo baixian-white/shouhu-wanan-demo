@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft, BookOpen, BookOpenCheck, Check, ChevronDown, Clock3, Focus, History, Maximize,
-  ListFilter, Minus, PanelRightClose, PanelRightOpen, Pause, Plus, Radio, UserRound, X,
+  ListFilter, Minus, PanelRightClose, PanelRightOpen, Pause, Plus, UserRound, X,
 } from 'lucide-react'
 import { editionName } from './round'
 
@@ -29,7 +29,6 @@ export function CaseHeader({ chapter, title, person, locked, paused, back, chang
     <img src="./wan.svg" alt="" />
     <div className="aiName"><small>守护皖安 · {chapter}</small><h1>{title}</h1></div>
     {children}
-    <EditionBadge />
     <label className="aiPerson" title={locked ? '个人判断已封存' : '守护者代号'}>
       <UserRound size={16} /><select value={person} aria-label="守护者代号" disabled={locked || paused}
         onChange={e => change(e.target.value)}>
@@ -76,7 +75,6 @@ export function SceneTools({ collapsed, toggle, zoom, reset }: {
         else void document.documentElement.requestFullscreen()
       }}><Maximize /></button>}
     </div>
-    <small className="aiWatermark"><Radio size={14} />教学模拟数据</small>
   </>
 }
 
@@ -132,7 +130,7 @@ export function Modal({ title, close, children }: { title: string; close: () => 
   return <dialog ref={box} className="aiModal" aria-label={title}
     onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}
     onCancel={e => { e.preventDefault(); close() }}>
-    <header><strong>{title}</strong><small>教学模拟数据</small>
+    <header><strong>{title}</strong>
       <button className="icon" aria-label="关闭" title="关闭" onClick={close}><X size={18} /></button>
     </header>
     <div className="aiModalBody">{children}</div>

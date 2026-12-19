@@ -110,12 +110,17 @@ export async function checkPublic(browser, url, errors) {
   await game.getByText('上轮采用', { exact: false }).first().waitFor()
   await click(game, '返回皖安城')
   await game.locator('[data-site=civic]').click()
-  await game.locator('.inside[data-room=lobby] [data-target=citizen]').waitFor()
   await page.locator('.director').getByText(/数字为民/).waitFor()
-  await scene(game, 'lobby')
-  await game.locator('[data-target=citizen]').click()
-  const phone = game.getByRole('figure', { name: '市民甲的手机页面' })
-  assert.match(await phone.innerText(), /M01.*M02/s)
+  await click(game,'听王姐说')
+  await click(game,'走到老周身边')
+  for(const beat of ['zhou','privacy']){
+    const line=game.locator('[data-beat='+beat+'] .arrTalk')
+    await line.getByText(beat==='privacy'?'查看手机照片':'继续',{exact:false}).waitFor()
+    await line.click()
+  }
+  const phone=game.locator('.arrRecords')
+  await phone.waitFor()
+  assert.match(await phone.innerText(), /周明.*陈＊国/s)
   await context.close()
   console.log('Public demo: isolated tabs, reload, AI and civic navigation verified')
 }

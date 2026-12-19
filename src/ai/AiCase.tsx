@@ -96,8 +96,8 @@ export default function AiCase() {
   const { snapshot, send, offline, error } = useStream<AiRound, AiAction>('/api/ai',
     action => action.type === 'patch' ? action.value : undefined)
   useEffect(() => {
-    document.title = `守护皖安 · 演示版 | ${title}`
-  }, [])
+    document.title = `守护皖安${snapshot?.role === 'teacher' ? ' · 演示版' : ''} | ${title}`
+  }, [snapshot?.role])
   if (!snapshot) return <main className="loading"><img src="./wan.svg" alt="" />{error || (offline ? '科技馆连接已中断，正在重连' : '正在连接科技馆')}</main>
   const props = { r: snapshot.round, send }
   return <>

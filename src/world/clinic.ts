@@ -1,6 +1,6 @@
 import type { Group } from 'three'
 import { floor, gold, graphite, group, ink, jade, Part, readingStand, sign, steel, trim } from './hallKit.ts'
-import type { HallState, Target } from './scene.ts'
+import type { FamilyMood, HallState, Target } from './scene.ts'
 
 const blue = 0x267a92, aqua = 0x91d2d4, coral = 0xe5533d
 const outcomes = {
@@ -72,31 +72,79 @@ function family(k: Part) {
     chair.box(x, 0.82, 0.06, 0.11, 0.09, 0.76, graphite)
     chair.box(x, 1.29, -0.56, 0.1, 0.1, 0.4, graphite)
   }
-  chair.person(0, 0, 0, 0x7db7d2, 3, true)
+  const father = chair.person(0, 0, 0, 0x7db7d2, 3, true, true)!
+  const glasses=new Part(father,'reading-glasses')
+  for(const side of [-1,1]){
+    const x=side*.105
+    for(const y of [.201,.309])glasses.box(x,y,.255,.17,.013,.022,graphite)
+    for(const edge of [-1,1])glasses.box(x+.08*edge,.255,.255,.012,.11,.02,graphite)
+    glasses.beam([side*.19,.28,.25],[side*.255,.27,-.02],.01,graphite)
+  }
+  glasses.box(0,.27,.255,.052,.014,.022,graphite)
+  glasses.box(0,.15,.228,.084,.017,.026,0x975c45)
+  glasses.build()
   chair.build().position.set(-7.13, 0, 2.27)
   chair.node.scale.setScalar(1.39)
   chair.node.rotation.y = 0.82
 
   const visitor = new Part(k.node, 'family')
-  const head = visitor.person(0,0,0,coral,1,false,true)!
+  const head = visitor.person(0,0,0,coral,1,false,true,true)!
+  const left=visitor.node.getObjectByName('leftArm')!
+  const right=visitor.node.getObjectByName('rightArm')!
+  const face=new Part(head,'expression')
+  for(const side of [-1,1]){
+    face.box(side*.104,.322,.236,.08,.014,.024,0x633727,0,0,side*.07)
+    face.box(side*.243,.17,.045,.04,.062,.04,gold)
+  }
+  face.box(0,.152,.228,.078,.017,.024,0x8e4232)
+  face.build()
+  const collar=new Part(visitor.node,'collar')
+  for(const side of [-1,1]){
+    collar.box(side*.095,1.37,.176,.19,.085,.04,0xffe4be,0,0,side*.43)
+  }
+  collar.box(0,1.15,.162,.043,.32,.018,0xbc3829)
+  collar.build()
   const body = visitor.build()
   body.scale.setScalar(1.35)
   body.position.set(-4.65, 0, 1.62)
-  const phone = new Part(body, 'family-phone')
+  const hold=group(body,'hands')
+  const phone = new Part(hold, 'family-phone')
   phone.box(0.23, 1.11, 0.3, 0.37, 0.54, 0.11, graphite, 0, -0.33)
   phone.box(0.23, 1.13, 0.36, 0.29, 0.41, 0.02, 0x89cfe1, 0, -0.33)
   phone.box(0.23, 1.19, 0.35, 0.22, 0.085, 0.02, blue, 0, -0.33)
   const handset = phone.build()
-  const slip = new Part(body, 'issued-receipt')
+  const slip = new Part(hold, 'issued-receipt')
   slip.box(0, 1.11, 0.38, 0.67, 0.78, 0.045, trim, 0, -0.16)
   slip.box(0, 1.39, 0.37, 0.61, 0.12, 0.024, jade, 0, -0.16)
   for (let i = 0; i < 3; i++) slip.box(-0.05, 1.25 - i * 0.1, 0.4 + i * 0.016, 0.4, 0.037, 0.023, steel)
   slip.shape(slip.rod, 0.16, 0.9, 0.45, 0.1, 0.03, 0.1, coral, 0, Math.PI / 2)
   const receipt = slip.build()
-  return (t:number, issued:boolean, speaking:boolean) => {
-    head.rotation.x = speaking ? .08*Math.sin(t*3) : issued ? .14 : .2+.14*Math.sin(t*1.63)
-    head.rotation.y = speaking ? -.55 : -.06
-    body.rotation.y = (issued ? 0.24 : 0.95) + 0.1 * Math.sin(t * 1.6)
+  receipt.scale.set(.88,.78,1)
+  receipt.position.y=.17
+  handset.position.set(-.119,.014,.105)
+  let previous=0, turn=0, glance=0, worry=0
+  return (t:number, issued:boolean, speaking:boolean, mood?:FamilyMood, still=false) => {
+    const dt=Math.max(0,t-previous)
+    previous=t
+    const blend=still?1:1-Math.exp(-dt*5)
+    turn+=((mood==='relief'?1:0)-turn)*blend
+    glance+=((mood==='check'?1:0)-glance)*blend
+    worry+=((mood==='concern'?1:0)-worry)*blend
+    const privateTalk=speaking&&(mood==='father'||mood==='fatherAnswered')
+    body.visible=!privateTalk
+    const breath=still?0:Math.sin(t*2.3)
+    const lift=.025*breath+.07*glance+.055*worry-.09*turn
+    head.rotation.x=speaking?.03*breath+.22*glance+.13*turn-.1*worry:.13+.06*breath
+    head.rotation.y=speaking?-.08-.81*turn+.1*worry:-.06
+    head.rotation.z=-.095*worry-.05*glance
+    father.rotation.y=privateTalk?-.29+.035*breath:speaking?-.17+.24*turn:.12
+    father.rotation.x=privateTalk?(mood==='father' ? -.07 : .075)+.04*breath:speaking?.07+.21*glance-.18*turn+.022*breath:.15
+    body.rotation.y=speaking?.22-.57*turn:(issued?.24:.95)+.05*breath
+    right.rotation.x=-.79-lift
+    left.rotation.x=issued?right.rotation.x:-.13
+    right.rotation.z=issued?-.03:-.07
+    left.rotation.z=issued?.03:0
+    hold.position.set(0,.39*lift,-.025+.23*lift)
     handset.visible = !issued
     receipt.visible = issued
   }
@@ -145,7 +193,9 @@ export function buildClinic(parent: Group) {
   const node = group(parent, 'clinic')
   const k = new Part(node, 'emergency-department')
   department(k)
-  readingStand(k, -4.51, 5.42, '医保政策')
+  const stand=new Part(k.node,'policy-stand')
+  readingStand(stand, -4.51, 5.42, '医保政策')
+  stand.build()
   const visitor = family(k)
   const screen = kiosk(k)
   const file = counter(k)
@@ -162,13 +212,14 @@ export function buildClinic(parent: Group) {
     node, targets,
     update(t: number, state: HallState) {
       const { outcome, service, issued, deadline } = state
-      visitor(t,issued,state.active==='family')
+      stand.node.visible=!(state.walking&&state.active==='family')
+      visitor(t,issued,state.active==='family',state.familyMood,state.still)
       file.visible = outcome === 'relief'
       const color = issued ? '#086354' : file.visible ? '#9c4229' : '#174656'
-      const record = issued ? 'M04-01' : 'M04'
-      board(`急诊备案  ${record}`, outcomes[outcome], color)
+      const record = issued ? '已发号' : '受理簿'
+      board('急诊备案', outcomes[outcome], color)
       screen(record, outcomes[outcome], color)
-      clock(deadline ? (state.independent ? '18:00  发号截止' : '18:00  备案截止') : `${state.time ?? '17:50'}  ·  ${channels[service]}`,
+      clock(deadline ? '18:00  发号截止' : `${state.time ?? '17:50'}  ·  ${channels[service]}`,
         '', deadline || service === 'offline' ? '#9c4229' : '#096252', '#fff1b9')
     },
   }

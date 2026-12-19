@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { MessageCircle, Smartphone, MapPin, ArrowLeft, ArrowRight, Check, ChevronRight, Clock3, FileText, FolderOpen, Lightbulb, Map, RotateCcw, X } from 'lucide-react'
+import { Smartphone, MapPin, ArrowLeft, ArrowRight, Check, ChevronRight, Clock3, FileText, FolderOpen, Lightbulb, Map, RotateCcw, X } from 'lucide-react'
 import { familyVoice, reflectionPrompt } from '../lesson/voices'
-import { citizenQuestion } from '../lesson/querySnapshot'
 import { rooms } from '../lesson/journey'
 import type { Room, TargetId } from '../world/scene'
 import { advice, advance, calls, callbackResult, available, canIssue, canUse, citation, citizenReplies, clock, duration, home,
   inspectNow, decision, grade, growth, reportText, testSummary, impacts, inTask, missing, newShift, passed, phase, phases, question, received, replayJournal, replies,
   response, resultText, signOff, required, readAll, type Action, type Field, type Path, type Shift } from './shift'
 import { audit, channels, guide, opening, records, verdicts } from './records'
+import Arrival from '../Arrival'
 import { SoloScene } from './Scene'
 import { FieldCheck } from './FieldCheck'
 import { hasInspection, inspections } from './inspection'
@@ -33,11 +33,11 @@ const title = {
   clinic:'家属手里的凭条算受理吗？',lab:'两项防护都有效吗？',review:'还有谁在等回音？',
 }
 const prompts = {
-  lobby:'异常查询已临时冻结。窗口小周刚接到医院来电，听听她怎么说。',
+  lobby:'异常查询已临时冻结。找窗口王姐核对补交回执。',
   system:'核对同一笔查询 Q17。M01、M02 是身份编号，F01、F02 是办件编号。',
   meeting:'Q17 已确认越权，查询继续暂停。家属 17:45 要陪父亲做检查。你能在那之前给他们准信吗？',
-  clinic:'大厅已交班，医院联络席继续值守。M04 是另一份申请，办理安排取决于刚才的会商。',
-  lab:'查询仍在冻结。技术岗只在模拟环境复测，医院按会商安排办理。',
+  clinic:'大厅已交班，医院联络席继续值守。M04 是陈晓雨的补交回执号，办理安排取决于刚才的会商。',
+  lab:'查询还没恢复。技术组在测试环境复查，医院按会商决定办理。',
   review:'本中心已停止当日发号。核对回单，回应市民甲，给接班同事留下可执行的安排。',
 }
 function Doc({id}:{id:TargetId}) {
@@ -79,7 +79,6 @@ function Summary({s}:{s:Shift}) {
         <div className="sGrade" key={name}><strong>{name}</strong><span>{grade(report,room)}</span><p>{detail}</p></div>)}
     {s.note && <><h3>我的复盘</h3><p>{s.note}</p></>}
     <details><summary>本轮行动记录</summary><Walkthrough s={s}/></details>
-    <small>个人练习记录 · 提示不扣分，不计入正式成绩</small>
   </>
 }
 
@@ -115,7 +114,7 @@ export default function SoloCase() {
   const phone = inspection==='lobby'
   const unread = working && required[s.room].find(id=>!s.seen.includes(id))
   const cue = inspection || !unread ? undefined : unread
-  const lobbyTitle = !s.seen.includes('staff') ? '窗口接到了谁的电话？' :
+  const lobbyTitle = !s.seen.includes('staff') ? '谁在等补交材料的回音？' :
     !s.seen.includes('warrant') ? '本次核查有哪些权限？' : '你对异常的初步判断是？'
   const verified = working && hasInspection(s.room) && s.verified.includes(s.room) ? s.room : undefined
   function locate(selector:string) {
@@ -139,6 +138,13 @@ export default function SoloCase() {
   function send(action:Action) {
     const after = advance(s,action)
     if (wide) expand(false)
+    if (action.type==='restart') {
+      focus(undefined)
+      resetView(false)
+      confirm(undefined)
+      level(0)
+      page.current?.scrollTo(0,0)
+    }
     if (['audit','plan','request','test','handle','answer','verify','fixed','checked'].includes(action.type)) focus(undefined)
     const message = ['test','handle','answer','accept','next'].includes(action.type) ? missing(s,action.type) : ''
     if (action.type==='verify' && inspection) {
@@ -169,7 +175,7 @@ export default function SoloCase() {
       requestAnimationFrame(()=>{ if (page.current) page.current.scrollTop = after.room === s.room && action.type !== 'next' ? page.current.scrollHeight : 0 })
   }
   function look(id:TargetId) {
-    if (phone || (intro && id!=='citizen')) return
+    if (phone) return
     if (s.room === 'review') {
       expand(false)
       open(id==='prior' ? '上轮沙盘' : id==='current' ? '本轮沙盘' : '值班记录')
@@ -179,8 +185,7 @@ export default function SoloCase() {
     resetView(false)
     focus(id)
     requestAnimationFrame(()=>{
-      if (intro) page.current?.scrollTo(0,0)
-      else card.current?.scrollIntoView({block:'nearest'})
+      card.current?.scrollIntoView({block:'nearest'})
     })
   }
   function ask(action:Action,text:string) {
@@ -206,12 +211,14 @@ export default function SoloCase() {
       {quiz('fact')}{quiz('cause')}{quiz('unknown')}
     </>
   }
+  const found = s.seen.includes('reserve') || s.receipts.includes('all')
   function meeting() {
     return <>
       <details><summary>查看刚才的技术研判</summary><p>审计确认 SQL 注入改变了查询含义，服务端同时缺少逐条授权校验。影响范围仍待核实。</p></details>
       <h3 className="sOrders">先核验哪条通道？</h3>
-      <p>17:40 开始核验，17:50 交班。两项要依次办，共需 11 分钟。第一份凭证到达时，窗口会立即通知家属。</p>
+      <p>17:50 大厅交班。凭证一到，王姐就给家属回电。</p>
       {(['query','all'] as const).map((id,i)=>{
+        if (i && !found) return <button key={id} className="sOrder" onClick={()=>visit('lobby')}>回大厅找上次维护的预案</button>
         const cost = i ? 3 : 8
         const late = s.minute+cost > 50
         const title = i ? 'B · 申请人工应急席位' : 'A · 申请隔离复验'
@@ -219,7 +226,7 @@ export default function SoloCase() {
         return s.receipts.includes(id)
           ? <article key={id} className="sDoc">{s.receipts[0] === id ? <>
             <b>{id==='query' ? '17:48 · 家属已进检查室，电话未接通' : '17:43 · 家属接听了电话'}</b>
-            <p>{id==='query' ? '小周发去短信，告诉家属检查后会再联系。' : '“爸，应急席位批下来了。先安心做检查，出来再核对材料。”'}</p>
+            <p>{id==='query' ? '王姐发去短信，告诉家属检查后会再联系。' : '“爸，应急席位批下来了。先安心做检查，出来再核对材料。”'}</p>
             {response(id)}</> : '备选 · '+channels[id]+'回执预计 17:51 到达，不能用于本班。'}</article>
           : <button className="sOrder" key={id} disabled={!eligible} onClick={()=>ask({type:'request',path:id},
             title+'，耗时 '+cost+' 分钟。'+(late ? '17:51 才能完成，会错过交班。本班将锁定为「'+channels[s.path ?? 'hold']+'」，无法再改签。' : clock(s.minute+cost)+' 可收到回执，收到后仍需你确认安排。'))}>
@@ -227,11 +234,11 @@ export default function SoloCase() {
             <span>{!eligible ? late ? '先看完三方意见' : '先问'+(i ? '医保':'技术')+'负责人' : late ? '17:51 · 超时' : clock(s.minute+cost)+' 出结果'}</span></button>
       })}
       <h3>{s.receipts.length>1 ? '17:50 已锁定 · '+channels[s.path!] : '本班采用哪种安排？'}</h3>
-      <div className="sCitations">{(Object.keys(channels) as Path[]).map(id=>
+      <div className="sCitations">{(Object.keys(channels) as Path[]).filter(id=>id!=='all'||found).map(id=>
         <button key={id} disabled={!canUse(s,id)} aria-pressed={s.path===id} onClick={()=>send({type:'plan',path:id})}>{id==='hold'?'暂缓发号':'采用'+channels[id]}</button>)}</div>
       {s.path ? <>{choices('impact','谁会受到影响？',Object.values(impacts))}
         <div className="sCall">
-          <p>两件普通申请都保留提交时间。小周 17:58 才能腾出手，交接前只来得及打一通电话。另一人先收短信，明早补拨。</p>
+          <p>两件普通申请都保留提交时间。王姐 17:58 才能腾出手，交接前只来得及打一通电话。另一人先收短信，明早补拨。</p>
           {choices('call','18:00 前，先打给谁？',calls)}
         </div></> : <p>放行需要有效凭证。也可以暂缓发号并安排复核。</p>}
     </>
@@ -269,7 +276,7 @@ export default function SoloCase() {
       <Receipt s={s}/>
       <div className="sCalls">
         <b>患者家属</b><p>{familyVoice(s.path!,received(s))}</p>
-        <b>窗口小周</b><p>{s.path==='query'?'两件普通申请都能继续办。':'两件普通申请都延期了。'}{callbackResult(chosen.call)}</p>
+        <b>窗口王姐</b><p>{s.path==='query'?'两件普通申请都能继续办。':'两件普通申请都延期了。'}{callbackResult(chosen.call)}</p>
       </div>
       {choices('citizen','市民甲问「我的记录也被别人看了吗？」',citizenReplies)}
       {chosen.citizen===1 && <p className="sDoc">市民甲　“那就请你们查清了给我打个电话吧。说实话，我现在有点不敢再点开那个页面了。”</p>}
@@ -279,7 +286,7 @@ export default function SoloCase() {
       <h3>我的初判 · {opening[chosen.first!]}</h3>
       <p>{reflectionPrompt(s.path!,received(s))}</p>
       <small>选一件你最想补做的事，写给下一班（选填）</small>
-      <textarea value={s.note} rows={3} maxLength={500} aria-label="个人反思" placeholder={chosen.call===0 ? '也可以写下明早给吴阿姨回电的第一句话。' : chosen.call===1 ? '也可以写下陈师傅下班后能收到的答复。' : '哪条证据改变了你的判断？'} onChange={e=>send({type:'note',text:e.target.value})}/>
+      <textarea value={s.note} rows={3} maxLength={500} aria-label="个人反思" placeholder={chosen.call===0 ? '也可以写下明早给吴阿姨回电的第一句话。' : chosen.call===1 ? '也可以写下赵师傅下班后能收到的答复。' : '哪条证据改变了你的判断？'} onChange={e=>send({type:'note',text:e.target.value})}/>
     </>
   }
 
@@ -290,7 +297,6 @@ export default function SoloCase() {
     }
     if (!working) return action('回到当前任务',()=>visit(home(s)))
     if (done) return action('从会商重演另一方案',()=>send({type:'replay'}))
-    if (intro) return action('接过市民甲的手机',()=>look('citizen'))
     if (phone && s.marks.lobby?.[0]===undefined)
       return <button className="sSecond sLocate" onClick={()=>locate('.sPhoneRecords')}><Smartphone size={18}/>点选一条需要核查的记录</button>
     if (inspection) {
@@ -349,7 +355,7 @@ export default function SoloCase() {
     anchor.click()
     setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
-  const sources = s.room === 'review' ? [] : route.targets.filter(id=>!(s.room === 'lobby' && step>1 && id==='citizen'))
+  const sources = s.room === 'review' ? [] : route.targets.filter(id=>(id!=='reserve'||s.step==='meeting') && !(s.room === 'lobby' && step>1 && id==='citizen'))
   function sourceButton(id:TargetId) {
     const needed = working && required[s.room].includes(id) && !s.seen.includes(id)
     return <button key={id} className={id===cue?'sSuggested':''} aria-pressed={active===id} onClick={()=>look(id)}>
@@ -359,13 +365,23 @@ export default function SoloCase() {
   }
   return <main className={'solo scale'+scale}>
     <header className="sHead">
-      <button className="sBack" onClick={()=>{location.hash='city'}}><ArrowLeft size={19}/>皖安城</button>
+      <button className="sBack" aria-label="皖安城" onClick={()=>{location.hash='city'}}><ArrowLeft size={19}/><span>皖安城</span></button>
       <div><strong>最后的三十分钟</strong><small>案 7 · 数字为民　/　独立探索</small></div>
       <ol>{phases.map((p,i)=><li key={p} className={step>=i ? 'lit':''} aria-current={step===i?'step':undefined}>
         <i>{step>i || done ? <Check size={16}/> : i+1}</i>{p}</li>)}</ol>
       <time><Clock3 size={19}/>{clock(s.minute)}</time>
+      <button className="sRestart" onClick={()=>open('重新调查')}><RotateCcw size={17}/>重新开始</button>
     </header>
-    <div className={'sLayout'+(intro?' sEntrance':phone?' sHandset':wide?' sWide':'')}>
+    {intro ? <Arrival key={actions.length} solo paused={!!sheet} finish={attempts=>{
+      const history:Action[]=[...actions,{type:'look',id:'citizen'}]
+      for(const value of attempts) history.push({type:'mark',row:0,value},{type:'verify'})
+      let issue=warning
+      try {
+        if (!issue) localStorage.setItem(storageKey,JSON.stringify({actions:history,legacyCount}))
+      } catch { issue='无法保存进度，请在离开前导出值班记录。' }
+      update({s:replayJournal(history,legacyCount),actions:history,legacyCount,warning:issue})
+      focus('citizen')
+    }}/> : <div className={'sLayout'+(phone?' sHandset':wide?' sWide':'')}>
       <div className="sLeft">
         <SoloScene s={s} wide={wide} expand={expand} center={()=>resetView(true)} active={overview ? undefined : active} look={look} intro={intro} cue={cue} phone={phone}/>
         <div className="sTools">
@@ -378,7 +394,7 @@ export default function SoloCase() {
       <aside className="sDesk" aria-label="独立调查" hidden={wide}>
         <div className="sTitle">
           <div><small>{working ? done ? '独立探索 · 已归档' : '当前任务 · '+phases[step] : '回访 · '+route.title}</small>
-            <h1>{intro ? '市民甲' : working && done ? '本轮成长记录' : verified==='lobby' ? lobbyTitle : inspection==='review' ? '换个场景，还能代查吗？' : title[s.room]}</h1></div>
+            <h1>{working && done ? '本轮成长记录' : verified==='lobby' ? lobbyTitle : inspection==='review' ? '换个场景，还能代查吗？' : title[s.room]}</h1></div>
           {working && !done && <button onClick={()=>{send({type:'hint'}); open('分级提示')}}><Lightbulb size={17}/>提示</button>}
         </div>
         {s.step === 'work' && <div className="sTrack">
@@ -386,17 +402,16 @@ export default function SoloCase() {
           <button aria-pressed={s.room==='lab'} onClick={()=>visit('lab')}>{s.accepted ? '✓ ' : ''}技术复测</button>
         </div>}
         <div className="sPage" ref={page}>
+          {s.step==='meeting' && s.room==='lobby' && <div className="sIntro">
+            {found ? <button className="sOrder" onClick={()=>visit('meeting')}>回会商室申请核准</button> : '吴阿姨指着右边：“上次就在那里办的。” 查看 03 号窗口。'}
+          </div>}
           {warning && <div className="sWarn">{warning}</div>}
-          {intro ? <div className="sOpening">
-            <div><MessageCircle size={20}/>市民甲 <span>咨询窗口</span></div>
-            <blockquote>{citizenQuestion}</blockquote>
-            <strong><Smartphone size={19}/>你是值班安全工程师。点击橙色标记查看手机。</strong>
-          </div> : working && !phone && !done && <p className="sIntro">{s.room==='lobby' && s.seen.includes('staff') ? readAll(s,'lobby') ? '先记录对 Q17 的判断。医院来电涉及另一份申请，将在会商时处理。' : '手机查询和医院来电是两件事。查看核查授权书，确认你能查到哪一步。' : prompts[s.room]}</p>}
+          {working && !phone && !done && <p className="sIntro">{s.room==='lobby' && s.seen.includes('staff') ? readAll(s,'lobby') ? '先记录 Q17 的异常，再会商 M04 的受理安排。' : 'F02 是原办件，M04 是补交回执号。查看核查授权书，确认你能查到哪一步。' : prompts[s.room]}</p>}
           {s.step==='work' && working && <div className="sTime">
-            {s.minute===60 ? '发号已截止 · 补做与交接' : '距发号截止 '+(60-s.minute)+' 分钟 · 阅读和切换不计时'}
+            {s.minute===60 ? '发号已截止 · 补做与交接' : '距发号截止 '+(60-s.minute)+' 分钟'}
             <br/>M04 {resultText(s)}　/　{passed(s) ? '复测通过，待审批' : '技术待验收'}
           </div>}
-          {!intro && !phone && sources.length>0 && <>
+          {!phone && sources.length>0 && <>
             <div className="sLabel"><b>{working ? s.room==='meeting' ? '听取三方意见' : '现场调查' : '回看现场'}</b>
               <small>{required[s.room].length ? '关键材料 '+read.length+' / '+required[s.room].length : '可点击场景或下方名称'}</small></div>
             {s.room==='meeting' ? <>
@@ -411,7 +426,7 @@ export default function SoloCase() {
           </>}
           {inspection && inspection!=='review' && <FieldCheck room={inspection} s={s} send={send}/>}
           {verified && verified!=='review' && !done && <div className="sChecked" role="status"><Check size={18}/>{inspections[verified].result}</div>}
-          {intro || (inspection && inspection!=='review') || unread ? null : !working ? <p>当前任务在{rooms[home(s)].title}，回访不会改变已经提交的决定。</p>
+          {(inspection && inspection!=='review') || unread ? null : !working ? <p>当前任务在{rooms[home(s)].title}，回访不会改变已经提交的决定。</p>
             : done ? <Summary s={s}/>
             : s.room==='lobby' ? section(<>
               {quiz('scope')}{choices('first','记录初判 · 之后可以修订',opening)}</>)
@@ -427,9 +442,9 @@ export default function SoloCase() {
           {next()}
         </div>
       </aside>
-    </div>
+    </div>}
     <dialog ref={modal} className="sDialog" aria-label={sheet} onCancel={()=>open(undefined)}>
-      <div className="sLabel"><h2>{sheet}</h2><button aria-label="关闭" onClick={()=>open(undefined)}><X/></button></div>
+      <div className="sLabel"><h2>{sheet==='重新调查' ? '重新开始案 7？' : sheet}</h2><button aria-label="关闭" onClick={()=>open(undefined)}><X/></button></div>
       {sheet==='分级提示' && <>
         <p>{guide[s.room][hint]}</p>
         {hint<2 ? action('再给一点提示',()=>level(hint+1),true) : action('回到现场',()=>open(undefined))}
@@ -462,15 +477,18 @@ export default function SoloCase() {
         {action('回看本轮时间线',()=>open('值班记录'),true)}
       </>}
       {sheet==='值班记录' && <>
-        <p>个人练习 · 仅保存在本浏览器，不影响课堂演示。实际记录使用教学模拟数据。</p>
+        <p>值班记录保存在当前浏览器。</p>
         <Walkthrough s={s}/>
         {prior && <details><summary>上轮 · {channels[prior.path]} · {verdicts[prior.outcome]}</summary><Walkthrough s={prior}/></details>}
         {action('导出个人记录', exportLog,true)}
-        <button className="sReset" onClick={()=>open('重新调查')}><RotateCcw size={16}/>重新调查</button>
+        <button className="sReset" onClick={()=>open('重新调查')}><RotateCcw size={16}/>重新开始</button>
       </>}
       {sheet==='重新调查' && <>
-        <p>回到 17:30。当前未归档的个人调查将清空，已归档的记录保留。课堂进度不变。</p>
-        {action('确认重新调查',()=>send({type:'restart'}))}
+        <p>回到 17:30 的政务大厅，从市民出示手机开始。未归档的个人进度会清空，已归档的记录和班级进度保留。</p>
+        <div className="sRestartActions">
+          <button className="sSecond" onClick={()=>open(undefined)}>取消</button>
+          {action('确认重新开始',()=>send({type:'restart'}))}
+        </div>
       </>}
       {sheet==='行动确认' && pending && <>
         <p>{pending.text}</p>

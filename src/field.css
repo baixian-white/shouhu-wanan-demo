@@ -1,0 +1,87 @@
+.arrival.patrol{min-height:0;height:100%;isolation:isolate}
+.patrol canvas{touch-action:manipulation;animation:fieldIn .45s}
+.fieldTools{position:absolute;right:18px;top:18px;display:flex;gap:7px;z-index:2}
+.fieldTools button,.fieldReturn,.arrHint button{padding:11px 15px;gap:6px;font-size:16px;background:#fffcf4;color:#174942;box-shadow:0 3px 15px #102e3333;border-radius:9px}
+.fieldTools svg{width:19px;height:19px}
+.fieldTools button:hover,.fieldReturn:hover{background:#d5f5eb}
+.fieldReturn{position:absolute;left:20px;bottom:18px;z-index:4}
+.fieldLine{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);background:#092f30f5;color:white;border:1px solid #447572;border-radius:16px;box-shadow:0 8px 30px #082c3844;line-height:1.6;padding:18px 26px;width:min(880px,94%);font-size:clamp(18px,1.55vw,24px);max-height:65%;overflow:auto}
+.patrol .fieldLine b{color:#ffcf88;font-size:19px}
+.patrol .fieldLine p{margin:6px 0 14px;font-size:inherit;color:white}
+.fieldLine button{margin:4px 8px 0 0;padding:10px 17px;border-radius:9px;color:#fff;background:#24595a;gap:8px;font-size:17px}
+.fieldLine button:last-child{background:#ffdb92;color:#312916}
+.fieldLine button:hover{background:white;color:#123e3d}
+.fieldLine button svg{width:17px;height:17px}
+.fieldMask{position:absolute;inset:0;background:#071f2b69;display:grid;place-items:center;z-index:5;padding:14px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.fieldMask .fieldSheet{background:#fffcf6;max-height:100%;width:min(654px,100%);padding:0;border-radius:16px;color:#1b4241;box-shadow:0 18px 65px #071f2b5c;animation:fieldIn .2s;font-size:18px;overscroll-behavior:contain}
+.fieldSheet>header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:10px 22px;background:#12534e;color:white;z-index:2}
+.fieldSheet>header button{color:white;background:#ffffff18}
+.fieldSheet>.caseTask{padding:18px 24px 25px}
+.fieldSheet .caseTask p,.fieldSheet .caseTask label,.fieldSheet .caseTask button,.fieldSheet .caseTask summary{font-size:17px;line-height:1.55}
+.fieldSheet .caseTask textarea{min-height:78px}
+.fieldSheet article{margin-top:14px;border-top:1px solid #d0dfdb;padding-top:10px}
+.fieldSheet .caseTask button{white-space:normal}
+.fieldSheet .caseTask>.wide{min-height:45px}
+.fieldSheet .caseTask .planOptions button span{font-size:16px}
+.patrol .arrHint button{margin-top:9px}
+@keyframes fieldIn{from{opacity:.32}to{opacity:1}}
+@media(max-width:760px){
+  .fieldTools{top:9px;right:8px;gap:4px}
+  .fieldTools button{font-size:14px;padding:8px;gap:2px}
+  .fieldTools kbd,.fieldTools span,.fieldTools button:nth-child(2) svg{display:none}
+  .fieldTools button:first-child{font-size:0;gap:0}
+  .patrol .arrTime{font-size:14px;padding:8px;gap:4px}
+  .patrol .arrTime span{padding-left:5px}
+  .patrol .arrTask{max-width:94%;font-size:15px}
+  .patrol .arrHint{width:93%;font-size:17px;padding:10px 12px}
+  .fieldLine{padding:12px 15px;bottom:2%}
+  .fieldLine button{font-size:16px;padding:10px 12px}
+  .fieldMask{padding:7px}
+  .fieldSheet>.caseTask{padding:12px 15px}
+  .fieldSheet .options{flex-wrap:wrap}
+  .fieldSheet .caseTask .queryComparison{font-size:14px}
+}
+@media(max-width:360px){.patrol .arrTime svg,.patrol .arrTime span{display:none}}
+@media(prefers-reduced-motion:reduce){.fieldSheet,.patrol canvas{animation:none}}
+.patrol .shiftHint{max-width:min(530px,93%);line-height:1.5;font-size:19px}
+.patrol .shiftHint button{margin-right:6px}
+@media(max-width:760px){.patrol .shiftHint{font-size:17px}.patrol .shiftHint button{font-size:15px;padding:9px}}
+@media(max-height:510px){.patrol .shiftHint{font-size:15px;padding:9px;max-width:67%;left:12px;transform:none}.shiftHint small{display:none}}
+.closing .doorstep{width:min(850px,96%);max-height:78%;font-size:18px}
+.closing .doorstep>button{width:100%;justify-content:flex-start;text-align:left;white-space:normal;line-height:1.45;margin:5px 0 0;padding:9px 14px}
+.closing .doorstep>button[aria-pressed=true]{background:#e6f6ef;color:#133b38}
+.closing .doorstep [role=status]{color:#ffdc9e;margin:9px 0 0}
+.closing .doorstep div button{margin-top:12px}
+.closing .doorstep p{margin:6px 0}
+@media(max-width:760px){.closing .doorstep{font-size:16px}.closing .doorstep>button{font-size:16px;padding:8px 12px}}
+
+.reserveMask{justify-items:end;padding-right:4%;background:linear-gradient(90deg,transparent,#102f3866)}
+.reserveMask .fieldSheet{width:min(490px,49vw)}
+.reserveDesk{display:grid;gap:12px}
+.reserveDesk :is(p,h3,blockquote){margin:0}
+.reserveDesk blockquote,.meetingStep .callFact,.meetingStep .foundRoute{padding:12px 15px;border-radius:9px;background:#f5ead4;color:#734e1f;line-height:1.55}
+.reserveDesk [role=status]{color:#8d4313}
+.reserveDesk button{padding:10px 13px;height:auto}
+.meetingStep .planOptions{gap:11px;margin:15px 0}
+.meetingStep .planOptions button{background:white;border-radius:10px;padding:13px 16px;color:#385c56;line-height:1.5}
+.meetingStep .planOptions button.newRoute,.meetingStep .foundRoute{background:#e2f4ec;border-color:#408e76;color:#165444}
+.meetingStep .planOptions button:not(:disabled):hover{border-color:#08604c;background:#cef0de}
+.meetingStep .planOptions strong,.chosenRoute{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.fieldSheet .meetingStep .planOptions strong{font-size:19px;line-height:1.4;margin-bottom:5px}
+.meetingStep .planOptions em{font-size:17px;font-style:normal;color:#945115}
+.meetingStep .chosenRoute{font-size:20px}
+.meetingStep .chosenRoute .textBtn{font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.fieldSheet .dutyCheck{gap:9px}
+.fieldSheet .dutyCheck [role=status]{scroll-margin-top:70px}
+.fieldSheet .dutyCheck h3{margin:8px 0 0}
+.fieldSheet .dutyCheck p{margin:0 0 5px}
+.dutyCheck:has(.matchedReply) [aria-pressed=true]{background:#e2f4ec;border-color:#408e76;color:#125949}
+.dutyCheck .matchedReply[role=status]{color:#165444;border-color:#408e76}
+@media(max-width:820px),(orientation:portrait){
+  .reserveMask{place-items:end center;padding:9px;background:linear-gradient(transparent,#102f384a)}
+  .reserveMask .fieldSheet{width:min(520px,100%);max-height:63%}
+  .reserveDesk{gap:9px}
+  .meetingStep .planOptions button{padding:11px 12px}
+  .fieldSheet .meetingStep .planOptions strong{font-size:18px}
+}
+@media(max-height:530px){.reserveMask .fieldSheet{max-height:100%}}

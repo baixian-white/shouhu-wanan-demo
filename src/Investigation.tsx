@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { failedTest, type Safety } from './lesson/journey'
 import { Check, ClipboardCheck, FileCheck2, Files, LockKeyhole, RotateCcw, ScanSearch, ShieldCheck } from 'lucide-react'
 import { diagnoses, getFinding, layers, scopes, summaryText, validDiagnosis } from './lesson'
@@ -7,7 +8,7 @@ import type { PanelProps } from './round'
 export function RestoreExample({ act, field }: Pick<PanelProps, 'act'> & Pick<Extract<Action, { type: 'example' }>, 'field'>) {
   return (
     <button className="textBtn" onClick={() => act({ type: 'example', field })}>
-      <RotateCcw />恢复示例
+      <RotateCcw />恢复草稿
     </button>
   )
 }
@@ -17,21 +18,23 @@ export function QueryComparison() {
     <section className="queryComparison">
       <h3><ScanSearch />参保进度查询 · 同一身份与授权</h3>
       <table>
-        <thead><tr><th>核验项</th><th>正常查询</th><th>本次查询 Q17</th></tr></thead>
+        <thead><tr><th>核验项</th><th>正常查询</th><th>本次查询</th></tr></thead>
         <tbody>
-          <tr><th>授权范围</th><td>仅本人 M01</td><td>仅本人 M01</td></tr>
+          <tr><th>授权范围</th><td>仅周明</td><td>仅周明</td></tr>
           <tr><th>查询含义</th><td>保持不变</td><td className="changed">受输入影响</td></tr>
           <tr><th>服务端</th><td>核验记录归属</td><td className="changed">未拦截越权</td></tr>
-          <tr><th>实际回传</th><td>F01</td><td>F01 <strong>+ F02</strong></td></tr>
+          <tr><th>实际回传</th><td>周明</td><td>周明、<strong>陈建国</strong></td></tr>
         </tbody>
       </table>
     </section>
   )
 }
 
-export function Investigation({ r, act, patch }: PanelProps) {
+export function Investigation({ r, act, patch, field }: PanelProps & {field?:boolean}) {
   const s = r.lesson
-  const draft = r.diagnosisDraft
+  const draft = r.diagnosisDraft.reason==='输入改变了查询指令的含义，服务端未校验记录归属，将市民乙 M02 的记录 F02 返回给了市民甲 M01。'
+    ? {...r.diagnosisDraft,reason:'输入改变了查询指令的含义，服务端未校验记录归属，把陈建国的记录发给了没有代查授权的周明。'} : r.diagnosisDraft
+  const [proof, selectProof] = useState<number>()
   const active = s.inspected.at(-1)
   const finding = getFinding(s)
   if (s.scope === 'none' || s.scope === 'denied')
@@ -63,8 +66,23 @@ export function Investigation({ r, act, patch }: PanelProps) {
         <QueryComparison />
       </>
     )
+  if (s.inspected.length === layers.length && proof !== 1) return (
+    <section className="dutyCheck">
+      <h3><ScanSearch />李工 · 老周的查询记录</h3>
+      <p>“老周确实是本人登录。哪一组记录能说明，他收到了无权查看的内容？”</p>
+      {['手机截图有两行，老周说只查了自己',
+        '服务发回了陈建国的记录，他没授权老周代查',
+        '陈建国的备案还显示待补材料，陈晓雨却拿到了回执'].map((line,i) =>
+        <button key={line} className="soft wide" aria-pressed={proof===i} onClick={()=>selectProof(i)}>{line}</button>)}
+      {proof !== undefined && <p role="status">{proof===0
+        ? '截图能证明屏幕上有两行。再看应用服务，它实际发出了哪两条？'
+        : '补交材料和进度更新有时间差。查一查第二条的归属和代查授权。'}</p>}
+      <details><summary>翻看三份记录</summary>{layers.map(l=><p key={l.title}><b>{l.title}</b>　{l.observed}</p>)}</details>
+    </section>
+  )
   return (
     <>
+      {!field && <>
       <h3><Files />三层记录 · 脱敏摘要<small>{s.inspected.length} / {layers.length}</small></h3>
       <div className="options">
         {layers.map((layer, i) => (
@@ -84,10 +102,11 @@ export function Investigation({ r, act, patch }: PanelProps) {
           <p>{layers[active].observed}</p>
         </div>
       )}
+      </>}
       {s.inspected.length === layers.length && (
         <>
           <QueryComparison />
-          <p className="subtle">{summaryText}</p>
+          <p className="subtle"><b>李工 · 审计结果　</b>{summaryText}</p>
           <h3><ClipboardCheck />事件定性<RestoreExample act={act} field="diagnosisDraft" /></h3>
           <select aria-label="事件类型" value={draft.kind}
             onChange={(e) => patch({ diagnosisDraft: { ...draft, kind: e.target.value as Diagnosis['kind'] } })}>

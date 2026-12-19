@@ -1,5 +1,5 @@
-import { editionName, planLabel, verdict, type Round } from '../round.ts'
-import type { Lesson } from './index.ts'
+import { editionName, planLabel, repeatsRoute, verdict, type Round } from '../round.ts'
+import { replyTopics, type ReplyTopic, type Lesson } from './index.ts'
 import { designs, diagnoses, events, getFinding, layers, scopes, verification } from './story.ts'
 
 export const assessmentNotice = '演示不计入教学成绩 · 教学模拟数据 / 智能初评结果须经教师复核'
@@ -47,7 +47,7 @@ export function scoreRound(r: Round) {
   const qualified = truthful && /已确认|已核实|已查明/.test(bulletin) &&
     /待核|仍在核|尚未确认|仍需核|正在核|仍在调查|尚不明确/.test(bulletin) &&
     !/(全市|所有|全部).{0,12}(泄露|泄漏|外泄)|绝无风险|没有任何影响/.test(bulletin)
-  const replay = r.previous && decision && r.previous.plan !== decision.plan && s.step === 3
+  const replay = r.previous && decision && !repeatsRoute(r.previous, decision.plan, decision.verified) && s.step === 3
   const action = receipt ? '核号后发放受理号' : '核号后登记线下应急复核'
   const local = revision.match(/自主运维|本地团队|自主可控|自研|国产|独立运维|本地|自主|外部依赖/)?.[0]
   const continuity = revision.match(/公共服务连续稳定|服务连续性?|服务稳定|公共服务|不中断|不断档|接续|稳定运行|业务连续性?/)?.[0]
@@ -117,7 +117,7 @@ export function assessment(r: Round) {
     `教师确认：${getFinding(s)}`,
     '',
     '二、17:40 小组共识',
-    planLabel(decision.plan),
+    planLabel(decision.plan, decision.verified),
     `核验前提：${verification[decision.plan].condition}`,
     `核验结果：${decision.verified ? '已满足' : '未满足，暂停发号'}`,
     `选择理由：${decision.reason}`,
@@ -130,7 +130,11 @@ export function assessment(r: Round) {
     `市民答复：${s.bulletin}`,
     '',
     '四、18:00 个人反思',
-    ...(r.previous ? [`上轮：${planLabel(r.previous.plan)}，${r.previous.verdict}`] : []),
+    ...(Object.keys(replyTopics) as ReplyTopic[]).flatMap(topic=>{
+      const reply=s.replies?.[topic]
+      return reply ? [replyTopics[topic][1]+'　第一次：'+reply.first,...(reply.last!==reply.first?['后来：'+reply.last]:[])] : []
+    }),
+    ...(r.previous ? [`上轮：${planLabel(r.previous.plan, r.previous.verified)}，${r.previous.verdict}`] : []),
     revision,
     '',
     '五、四维四级初评与教师复核',
@@ -157,7 +161,7 @@ export function scoreCSV(r: Round) {
     ['版本', '守护者代号', '处置方案', 'M04结果',
       ...dimensions.flatMap(d => [`${d.name}得分`, `${d.name}层级`, `${d.name}行为证据`]),
       '综合初评', '复核状态', '教师调整', '教师复核后总分', '综合量化得分', '综合层级', '教师评语', '说明'],
-    [editionName, r.person, planLabel(r.lesson.decision.plan), verdict(r),
+    [editionName, r.person, planLabel(r.lesson.decision.plan, r.lesson.decision.verified), verdict(r),
       ...dimensions.flatMap(d => [d.score, d.level, d.evidence.join('；')]),
       total, status, adjustment, r.reviewed ? final : '', final, level, feedback, assessmentNotice],
   ]

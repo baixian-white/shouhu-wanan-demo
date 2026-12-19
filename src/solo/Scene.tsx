@@ -10,9 +10,9 @@ const dialogue:Partial<Record<TargetId,string>> = {
   citizen:'这就是我刚才查到的。您帮我看看？',
   staff:'家属说，17:45 以后就接不了电话了。',
   security:'先听三方意见，再决定哪条通道能开。',
-  business:'三分钟能给家属准信，可另外两件呢？',
+  business:'上次维护时，大厅还接过急件。',
   engineer:'三件都想办，得等八分钟核验。',
-  clerk:'陈师傅快上工了，吴阿姨看不清短信。',
+  clerk:'赵师傅快上工了，吴阿姨看不清短信。',
   family:'我能跟爸说，已经排上号了吗？',
   desk:'能先说办好了，晚点补号吗？',
   editor:'验收过了，也得等审批才能上线。',
@@ -81,7 +81,7 @@ export function SoloScene({ s, active, look, cue, intro, phone, wide, expand, ce
         <b>{phone ? '市民甲' : records[speaker][0]}</b>
         <p>{speaker==='family' && s.outcome ? '那我现在办好了吗？' : dialogue[speaker]}</p>
       </div>}
-      {rooms[s.room].targets.map((id,i)=>
+      {rooms[s.room].targets.map((id,i)=>id==='reserve' && s.step!=='meeting' ? null :
         <button key={id} className={labelStyle(id)}
           data-target={id} aria-label={'现场 · '+records[id][0]} title={records[id][0]} onClick={()=>look(id)}>
           {intro && id==='citizen' ? <MessageCircle size={19}/> : s.seen.includes(id) ? <Check size={16}/> : i+1}<span>{intro && id==='citizen'?'市民甲在求助':records[id][0]}</span>

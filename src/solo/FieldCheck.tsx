@@ -6,7 +6,7 @@ import { records, audit } from './records'
 
 const papers = {
   lobby: [Smartphone, '皖安医保 · 办件进度', ''],
-  system: [FileSearch, 'Q17 · 证据对照', '正常回传仅供对照。请从 Q17 原件中选两份，分别证明实际回传内容和代查权限。再点一次可取消。'],
+  system: [FileSearch, 'Q17 · 证据对照', '哪两份记录能说明系统返回了什么、当时有没有代查授权？从 Q17 原件里各选一份。'],
   clinic: [ClipboardList, '窗口核对联', '家属凭条　M04　17:28 已提交'],
   lab: [Wrench, '验收分工单', '可随时查看现场设备说明，核对各项防护的作用。'],
   review: [IdCard, '学校档案室 · 代查委托', '今天 09:00 至 10:00，甲仅委托乙查询学籍。身份已核实，无其他授权。'],

@@ -57,7 +57,7 @@ export class Part extends Kit {
   }
 
   // Give speaking actors a neck pivot while keeping background crowds batched.
-  person(x: number, z: number, yaw: number, coat: number, style = 0, sitting = false, articulate = false) {
+  person(x: number, z: number, yaw: number, coat: number, style = 0, sitting = false, articulate = false, walking = false) {
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw)
     const point = (u: number, y: number, v: number) =>
@@ -69,6 +69,17 @@ export class Part extends Kit {
     for (const sign of [-1, 1]) {
       const u = sign * 0.14,
         offset = sitting ? 0.29 : 0
+      if (walking) {
+        const leg = new Part(this.node, sign<0 ? 'leftLeg' : 'rightLeg')
+        leg.box(0,-.35,0,.19,.7,.215,suit)
+        leg.box(0,-.67,.038,.21,.145,.31,graphite)
+        leg.build().position.set(u,.75,0)
+        const arm = new Part(this.node, sign<0 ? 'leftArm' : 'rightArm')
+        arm.shape(arm.round,0,-.22,0,.12,.32,.13,coat)
+        arm.shape(arm.round,0,-.52,.045,.108,.12,.11,skin)
+        arm.build().position.set(sign*.33,1.39,0)
+        continue
+      }
       this.box(...point(u, 0.4 + offset * 0.48, offset), 0.19, sitting ? 0.52 : 0.71, 0.215, suit, yaw)
       if (sitting) this.box(...point(u, 0.76, 0.15), 0.2, 0.2, 0.46, suit, yaw)
       this.box(...point(u, 0.08 + offset, 0.038 + offset), 0.21, 0.145, 0.31, graphite, yaw)
@@ -90,6 +101,7 @@ export class Part extends Kit {
       joint.build().position.set(...point(0,1.41,0))
       joint.node.rotation.y = yaw
     }
+    if (walking) return joint?.node
     if (!sitting) {
       this.box(...point(0.23, 1.085, 0.263), 0.35, 0.42, 0.046, trim, yaw, -0.33)
       this.box(...point(0.23, 1.175, 0.264), 0.228, 0.048, 0.047, jade, yaw, -0.33)

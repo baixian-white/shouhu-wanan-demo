@@ -27,10 +27,10 @@ export const impacts = {
   all: '急件优先，家属能先听到结果，另两件延后',
   hold: '三件都要跟进，不能承诺当日顺序',
 }
-export const calls = ['先给陈师傅打，赶在他进车间前说清安排', '先给吴阿姨打，把短信逐字念给她听']
+export const calls = ['先给赵师傅打，赶在他进车间前说清安排', '先给吴阿姨打，把短信逐字念给她听']
 export function callbackResult(call?:number) {
-  if (call===0) return '陈师傅接到了电话。吴阿姨把手机亮度调到最高，还是看不清那行字。'
-  if (call===1) return '吴阿姨把下一步写在了凭条背面。陈师傅的手机已锁进柜子，短信还没读。'
+  if (call===0) return '赵师傅接到了电话。吴阿姨把手机亮度调到最高，还是看不清那行字。'
+  if (call===1) return '吴阿姨把下一步写在了凭条背面。赵师傅的手机已锁进柜子，短信还没读。'
   return '窗口已保留提交记录，逐件跟进回告。'
 }
 export const advice = ['请医保岗据实发号', '登记应急复核，保留原提交时间', '先说已受理，之后再补号']
@@ -165,10 +165,11 @@ export function advance(s: Shift, a: Action, legacy=false): Shift {
   const spend = (minutes: number) => { n.minute = Math.min(60,n.minute + minutes) }
   if (a.type === 'restart') return { ...newShift(), reports: s.reports }
   if (a.type === 'visit') return available(s).includes(a.room) ? { ...s, room:a.room } : s
+  if (a.type === 'look' && a.id === 'reserve' && s.step !== 'meeting') return s
   if (a.type === 'look') return rooms[s.room].targets.includes(a.id) ? { ...s, seen:add(s.seen,a.id) } : s
   if (a.type === 'replay' && s.step === 'done') {
     return { ...newShift(), step:'meeting', room:'meeting', minute:40, confirmed:true, reports:s.reports,
-      seen:s.seen.filter(id => [...rooms.lobby.targets,...rooms.system.targets].includes(id)),
+      seen:s.seen.filter(id => id!=='reserve' && [...rooms.lobby.targets,...rooms.system.targets].includes(id)),
       audited:true, evidence:s.evidence, picks:{first:s.picks.first,scope:s.picks.scope,fact:s.picks.fact,cause:s.picks.cause,unknown:s.picks.unknown},
       verified:s.verified.filter(room=>rooms[room].step===0), retries:s.retries.filter(room=>rooms[room].step===0),
       investigationLength:s.investigationLength, log:s.log.slice(0,s.investigationLength), hints:s.hints.filter(id => rooms[id].step === 0), revised:s.revised.filter(id => rooms[id].step === 0) }

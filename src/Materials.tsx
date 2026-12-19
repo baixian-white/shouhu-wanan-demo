@@ -16,7 +16,7 @@ const icons = {
 
 const questions: Record<MaterialId, [string, string, string, number, string]> = {
   mandate: ['本次委托能支持哪项操作？', '查看整份病历', '核实脱敏记录归属', 1,
-    '本次只需判断是否跨人回传，病历详情不能帮助确定记录归属。'],
+    '对照老周的登录信息和两条记录的归属，再查代办授权。'],
   privacy: ['编号能与身份重新对应时，是否仍需保护？', '仍需保护', '不需要', 0,
     '替换姓名不一定等于匿名化。能识别自然人的信息仍须受保护。'],
   records: ['一张页面截图，足以断定问题发生在哪一层吗？', '足够', '还要核对回传记录', 1,
@@ -37,15 +37,15 @@ function Checkpoint({ id }: { id: MaterialId }) {
   const [answer, choose] = useState<number>()
   const [question, a, b, correct, why] = questions[id]
   return <section className="checkpoint">
-    <b><Lightbulb size={16} />随堂自测 · 不计分</b>
+    <b><Lightbulb size={16} />值班核对</b>
     <p>{question}</p>
-    <div role="group" aria-label="随堂自测">
+    <div role="group" aria-label="值班核对">
       {[a, b].map((choice, i) => <button key={choice} aria-pressed={answer === i} onClick={() => choose(i)}>
         {answer === i && (i === correct ? <Check size={15} /> : <X size={15} />)}{choice}
       </button>)}
     </div>
     {answer !== undefined && <p role="status" className={answer === correct ? 'rightAnswer' : 'retryAnswer'}>
-      {answer === correct ? '判断正确。' : '再想一想。'}{why}
+      {answer === correct ? '核对通过。' : '请再核对。'}{why}
     </p>}
     {id === 'review' && <p>换成高校成绩查询，谁能看哪条记录？统一身份服务不可用时，备用流程如何核对身份和授权？</p>}
   </section>
@@ -71,7 +71,7 @@ function CodeReader() {
     <div className="trace" aria-live="polite">
       <code>{trace.binding}</code><strong>{trace.result}</strong>
     </div>
-    <p className="readingNote">回归测试使用固定样本，不连接业务数据库。F01 属于 M01，F02 属于 M02。参数单独绑定，归属条件与业务编号同时匹配才返回状态。</p>
+    <p className="readingNote">周明查本人时，只能收到自己的参保进度。参数单独绑定，归属条件与业务编号同时匹配才返回状态。</p>
   </>
 }
 
@@ -82,8 +82,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 function disposition({ plan, verified, step }: StudyFacts) {
   if (!plan) return '处置方案待会商确认，受理通道状态待核。'
   const action = plan === 'query'
-    ? `方案 A：已暂停异常查询。${verified ? '已核验隔离，保留独立受理通道' : '隔离未核验，暂停发号'}`
-    : `方案 B：已暂停全部线上办理。${verified ? '应急受理通道已获核准并启用' : '应急通道未获核准，暂停发号'}`
+    ? `方案 A：已暂停异常查询。${verified ? '已核验隔离，保留独立受理通道' : '隔离复验未通过，暂停发号'}`
+    : verified ? '03 号窗口：已暂停全部线上办理。医保岗核准人工席位，只接陈建国的急件'
+      : '方案 B：已暂停全部线上办理。应急通道未获核准，暂停发号'
   return step === 3 ? `${action}。18:00 已停止当日发号。` : `${action}。`
 }
 
@@ -91,9 +92,9 @@ function Reading({ id, facts }: { id: MaterialId; facts: StudyFacts }) {
   const { outcome, inspected } = facts
   switch (id) {
     case 'mandate': return <>
-      <div className="docHeading">皖安市政务服务中心 <span>委托编号 WA-11-01</span></div>
+      <div className="docHeading">皖安市政务服务中心 <span>当班核查委托</span></div>
       <Row label="受托岗位">数字安全保障中心当班安全工程师</Row>
-      <Row label="核查事项">核实 17:30 市民甲反馈的这一次查询，判断返回的参保进度是否超出授权范围。</Row>
+      <Row label="核查事项">核实 17:30 周明反馈的这一次查询，判断返回的参保进度是否超出授权范围。</Row>
       <Row label="允许范围">仅可查阅本次查询的脱敏摘要，核对页面显示内容、服务端返回的记录、记录归属及代查授权情况。</Row>
       <Row label="禁止事项">不得调阅完整病历或参保档案，不得扩查其他市民，不得复制外传或修改业务记录。</Row>
       <Row label="期限与交接">本次核查结束即停止调阅。记录依据与未决事项，交值班负责人复核。需要扩大范围时另行审批。</Row>
@@ -104,7 +105,7 @@ function Reading({ id, facts }: { id: MaterialId; facts: StudyFacts }) {
       <Row label="第二十八条">医疗健康信息属于敏感个人信息。处理须有特定目的、充分的必要性，并采取严格保护措施。</Row>
       <Row label="第三十四条">国家机关履行法定职责时，也受法定权限、程序和必要范围约束。</Row>
       <Row label="第五十一条">合理设置操作权限，分类管理信息，采取相应技术措施，制定应急预案并组织实施。</Row>
-      <p className="readingNote">本案只需编号、记录归属和代查关系。将姓名替换为代号，不等于可以任意使用。</p>
+      <p className="readingNote">核对记录归属和代查关系就够了，诊疗详情与这次核查无关。</p>
     </>
     case 'records': return <>
       <p>一份材料只回答一个问题：页面显示了什么，服务实际发回什么，谁有权看这些记录？</p>
@@ -112,11 +113,11 @@ function Reading({ id, facts }: { id: MaterialId; facts: StudyFacts }) {
         <strong>{layer.duty}</strong>
         <p>{inspected.includes(i) ? layer.observed : '尚未核对，本层不作结论。'}</p>
       </Row>)}
-      {facts.confirmed && <Row label="复核结论">SQL 注入改变了查询含义，服务端未校验记录归属，导致 Q17 越权返回市民乙的记录 F02。其他查询是否受影响仍待核实。</Row>}
+      {facts.confirmed && <Row label="复核结论">SQL 注入改变了查询含义，服务端未校验记录归属，把陈建国的记录越权发给了周明。其他查询是否受影响仍待核实。</Row>}
       <p className="readingNote">关联同一笔请求的时间与标识。核查笔记只记录脱敏证据，不推断其他人的受影响情况。</p>
     </>
     case 'report': return <>
-      <div className="docHeading">内部研判稿 · 未报送 <span>事件编号 WA-11-02</span></div>
+      <div className="docHeading">内部研判稿 · 未报送 <span>医保查询异常</span></div>
       <Row label="单位与系统">皖安市政务服务中心 · 一网通办医保参保进度查询</Row>
       <Row label="发现与影响">17:30 收到市民现场反馈。已确认一次查询返回非本人记录，涉及人数、持续时间、影响范围和事件级别待核。</Row>
       <Row label="原因和线索">同一次请求的三层脱敏记录显示，输入改变了查询含义，服务端未校验记录归属。</Row>
@@ -135,19 +136,19 @@ function Reading({ id, facts }: { id: MaterialId; facts: StudyFacts }) {
       <p>要先区分“急诊就医”和政策所指的“异地急诊抢救”。家属在急诊区等候，不能单凭这一点认定适用哪项政策。</p>
       <Row label="国家政策">跨省异地就医经办规程第八条第五项明确，异地急诊抢救人员视同已备案。不能以本案没有受理号为由直接否定结算资格。</Row>
       <Row label="办理渠道">可通过参保地经办窗口、指定线上渠道等申请。符合规定且在出院结算前完成备案的，跨省联网定点医疗机构应提供跨省直接结算服务。</Row>
-      <Row label="本中心安排">本中心今日 18:00 停止发号，并非全国统一办理时限。受理号只保留备案顺序，不决定医保待遇。</Row>
-      <Row label="本案边界">{facts.step < 2 ? '受理方案尚不能证明某位市民的待遇资格。'
-        : outcome === 'retained' ? 'M04 已保留备案顺序，不能承诺审批通过或一定结算。'
-        : outcome === 'relief' ? 'M04 已转线下应急复核，不能断言无法结算。'
-        : outcome === 'pending' ? 'M04 显示“已提交、待核验”。须先核对受理簿，不能据此认定已受理。'
-        : 'M04 尚未取得受理号。不能把“已提交”写成“审批通过”。'}</Row>
+      <Row label="本中心安排">大厅 17:50 交班，医院联络席 18:00 停止发号。受理号用于保留备案顺序，待遇由参保地经办机构审核。</Row>
+      <Row label="受理簿">{facts.step < 2 ? '窗口核对原提交时间、材料和当班通道后发号。'
+        : outcome === 'retained' ? '陈建国的申请已保留备案顺序，等待参保地经办机构审核。'
+        : outcome === 'relief' ? '陈建国的申请已转线下应急复核，医保窗口负责回告。'
+        : outcome === 'pending' ? '陈建国的申请显示“已提交、待核验”。须先核对受理簿，不能据此认定已受理。'
+        : '陈建国的申请尚未取得受理号，等待经办岗处理。'}</Row>
       <p className="readingNote">具体待遇和结算条件请向就医机构和参保地经办机构核实。</p>
     </>
     case 'review': return <>
-      <div className="docHeading">数字安全保障中心 · 值班交接 <span>交接编号 WA-11-03</span></div>
+      <div className="docHeading">数字安全保障中心 · 值班交接 <span>当日交班</span></div>
       <Row label="已核事实">已确认一次越权回传，影响范围仍在核查。{facts.passed ? '两项防护均已通过回归测试，查询服务待上线审批。' : '技术验收尚未通过，查询服务仍暂停。'}</Row>
       <Row label="处置记录">{disposition(facts)}</Row>
-      <Row label="备案跟进">{outcome === 'retained' ? 'M04 已保留备案顺序，由医保窗口回告后续审核进度。' : 'M04 转入线下应急复核，由医保窗口核实提交时间并回告。'}</Row>
+      <Row label="备案跟进">{outcome === 'retained' ? '陈建国的申请已保留备案顺序，由医保窗口回告后续审核进度。' : '陈建国的申请转入线下应急复核，由医保窗口核实提交时间并回告。'}</Row>
       <Row label="安全岗交接">核对影响范围和通知记录，跟进事件报告及后续补报。</Row>
       <Row label="运维岗交接">保存验收记录，跟进上线审批，安排本地恢复演练。恢复后持续监测跨参保人告警。</Row>
     </>
@@ -155,7 +156,7 @@ function Reading({ id, facts }: { id: MaterialId; facts: StudyFacts }) {
 }
 
 const documentNotes = {
-  mandate: '虚构的内部委托，不是行政执法文书，也不构成访问真实系统或个人信息的授权。',
+  mandate: '只查周明这次查询的脱敏摘要。要查其他请求，先报值班负责人审批。',
   report: '先按分级指南研判。较大以上事件的报告对象和时限取决于运营者及设施类型，还需核对行业要求。规定时间内原因等尚不明确时，可先报第七条前两项并及时补报。业务受理截止时间不是事件报告时限。',
   review: '依报告管理办法第八条，相关事件处置结束后应在 30 日内形成处置总结报告并按原渠道上报。值班交接不能替代总结报告。',
 }
@@ -178,11 +179,11 @@ export function Reader({ lesson, initial, close }: ReaderProps) {
   useEffect(() => { content.current?.scrollTo(0, 0) }, [id])
   return createPortal(<dialog ref={dialog} className="reader" aria-label="随案资料"
     onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}
-    onCancel={e => { e.preventDefault(); close() }} onClick={e => { if (e.target === e.currentTarget) close() }}>
+    onCancel={e => { e.preventDefault(); e.stopPropagation(); close() }} onClick={e => { if (e.target === e.currentTarget) close() }}>
     <div className="readerBody">
       <div className="readerTop">
         <FolderOpen size={20} /><strong>随案资料</strong>
-        <small>数字为民 · {events[lesson.step].time} · 教学模拟数据</small>
+        <small>政务服务中心 · {events[lesson.step].time}</small>
         <button className="icon" aria-label="关闭资料" title="关闭资料" onClick={close} autoFocus><X size={19} /></button>
       </div>
       <div className="readerShelf" role="group" aria-label="已开放资料">
@@ -200,7 +201,7 @@ export function Reader({ lesson, initial, close }: ReaderProps) {
           <Reading key={id} id={id} facts={facts} />
         </article>
         {(id === 'mandate' || id === 'report' || id === 'review') && <footer className="documentNote">
-          <b className="paperType">{doc.kind} · 仅供课堂演练</b>
+          <b className="paperType">{id === 'mandate' ? '核查范围' : id === 'report' ? '报送要求' : '交接后续'}</b>
           <p className="readingNote">{documentNotes[id]}</p>
         </footer>}
         <a className="readingSource" href={link.url} target="_blank" rel="noopener noreferrer">

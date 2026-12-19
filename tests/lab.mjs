@@ -40,7 +40,7 @@ test('Only a successful dual check runs the F01 test flow, without issuing a ser
   const passed = { ...ready, passed: true, attempt: 'both' }
   lab.update(0, passed)
   assert.match(visible(lab), /验收通过/)
-  assert.match(visible(lab), /F02.*拦截/)
+  assert.match(visible(lab), /他人记录已拦截/)
   assert.match(visible(lab), /回归测试通过.*待上线审批/)
   assert.doesNotMatch(visible(lab), /已受理|已保留备案顺序|已上线|模拟环境/)
   const own = lab.node.getObjectByName('F01-flow')

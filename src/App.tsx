@@ -20,13 +20,14 @@ import {
 } from 'lucide-react'
 import { World, icons } from './World'
 import { plots, type SiteId } from './world/layout'
-import type { Action, Design } from './lesson'
+import { getService, priorityLine, type RecordReply, type Action, type Design } from './lesson'
+import { PracticeQuestion, type Checkpoint } from './Practice'
 import { availableRooms, currentRoom, switchGuard, type Safety } from './lesson/journey'
-import type { Room } from './world/scene'
+import type { FamilyMood, Room } from './world/scene'
 import { editionName, gate, newRound, type PanelProps, type Round } from './round'
 import { useClassroom, useStream } from './useClassroom'
 import { Archive, Projection, Teacher, TeacherAction, Timeline } from './Classroom'
-import { CaseHeader, EditionBadge, Modal, Paused } from './CaseLayout'
+import { CaseHeader, Modal, Paused } from './CaseLayout'
 import { Progress } from './Student'
 import { cityIncidents, tierNames, tierOf, tiers, type CaseId, type Incident } from './alerts'
 import type { CourseId } from './course/stories'
@@ -34,6 +35,9 @@ import type { AiRound } from './ai/lesson'
 
 type Panel = 'events' | 'timeline' | 'archive' | 'identity' | 'site' | null
 const empty = newRound()
+const Closing = lazy(() => import('./Closing'))
+const FieldCase = lazy(() => import('./FieldCase'))
+const Arrival = lazy(() => import('./Arrival'))
 const SoloCase = lazy(() => import('./solo/SoloCase'))
 const AiCase = lazy(() => import('./ai/AiCase'))
 const CourseCase = lazy(() => import('./course/CourseCase'))
@@ -74,15 +78,37 @@ function Civic() {
   const isTeacher = snapshot?.role === 'teacher'
   const r = snapshot?.round ?? empty
   const previous = useRef<{ epoch: string; step: number; archived: boolean } | null>(null)
-  const [selected, setSelected] = useState<SiteId | null>(null)
+  const [selected, setSelected] = useState<SiteId | null>(['#civic','#civic-intro'].includes(location.hash) ? 'civic' : null)
+  const [reviewEpoch,enterReview]=useState<string>()
+  const [watchAgain,revisit]=useState(false)
+  const [overview,setOverview] = useState(false)
+  const [directStage,setDirectStage]=useState(location.hash==='#civic-stage')
+  const [recap,setRecap] = useState(location.hash==='#civic-intro')
+  useEffect(()=>{
+    const direct=()=>{
+      if(location.hash==='#civic'||location.hash==='#civic-intro'){
+        select('civic')
+        if(location.hash==='#civic-intro')setRecap(true)
+      }
+    }
+    window.addEventListener('hashchange',direct)
+    return ()=>window.removeEventListener('hashchange',direct)
+  })
+  useEffect(()=>{
+    if(recap && location.hash==='#civic-intro')history.replaceState(null,'','#civic')
+  },[recap])
   const [panel, setPanel] = useState<Panel>(null)
   const [task, setTask] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [projection, setProjection] = useState(location.hash === '#projection')
-  const [presenting, setPresenting] = useState(location.hash === '#stage')
+  const [presenting, setPresenting] = useState(location.hash === '#stage'||directStage)
+  const [openedEpoch, setOpenedEpoch] = useState<string>()
   const [inCivic, setInCivic] = useState(false)
   const studentUrl = isTeacher ? snapshot.studentUrl : undefined
   const [room, setRoom] = useState<Room>('lobby')
+  const [familyMood,setFamilyMood]=useState<FamilyMood>('listen')
+  const [replyDraft,setReplyDraft]=useState('')
+  const [checkpoint,ask] = useState<Checkpoint>()
   const [guards, setGuards] = useState<Design | ''>()
   const [confirm, setConfirm] = useState<'reset' | 'replay' | null>(null)
   const [toast, showToast] = useState('')
@@ -92,6 +118,7 @@ function Civic() {
   const blocker = gate(r)
   const site = plots.find((p) => p.id === selected)
   const indoor = selected === 'civic'
+  const closing=indoor && s.step===3 && (watchAgain || !s.revision && reviewEpoch!==snapshot?.epoch)
   const ai = useStream<AiRound, never>('/api/ai', () => undefined, snapshot?.role === 'student' && (!indoor || panel === 'events'))
   const incidents = cityIncidents(r, ai.offline ? undefined : ai.snapshot?.round, snapshot?.progress)
   const siteCases = incidents.filter(item => item.site === selected)
@@ -110,10 +137,18 @@ function Civic() {
   function patch(data: Partial<Round>) {
     send({ type: 'patch', value: data })
   }
+  const recordReply:RecordReply=(topic,value)=>{
+    if(!isTeacher&&!watchAgain&&!s.revision&&s.replies?.[topic]?.last!==value)send({type:'reply',topic,value})
+  }
   function act(action: Action) {
     if (action.type === 'next' && blocker) {
       notify(blocker)
       return
+    }
+    if (!isTeacher && s.step === 2) {
+      if (action.type === 'design' && action.value === 'both') return ask('test')
+      if (action.type === 'issue' || action.type === 'relief') return ask('desk')
+      if (action.type === 'bulletin') {setReplyDraft(action.value);return ask('reply')}
     }
     send(action)
     if (action.type === 'inspect') setRoom('system')
@@ -123,6 +158,9 @@ function Civic() {
       const options = incidents.filter(item => item.site === id)
       if (options.length === 1) return enter(options[0].id)
     }
+    setOverview(false)
+    setRecap(false)
+    if(!id && ['#civic','#civic-intro'].includes(location.hash))history.replaceState(null,'','#city')
     setSelected(id)
     setTask(false)
     setCollapsed(false)
@@ -157,14 +195,18 @@ function Civic() {
     else setPanel(null)
   }
   const student = () => {
+    if(indoor && s.step<3 && !overview){close();return}
+    const keep=overview
     select('civic')
+    setOverview(keep)
     setTask(true)
   }
   function toggleProjection(on: boolean) {
     setProjection(on)
-    history.replaceState(null, '', on ? '#projection' : presenting && studentUrl ? '#stage' : location.pathname + location.search)
+    history.replaceState(null, '', on ? '#projection' : presenting && studentUrl ? (directStage?'#civic-stage':'#stage') : location.pathname + location.search)
   }
   function present(on: boolean) {
+    setDirectStage(false)
     setPresenting(on)
     history.replaceState(null, '', on ? '#stage' : location.pathname + location.search)
   }
@@ -173,6 +215,7 @@ function Civic() {
     setConfirm(null)
   }
   const props: PanelProps = {
+    reserveFound: s.replies?.priority?.last===priorityLine,
     r,
     patch,
     act,
@@ -190,15 +233,21 @@ function Civic() {
     previous.current = { epoch: snapshot.epoch, step: s.step, archived: !!s.revision }
     if (last?.step !== s.step || last?.epoch !== snapshot.epoch) {
       setRoom(currentRoom(s))
+      if(last)setRecap(false)
       setTask(false)
       setCollapsed(false)
       setGuards(undefined)
+      if(s.step!==3)enterReview(undefined)
+      revisit(false)
+      ask(undefined)
       if (last && indoor) setPanel(null)
     }
     if (last && snapshot.epoch !== last.epoch) {
       setConfirm(null)
       showToast('')
-      if (!isTeacher && indoor) select(r.accepted ? 'civic' : null)
+      if (!isTeacher && !r.accepted && (location.hash==='#civic' || window.top !== window && location.hash === '#city')) {
+        select('civic')
+      } else if (!isTeacher && indoor) select(r.accepted ? 'civic' : null)
     } else if (!isTeacher && indoor && last && !last.archived && s.revision) setPanel('archive')
   }, [snapshot?.epoch, s.step, !!s.revision])
   useEffect(() => {
@@ -216,18 +265,19 @@ function Civic() {
   }, [s.scope, !!s.diagnosis, !!s.decision, !!s.bulletin])
   useEffect(() => {
     if (!snapshot) return
-    document.title = `守护皖安 · ${editionName} | ${isTeacher ? (projection ? '匿名课堂投屏' : '教师控制台') : '学生端 · 皖安城'}`
+    document.title = `守护皖安${isTeacher ? " · " + editionName : ""} | ${isTeacher ? (projection ? '匿名课堂投屏' : '教师控制台') : '学生端 · 皖安城'}`
     if (!isTeacher) return
     const onHash = () => {
       setProjection(location.hash === '#projection')
-      setPresenting(location.hash === '#stage')
+      setDirectStage(location.hash==='#civic-stage')
+      setPresenting(location.hash === '#stage'||location.hash==='#civic-stage')
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [isTeacher, !!snapshot, projection])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || s.paused && !isTeacher) return
       if (confirm) setConfirm(null)
       else if (isTeacher && projection) toggleProjection(false)
       else if (panel) close()
@@ -297,24 +347,26 @@ function Civic() {
                 <strong>数字为民 · 最后的三十分钟</strong>
                 <small>{blocker || '本阶段已就绪'}</small>
                 <button className="soft" onClick={props.project} title="匿名投屏" aria-label="匿名投屏"><Presentation /></button>
-                <button className="soft" onClick={props.reset} title="重开本轮" aria-label="重开本轮"><RotateCcw /></button>
+                <button className="soft restartCase" onClick={props.reset}><RotateCcw />重新开始</button>
                 <button className="soft" onClick={() => act({ type: 'pause' })}
                   title={s.paused ? '继续' : '暂停'} aria-label={s.paused ? '继续' : '暂停'}>
                   {s.paused ? <Play /> : <Pause />}
                 </button>
                 <TeacherAction {...props} />
-              </> : <><b>皖安城 · 三阶九案</b><small>《网络攻击与防护》 · 12 章 / 18 周</small></>}
+              </> : <><b>皖安城 · 三阶九案</b><small>《网络攻击与防护》 · 12 章 / 18 周</small>
+                <button className="soft restartCase" onClick={props.reset}><RotateCcw />案 7 · 重新开始</button>
+              </>}
             </div>
-            <iframe className="stageFrame" title="演示版学生现场" src={`${studentUrl}#city`} allow="fullscreen" inert={!!confirm} />
+            <iframe className="stageFrame" title="演示版学生现场" src={`${studentUrl}${directStage?'#civic':'#city'}`} allow="fullscreen" inert={!!confirm} />
           </> : <Teacher {...props} present={studentUrl ? () => present(true) : undefined} />}
           {confirm && (
             <div className="cover">
               <section className="dialog" role="dialog" aria-modal="true">
                 <RotateCcw />
-                <h2>{editionName} · {confirm === 'reset' ? '重开案7？' : '重演另一方案？'}</h2>
+                <h2>{confirm === 'reset' ? '全班重新开始案 7？' : '重演另一方案？'}</h2>
                 <p>
                   {confirm === 'reset'
-                    ? '师生两端的本轮模拟材料、个人记录及教学反馈将清空，时间回到 17:30。'
+                    ? '全班回到 17:30 的政务大厅。本轮课堂记录和教师反馈将清空，独立探索进度保留。'
                     : '保留个人初判、溯源记录、教师结论与本轮结果摘要。回到 17:40 改选另一方案，本轮反思和复核将被替换。'}
                 </p>
                 <div className="actions">
@@ -322,7 +374,7 @@ function Civic() {
                     取消
                   </button>
                   <button className="primary" onClick={confirmAction} disabled={offline}>
-                    {confirm === 'reset' ? '确认重开' : '确认重演'}
+                    {confirm === 'reset' ? '确认重新开始' : '确认重演'}
                   </button>
                 </div>
               </section>
@@ -367,7 +419,6 @@ function Civic() {
           ))}
         </nav>
         <div className="user">
-          <EditionBadge />
           {window.top === window && <button className="soloEntry" onClick={() => { location.hash = 'solo' }} title="案 7 · 政务服务中心独立探索，进度单独保存">
                 <Compass size={17} />独立探索
               </button>}
@@ -389,9 +440,19 @@ function Civic() {
           </button>
         </div>
       </header>}
-      <div className={indoor ? `aiPlay${collapsed ? ' aiFull' : ''}` : 'stage'} inert={indoor && (s.paused || offline)}>
-        <World
-          p={props}
+      {indoor && (recap || !r.accepted && openedEpoch !== snapshot.epoch) ?
+        <Suspense fallback={<div className="loading">正在进入政务大厅</div>}>
+          <Arrival key={snapshot.epoch} paused={s.paused || offline || !!panel} finish={()=>{setOpenedEpoch(snapshot.epoch);setRecap(false)}}/>
+        </Suspense> :
+      <div className={indoor ? `aiPlay${collapsed || closing || (!overview && s.step < 3) ? ' aiFull' : ''}` : 'stage'} inert={indoor && (s.paused || offline)}>
+        {closing ? <Suspense fallback={<div className="loading">回到服务大厅</div>}>
+          <Closing key={snapshot.epoch} r={r} record={recordReply} blocked={offline || !!panel}
+            finish={()=>{setRoom('review');setTask(false);enterReview(snapshot.epoch);revisit(false)}}/>
+        </Suspense> : indoor && !overview && s.step < 3 ? <Suspense fallback={<div className="loading">正在进入现场</div>}>
+          <FieldCase key={snapshot.epoch} p={props} safety={safety} familyMood={checkpoint==='reply'?familyMood:undefined} blocked={offline || !!panel || !!checkpoint} timeline={()=>setPanel('timeline')}
+            recap={()=>setRecap(true)} overview={()=>{setRoom(currentRoom(s));setTask(false);setOverview(true)}}/>
+        </Suspense> : <World
+          p={props} revisit={()=>revisit(true)}
           selected={selected}
           select={select}
           tray={!!panel}
@@ -411,13 +472,14 @@ function Civic() {
           offline={offline}
           timeline={() => setPanel(panel === 'timeline' ? null : 'timeline')}
           notify={notify}
-        />
+        />}
+        {indoor && overview && s.step < 3 && !panel && <button className="fieldReturn" onClick={()=>{setTask(false);setOverview(false)}}>返回走动模式</button>}
         {panel && panel !== 'archive' && (
           <aside className={`drawer${selected ? ' docked' : ''}`} aria-label={drawerTitle} inert={offline}>
             <div className="drawerTitle">
               <section>
                 <small>
-                  {toast || (panel === 'site' ? siteCases.map(item => `${tiers[tierOf(item.id)]} · 案${item.id}`).join(' / ') : '守护皖安  /  教学模拟数据')}
+                  {toast || (panel === 'site' ? siteCases.map(item => `${tiers[tierOf(item.id)]} · 案${item.id}`).join(' / ') : '皖安城')}
                 </small>
                 <h2>{drawerTitle}</h2>
               </section>
@@ -464,8 +526,6 @@ function Civic() {
                   {s.initial && <p className="fine">初判已封存 · 本轮身份已锁定</p>}
                   <div className="note">
                     安徽大学 · 《网络攻击与防护》
-                    <br />
-                    {editionName} · 身份与案例记录均为虚构。
                   </div>
                 </>
               )}
@@ -513,12 +573,19 @@ function Civic() {
             )}
           </aside>
         )}
-      </div>
+      </div>}
       {panel === 'archive' && !(indoor && s.paused) && <Modal title="成长档案" close={close}>
         {indoor ? <Archive {...props} /> : <Suspense fallback={<p>正在读取档案</p>}>
           <CityArchive incidents={incidents} civic={props} ai={ai.offline ? undefined : ai.snapshot?.round}/>
         </Suspense>}
       </Modal>}
+      {indoor && checkpoint && !offline && !s.paused && s.step===2 &&
+        <PracticeQuestion id={checkpoint} record={recordReply} mood={setFamilyMood} s={s} draft={replyDraft} close={()=>ask(undefined)} commit={answer=>{
+          if(checkpoint==='test')send({type:'design',value:'both'})
+          if(checkpoint==='desk')send({type:getService(s).intake?'issue':'relief'})
+          if(checkpoint==='reply'&&answer)send({type:'bulletin',value:answer})
+          ask(undefined)
+        }}/>}
       {indoor && s.paused && <Paused />}
       {toast && (
         <div role="status" className={panel ? 'statusAnnouncement' : 'toast'}>

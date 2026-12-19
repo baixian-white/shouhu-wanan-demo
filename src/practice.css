@@ -1,0 +1,62 @@
+.aiModal:has(.practiceQuestion){width:min(645px,95%);border-radius:16px;background:#fffdf7}
+.aiModal:has(.practiceQuestion)>header{background:#12534e;color:white}
+.aiModal:has(.practiceQuestion)>header button{color:white;background:#ffffff16}
+.practiceQuestion{display:grid;gap:12px;line-height:1.55;color:#193e3d;font-size:18px}
+.practiceQuestion p,.practiceQuestion h3{margin:0;font-size:inherit}
+.practiceQuestion h3{font-size:21px}
+.practiceQuestion button{white-space:normal;text-align:left;justify-content:flex-start;gap:12px;padding:13px 15px;border:1px solid #acc8bf;background:#f6fbf8;color:#144a44;font-size:17px;line-height:1.5;border-radius:10px}
+.practiceQuestion button span{color:#567976}
+.practiceQuestion button:hover,.practiceQuestion button[aria-pressed=true]{border-color:#12786c;background:#d9f3e8}
+.practiceQuestion aside{padding:10px 13px;background:#fff1dc;color:#783e1c;border-radius:9px}
+.practiceQuestion button.primary{background:#11594e;color:white;justify-content:center}
+@media(max-width:540px){.practiceQuestion{gap:9px;font-size:17px}.practiceQuestion h3{font-size:19px}.practiceQuestion button{padding:10px}}
+
+.aiModal:has(.familyDialogue){width:min(620px,50vw);margin:auto 3vw auto auto;background:#fffdf7;border-radius:16px;color:#143d39;box-shadow:0 15px 50px #062b3040}
+.aiModal:has(.familyDialogue)::backdrop{background:linear-gradient(90deg,transparent 24%,#0b2f2d85 60%)}
+.aiModal:has(.familyDialogue)>header{background:#11534f;color:white;padding:11px 19px}
+.aiModal:has(.familyDialogue)>header button{background:#ffffff17;color:white}
+.aiModal:has(.familyDialogue) .aiModalBody{padding:17px 21px}
+.familyDialogue{display:grid;gap:11px;font-size:18px;line-height:1.55;outline:none}
+.familyDialogue h3,.familyDialogue p{margin:0;line-height:1.5;color:inherit;font-size:inherit}
+.familyDialogue h3{font-size:21px}
+.familyDialogue .myLine{font-size:17px;color:#43635d;margin-bottom:8px}
+.myLine b{color:#126658;margin-right:10px}
+.familyFacts{background:#f4eddc;border-left:4px solid #bf8942;padding:11px 15px;border-radius:5px 10px 10px 5px;font-size:17px;display:grid;gap:4px}
+.familyFacts strong,.familyPrompt,.familyDialogue .familyLink{display:flex;gap:7px;align-items:center}
+.familyFacts strong,.familyFacts b{color:#7b501e}
+.familyPrompt{font-weight:bold;color:#116458}
+.familyDialogue button{font-size:17px;line-height:1.5;white-space:normal;padding:11px 15px;min-height:42px;height:auto;border-radius:10px}
+.familyDialogue .familyOption{scroll-margin-block:65px 15px;background:#fff;border:1px solid #a8c7bd;color:#153f39;text-align:left;justify-content:start;font-weight:500}
+.familyDialogue .familyOption:hover{background:#e2f4ec;border-color:#13725e}
+.familyDialogue .familyLink{color:#0c685c;justify-self:start;background:none;padding:3px 0;min-height:32px;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.familyDialogue .familyLink:hover{color:#0b443e}
+.familyDialogue .familyRepair{display:grid;gap:12px;color:#72401b}
+.familyDialogue details summary{cursor:pointer;color:#126458;font-weight:600}
+.familyDialogue textarea{display:block;width:100%;font:inherit;resize:vertical;padding:9px;border-radius:9px;border:1px solid #abc8bf;margin:10px 0}
+.familyDialogue [role=alert]{color:#994621}
+@media(max-width:900px),(orientation:portrait){
+ .aiModal:has(.familyDialogue) .aiModalBody{padding:14px}
+ .familyDialogue{gap:9px;font-size:17px}
+ .familyDialogue h3{font-size:19px}
+ .familyDialogue .familyFacts{padding:8px 11px;font-size:16px}
+ .familyDialogue .myLine{font-size:16px}
+ .familyDialogue .familyOption{line-height:1.4}
+ .familyDialogue .familyPrompt{font-size:16px}
+ .aiModal:has(.familyDialogue){scrollbar-width:thin;scrollbar-color:#77a89d #f2efe7}
+ .familyDialogue button{padding:9px 12px}
+}
+@media(max-height:590px) and (min-width:901px){.aiModal:has(.familyDialogue){max-height:96dvh}}
+
+.familyFrame{position:absolute;pointer-events:none;inset:0}
+.patrol[data-replying] .familyFrame{right:calc(min(620px,50vw) + 3vw)}
+@media(max-width:900px),(orientation:portrait){
+  .aiStudent:has(.patrol[data-replying]) .aiHeader{display:none}
+  .patrol[data-replying] .familyFrame{right:0;height:34dvh}
+  .aiModal:has(.familyDialogue){margin:34dvh auto 0;width:100%;max-height:66dvh;height:66dvh;border-radius:16px 16px 0 0}
+  .aiModal:has(.familyDialogue)::backdrop{background:transparent}
+  .aiModal:has(.familyDialogue)>header{padding:7px 15px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .patrol[data-replying] .familyFrame{height:100%;right:54vw}
+  .aiModal:has(.familyDialogue){margin:auto 1vw auto auto;width:53vw;height:auto;max-height:96dvh;border-radius:12px}
+}

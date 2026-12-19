@@ -35,9 +35,9 @@ export function Timeline({ r }: PanelProps) {
             ))}
             {i === 0 && s.inspected.length === layers.length && <p><b>核查摘要：</b>{summaryText}</p>}
             {i === 0 && s.revealed && <div className="note">{getFinding(s)}</div>}
-            {i === 1 && s.decision && <p>{planLabel(s.decision.plan)} · {conditionLabel(s.decision)}</p>}
+            {i === 1 && s.decision && <p>{planLabel(s.decision.plan, s.decision.verified)} · {conditionLabel(s.decision)}</p>}
             {i === 2 && s.bulletin && <p>市民答复：{s.bulletin}</p>}
-            {i === 3 && <p>急诊备案 M04 · {verdict(r)}</p>}
+            {i === 3 && <p>陈建国的备案 · {verdict(r)}</p>}
           </details>
         ))}
       </div>
@@ -231,6 +231,7 @@ export function Teacher(p: PanelProps & { present?: () => void }) {
             <button className="soft" onClick={() => act({ type: 'pause' })}>
               {s.paused ? <Play /> : <Pause />}{s.paused ? '继续' : '暂停'}
             </button>
+            <button className="soft restartCase" onClick={reset}><RotateCcw />重新开始</button>
           </div>
           <Progress step={s.step} />
           <TeacherAction {...p} />
@@ -239,8 +240,8 @@ export function Teacher(p: PanelProps & { present?: () => void }) {
           <MaterialsButton key={s.step} lesson={s} initial={byRoom[currentRoom(s)]}>随案资料</MaterialsButton>
           {s.step === 3 && (
             <div className="deskPaths">
-              {r.previous && <p>上轮 · {planLabel(r.previous.plan)}<b>{r.previous.verdict}</b></p>}
-              {s.decision && <p>本轮 · {planLabel(s.decision.plan)}<b>{verdict(r)}</b></p>}
+              {r.previous && <p>上轮 · {planLabel(r.previous.plan, r.previous.verified)}<b>{r.previous.verdict}</b></p>}
+              {s.decision && <p>本轮 · {planLabel(s.decision.plan, s.decision.verified)}<b>{verdict(r)}</b></p>}
             </div>
           )}
           {s.step === 3 ? (
@@ -255,7 +256,6 @@ export function Teacher(p: PanelProps & { present?: () => void }) {
               <Compare r={r} />
             </>
           )}
-          <button className="soft warning wide" onClick={reset}><RotateCcw />重开本轮</button>
         </section>
         <TeacherReview key={`${r.accepted}-${!!r.previous}-${s.step}`} {...p} />
       </div>
@@ -302,8 +302,8 @@ export function Archive({ r, student }: PanelProps) {
       <div className="archiveNotes">
         <section>
           <h3><BookOpenCheck />过程记录<small>已归档 · 18:00</small></h3>
-          {r.previous && <p>上轮：{planLabel(r.previous.plan)}，{r.previous.verdict}。</p>}
-          {s.decision && <p>本轮：{planLabel(s.decision.plan)}，M04 {verdict(r)}。</p>}
+          {r.previous && <p>上轮：{planLabel(r.previous.plan, r.previous.verified)}，{r.previous.verdict}。</p>}
+          {s.decision && <p>本轮：{planLabel(s.decision.plan, s.decision.verified)}，陈建国 {verdict(r)}。</p>}
           <details><summary>展开四步记录</summary><Compare r={r} /></details>
           <MaterialsButton lesson={s} initial="review">回看随案资料</MaterialsButton>
         </section>
@@ -343,7 +343,7 @@ export function Projection({ r, exit }: PanelProps & { exit: () => void }) {
           <>
             <section className="projectLead">
               <h1>小组质询 · 医保线上办理</h1>
-              <p>{planLabel(d.plan)}<b>{conditionLabel(d)}</b></p>
+              <p>{planLabel(d.plan, d.verified)}<b>{conditionLabel(d)}</b></p>
             </section>
             <div className="projectGrid">
               <section>
@@ -364,13 +364,15 @@ export function Projection({ r, exit }: PanelProps & { exit: () => void }) {
               </section>
               <section>
                 <h2><MessageSquareQuote />市民答复</h2>
-                <p>{s.step >= 2 ? `M04 · ${verdict(r)}` : modes[getService(s).service]}</p>
+                <p>{s.step >= 2 ? `陈建国 · ${verdict(r)}` : modes[getService(s).service]}</p>
                 <p>{s.bulletin ? anonymous(s.bulletin) : '等待提交答复'}</p>
               </section>
             </div>
-            <div className="challenge"><Scale />{d.verified
-              ? '如果核验条件不再成立，如何保障急诊市民的办理权益？'
-              : '没有有效受理号，哪些承诺仍能兑现？'}</div>
+            <div className="challenge"><Scale />{s.bulletin
+              ? s.receipt?'如果家属要据此筹钱，受理簿能证明什么？还有什么得等医保审核？'
+                :'如果陈建国听不清电话，怎样让他听懂进度，又能自己决定谁来代听？'
+              : d.verified?'如果核验条件不再成立，如何保障急诊市民的办理权益？'
+                :'没有有效受理号，哪些承诺仍能兑现？'}</div>
           </>
         ) : (
           <>

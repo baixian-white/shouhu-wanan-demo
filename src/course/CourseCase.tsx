@@ -230,7 +230,7 @@ function Teacher({r,send,studentUrl,epoch}: Props & {studentUrl:string;epoch:str
 export default function CourseCase({id}: {id:CourseId}) {
   const {snapshot,send,offline,error} = useStream<CourseRound,CourseAction>(`/api/course/${id}`,
     a => a.type === 'patch' ? a.value : undefined)
-  useEffect(() => {document.title = `守护皖安 · 演示版 | ${stories[id].short}`},[id])
+  useEffect(() => {document.title = `守护皖安${snapshot?.role === 'teacher' ? ' · 演示版' : ''} | ${stories[id].short}`},[id, snapshot?.role])
   if (!snapshot) return <main className="loading"><img src="./wan.svg" alt=""/>{error || (offline ? '正在重新连接课堂' : '正在进入现场')}</main>
   const props = {r:snapshot.round,send}
   return <>
