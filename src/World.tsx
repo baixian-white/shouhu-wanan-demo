@@ -493,7 +493,7 @@ export function World({
     </div>
     </div>
     {indoor && <aside ref={board} className="aiBoard civicBoard" aria-label="行动工作台" hidden={collapsed} inert={tray}>
-      <BoardTop time={ev.time} phase={ev.phase} read={read}>
+      <BoardTop time={ev.time} phase={p.phases[s.step]} read={read}>
         {(round.accepted || task) && <button title={taskLabel} aria-label={taskLabel} onClick={() => setTask(!task)}>
           {task ? <ArrowLeft size={16} /> : <ClipboardList size={16} />}{task ? '现场' : '记录'}
         </button>}

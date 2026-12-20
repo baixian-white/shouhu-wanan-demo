@@ -9,6 +9,12 @@
 .practiceQuestion button:hover,.practiceQuestion button[aria-pressed=true]{border-color:#12786c;background:#d9f3e8}
 .practiceQuestion aside{padding:10px 13px;background:#fff1dc;color:#783e1c;border-radius:9px}
 .practiceQuestion button.primary{background:#11594e;color:white;justify-content:center}
+.medicalReport{line-height:1.5;font-size:16px}
+.medicalReport dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:10px 0;padding:12px;background:#edf5ef;border-left:3px solid #147864}
+.medicalReport dt{font-weight:700;color:#13564e}
+.medicalReport dd{margin:0}
+.medicalReport dt:last-of-type,.medicalReport dd:last-of-type{color:#854409}
+.medicalReport small{color:#506663;font-size:15px}
 @media(max-width:540px){.practiceQuestion{gap:9px;font-size:17px}.practiceQuestion h3{font-size:19px}.practiceQuestion button{padding:10px}}
 
 .aiModal:has(.familyDialogue){width:min(620px,50vw);margin:auto 3vw auto auto;background:#fffdf7;border-radius:16px;color:#143d39;box-shadow:0 15px 50px #062b3040}

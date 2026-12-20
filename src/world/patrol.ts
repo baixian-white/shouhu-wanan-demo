@@ -278,7 +278,10 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
       renderer.render(scene,camera)
       return
     }
-    const dist=speaker?7.8:close?(s.close==='li'?6.6:9.2):
+    // Keep both review signs in view when there is no individual deployment station to follow.
+    const reviewing=room==='lab'&&s.hall.webReview
+    if(reviewing)focus.set(0,narrow?.55:2.05,2.7)
+    const dist=reviewing?Math.max(17.5,20/camera.aspect):speaker?7.8:close?(s.close==='li'?6.6:9.2):
       onShift?(narrow?17.6:13.65):narrow?13.7:11.8
     if(narrow&&(s.closing==='wait'||s.stop==='wu')){
       focus.x=(pos.x-3.37)/2
@@ -297,7 +300,8 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
       return
     }
     const waiting=narrow&&s.closing==='wait'
-    const eye=focus.clone().add(v(waiting?0:zoom?-.14*focus.x:-.19*pos.x,zoom?3.8:5.55,
+    const height=reviewing&&narrow?dist*.49:zoom?3.8:5.55
+    const eye=focus.clone().add(v(waiting||reviewing?0:zoom?-.14*focus.x:-.19*pos.x,height,
       waiting?Math.max(15,(pos.x+4.85)/(.68*camera.aspect)):dist))
     const blend=entered||reduce?1:1-Math.exp(-dt*5.1)
     camera.position.lerp(eye,blend);aim.lerp(focus,blend);camera.lookAt(aim)

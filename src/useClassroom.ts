@@ -6,6 +6,7 @@ import type { CourseProgress } from './alerts'
 type Snapshot<R> = {
   role: 'student' | 'teacher'
   studentUrl?: string
+  campusPractice?: boolean
   epoch: string
   seq: number
   round: R

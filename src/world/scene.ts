@@ -26,6 +26,7 @@ export type HallState = Pick<Service, 'closed' | 'service' | 'issued' | 'outcome
   parameters?: boolean
   authorization?: boolean
   passed?: boolean
+  webReview?: Round['lesson']['webReview']
   attempt?: Design | ''
   playback?: 'normal' | 'incident'
   replayTime?: number

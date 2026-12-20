@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FamilyMood } from './world/scene'
 import { FamilyDialogue } from './FamilyDialogue'
 import { Modal } from './CaseLayout'
-import { getService, type Lesson, type RecordReply } from './lesson'
+import { getService, reportLines, type Lesson, type RecordReply } from './lesson'
 import './practice.css'
 
 export type Checkpoint = 'test' | 'desk' | 'reply'
@@ -26,13 +26,13 @@ type Choice = [string, string?]
 type Question = { title:string; note:string; ask:string; choices:Choice[]; confirm:string }
 function question(id: Exclude<Checkpoint,'reply'>, s: Lesson): Question {
   if (id === 'test') return {
-    title:'技术验收台 · 复测老周的查询',
+    title:s.webReview ? '李工 · 医保查询复测报告' : '技术验收台 · 复测老周的查询',
     note:'查询含义保持不变。老周只收到了自己的记录，陈建国的记录已拦截。上线审批还在等签字。',
     ask:'李工问，交班时怎么写查询服务的状态？',
     choices:[
-      ['两项复测通过，立即恢复自助查询。','看一下审批栏。复测通过后，谁来批准恢复服务？'],
-      ['两项复测通过，查询仍暂停，等上线审批。'],
-      ['缺少陈建国的记录，退回重测。','周先生只查本人，也没有代查授权。再对照一下第二条的归属。'],
+      [reportLines.resume,'看一下审批栏。复测通过后，谁来批准恢复服务？'],
+      [reportLines.hold],
+      [reportLines.retry,'周先生只查本人，也没有代查授权。再对照一下第二条的归属。'],
     ],
     confirm:'提交验收记录',
   }
@@ -52,19 +52,34 @@ function question(id: Exclude<Checkpoint,'reply'>, s: Lesson): Question {
 
 export function PracticeQuestion({id,s,close,commit,draft,mood,record}:{id:Checkpoint;record:RecordReply;mood:(value:FamilyMood)=>void;s:Lesson;close:()=>void;commit:(value?:string)=>void;draft:string}){
   if(id==='reply')return <FamilyDialogue s={s} record={record} mood={mood} draft={draft} close={close} commit={commit}/>
-  return <PracticeCheck id={id} s={s} close={close} commit={commit}/>
+  return <PracticeCheck id={id} s={s} close={close} commit={commit} record={record}/>
 }
 
-function PracticeCheck({id,s,close,commit}:{id:'test'|'desk';s:Lesson;close:()=>void;commit:()=>void}){
-  const [pick,choose]=useState<number>()
+function PracticeCheck({id,s,close,commit,record}:{id:'test'|'desk';s:Lesson;close:()=>void;commit:()=>void;record:RecordReply}){
   const q=question(id,s)
+  const report=id==='test'&&!!s.webReview
+  const [pick,choose]=useState<number|undefined>(()=>report && s.replies?.report
+    ? q.choices.findIndex(([label])=>label===s.replies?.report?.last) : undefined)
   const feedback=pick===undefined?undefined:q.choices[pick][1]
   return <Modal title={q.title} close={close}>
     <section className="practiceQuestion">
-      <p><strong>{id==='test'?'复测记录与审批栏':'交班记录与受理簿'}</strong></p>
-      <p>{q.note}</p>
+      {report ? <div className="medicalReport">
+        <strong>17:50　医保自助查询 · 脱敏复测记录</strong>
+        <dl>
+          <dt>查询范围</dt><dd>输入仅作数据，查询条件仍为“仅本人”。</dd>
+          <dt>记录归属</dt><dd>周明收到本人记录。陈＊国未授权，该条未返回。</dd>
+          <dt>上线审批</dt><dd>负责人尚未签字，当前查询暂停。</dd>
+        </dl>
+        <small>本次只复测了老周的查询。历史影响范围仍在核查。</small>
+      </div> : <>
+        <p><strong>{id==='test'?'复测记录与审批栏':'交班记录与受理簿'}</strong></p>
+        <p>{q.note}</p>
+      </>}
       <h3>{q.ask}</h3>
-      {q.choices.map(([label],i)=><button key={label} aria-pressed={pick===i} onClick={()=>choose(i)}>
+      {q.choices.map(([label],i)=><button key={label} aria-pressed={pick===i} onClick={()=>{
+        choose(i)
+        if(report)record('report',label)
+      }}>
         <span aria-hidden>{'ABC'[i]}</span>{label}
       </button>)}
       {feedback&&<aside role="status">{feedback}</aside>}

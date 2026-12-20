@@ -3,18 +3,13 @@ import {
   ArrowRight, BookOpen, CheckCircle2, FileCheck2, Landmark,
   LockKeyhole, MessageSquareText, NotebookPen, ReceiptText, ScanSearch, Send, UsersRound,
 } from 'lucide-react'
-import { designs, events, getFinding, getService, outcomeDetails, priorityLine, replyTopics, type ReplyTopic, verification } from './lesson'
+import { designs, getFinding, getService, outcomeDetails, priorityLine, replyTopics, type ReplyTopic, verification } from './lesson'
 import type { Decision, Lesson, Plan } from './lesson'
 import type { Safety } from './lesson/journey'
 import { options, urgentRule } from './lesson/voices'
 import { MaterialsButton } from './Materials'
-import { PhaseProgress } from './CaseLayout'
 import { DesignReview, Investigation, InvestigationRecord, RestoreExample } from './Investigation'
 import { incidentBrief, modes, plans, planLabel, repeatsRoute, verdict, type PanelProps, type Round } from './round'
-
-export function Progress({ step }: { step: number }) {
-  return <PhaseProgress step={step} labels={events.map(event => event.phase)} />
-}
 
 export function Brief({ r }: { r: Round }) {
   const e = incidentBrief(r)
@@ -448,7 +443,9 @@ export function Compare({ r }: { r: Round }) {
       {s.decision && <DecisionRecord d={s.decision} />}
       {s.step >= 2 && (
         <div className="record">
+          {s.webReview && <p>校园活动报名复核 · {s.webReview === 'assigned' ? '待完成' : '已完成'}</p>}
           <b>双防线验收 · {s.designPassed ? '已通过' : '待完成'}</b>
+          {s.webReview && <p>{s.designPassed ? s.replies?.report?.last : s.webReview === 'released' ? '医保复测报告已发放' : '医保复测报告待发放'}</p>}
           {s.designFirst && <p>首次提交：{designs[s.designFirst]}</p>}
           <p>陈建国　{verdict(r)} {s.receipt?.time}</p>
           {s.bulletin && <p>市民答复：{s.bulletin}</p>}

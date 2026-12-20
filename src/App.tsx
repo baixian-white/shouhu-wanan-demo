@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { World, icons } from './World'
 import { plots, type SiteId } from './world/layout'
-import { getService, priorityLine, type RecordReply, type Action, type Design } from './lesson'
+import { events, getService, priorityLine, type RecordReply, type Action, type Design } from './lesson'
 import { PracticeQuestion, type Checkpoint } from './Practice'
 import PracticeBridge from './PracticeBridge'
 import { civicDesigns } from './practiceProtocol'
@@ -29,14 +29,15 @@ import type { FamilyMood, Room } from './world/scene'
 import { editionName, gate, newRound, type PanelProps, type Round } from './round'
 import { useClassroom, useStream } from './useClassroom'
 import { Archive, Projection, Teacher, TeacherAction, Timeline } from './Classroom'
-import { CaseHeader, Modal, Paused } from './CaseLayout'
-import { Progress } from './Student'
+import { CaseHeader, Modal, Paused, PhaseProgress } from './CaseLayout'
 import { cityIncidents, tierNames, tierOf, tiers, type CaseId, type Incident } from './alerts'
 import type { CourseId } from './course/stories'
 import type { AiRound } from './ai/lesson'
 
 type Panel = 'events' | 'timeline' | 'archive' | 'identity' | 'site' | null
 const empty = newRound()
+const classroomPhases = ['研判', '抉择', '实战', '反思']
+const standalonePhases = events.map(event => event.phase)
 const Closing = lazy(() => import('./Closing'))
 const FieldCase = lazy(() => import('./FieldCase'))
 const Arrival = lazy(() => import('./Arrival'))
@@ -83,7 +84,7 @@ function Civic() {
   const [selected, setSelected] = useState<SiteId | null>(['#civic','#civic-intro'].includes(location.hash) ? 'civic' : null)
   const [reviewEpoch,enterReview]=useState<string>()
   const [watchAgain,revisit]=useState(false)
-  const [overview,setOverview] = useState(false)
+  const [showOverview,setOverview] = useState(false)
   const [directStage,setDirectStage]=useState(location.hash==='#civic-stage')
   const [recap,setRecap] = useState(location.hash==='#civic-intro')
   useEffect(()=>{
@@ -117,6 +118,7 @@ function Civic() {
   const timer = useRef<number>(0)
   const scroll = useRef<HTMLDivElement>(null)
   const s = r.lesson
+  const overview = showOverview && !(s.step === 2 && s.webReview)
   const blocker = gate(r)
   const site = plots.find((p) => p.id === selected)
   const indoor = selected === 'civic'
@@ -143,12 +145,12 @@ function Civic() {
     if(!isTeacher&&!watchAgain&&!s.revision&&s.replies?.[topic]?.last!==value)send({type:'reply',topic,value})
   }
   function act(action: Action) {
-    if (action.type === 'next' && blocker) {
+    if ((action.type === 'next' || action.type === 'publishWeb') && blocker) {
       notify(blocker)
       return
     }
     if (!isTeacher && s.step === 2) {
-      if (action.type === 'design' && action.value === 'both') return ask('test')
+      if (action.type === 'acceptReport' || action.type === 'design' && action.value === 'both') return ask('test')
       if (action.type === 'issue' || action.type === 'relief') return ask('desk')
       if (action.type === 'bulletin') {setReplyDraft(action.value);return ask('reply')}
     }
@@ -217,12 +219,13 @@ function Civic() {
     setConfirm(null)
   }
   const props: PanelProps = {
+    phases: (s.step < 2 ? snapshot?.campusPractice : s.webReview) ? classroomPhases : standalonePhases,
     reserveFound: s.replies?.priority?.last===priorityLine,
     r,
     patch,
     act,
     notify,
-    advance: () => act({ type: 'next' }),
+    advance: () => act({ type: s.step === 1 && snapshot?.campusPractice ? 'publishWeb' : 'next' }),
     student,
     reset: () => setConfirm('reset'),
     replay: () => setConfirm('replay'),
@@ -397,7 +400,7 @@ function Civic() {
       {indoor ? <CaseHeader chapter="第三阶 · 案7" title="医保告警：最后的三十分钟"
         person={r.person} locked={!!s.initial} paused={s.paused || offline}
         change={person => patch({ person })} back={() => select(null)} archive={props.archive}>
-        <Progress step={s.step} />
+        <PhaseProgress step={s.step} labels={props.phases} />
       </CaseHeader> : <header className="topbar">
         <button className="brand" onClick={() => select(null)} aria-label="守护皖安，返回全景">
           <img src="./wan.svg" alt="" />
@@ -442,7 +445,7 @@ function Civic() {
           </button>
         </div>
       </header>}
-      {indoor && !recap && !s.paused && !offline && !panel && !checkpoint && s.step === 2 && s.decision &&
+      {indoor && !recap && !s.paused && !offline && !panel && !checkpoint && s.step === 2 && s.decision && !s.webReview &&
         <PracticeBridge key={snapshot.epoch} caseId={7} person={r.person} plan={s.decision.plan === 'query' ? 'A' : 'B'}
           current={civicDesigns.indexOf(safety.value)} labels={['参数化查询','服务端权限隔离']}
           locked={s.designPassed ? '双防线已验收，配置已锁定' : undefined}
@@ -588,7 +591,7 @@ function Civic() {
       </Modal>}
       {indoor && checkpoint && !offline && !s.paused && s.step===2 &&
         <PracticeQuestion id={checkpoint} record={recordReply} mood={setFamilyMood} s={s} draft={replyDraft} close={()=>ask(undefined)} commit={answer=>{
-          if(checkpoint==='test')send({type:'design',value:'both'})
+          if(checkpoint==='test')send(s.webReview ? {type:'acceptReport'} : {type:'design',value:'both'})
           if(checkpoint==='desk')send({type:getService(s).intake?'issue':'relief'})
           if(checkpoint==='reply'&&answer)send({type:'bulletin',value:answer})
           ask(undefined)

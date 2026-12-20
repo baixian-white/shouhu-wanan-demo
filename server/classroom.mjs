@@ -38,11 +38,12 @@ function json(res, status, data) {
 }
 
 export function classroom(storePath) {
+  const campusPractice = !!process.env.VITE_PRACTICE_URL
   const path = storePath && parse(storePath)
   const file = name => path && join(path.dir, `${path.name}-${name}.json`)
   const channels = new Map()
   const summary = () => Object.fromEntries(courseIds.map(id => [id, channels.get(`/api/course/${id}`).progress()]))
-  const civic = channel('/api/class', storePath, civicRules, () => ({ progress:summary() }))
+  const civic = channel('/api/class', storePath, civicRules, () => ({ progress:summary(), campusPractice }))
   channels.set('/api/class', civic)
   channels.set('/api/ai', channel('/api/ai', file('ai'), aiRules))
   for (const id of courseIds) {
