@@ -22,6 +22,8 @@ import { World, icons } from './World'
 import { plots, type SiteId } from './world/layout'
 import { getService, priorityLine, type RecordReply, type Action, type Design } from './lesson'
 import { PracticeQuestion, type Checkpoint } from './Practice'
+import PracticeBridge from './PracticeBridge'
+import { civicDesigns } from './practiceProtocol'
 import { availableRooms, currentRoom, switchGuard, type Safety } from './lesson/journey'
 import type { FamilyMood, Room } from './world/scene'
 import { editionName, gate, newRound, type PanelProps, type Round } from './round'
@@ -440,6 +442,11 @@ function Civic() {
           </button>
         </div>
       </header>}
+      {indoor && !recap && !s.paused && !offline && !panel && !checkpoint && s.step === 2 && s.decision &&
+        <PracticeBridge key={snapshot.epoch} caseId={7} person={r.person} plan={s.decision.plan === 'query' ? 'A' : 'B'}
+          current={civicDesigns.indexOf(safety.value)} labels={['参数化查询','服务端权限隔离']}
+          locked={s.designPassed ? '双防线已验收，配置已锁定' : undefined}
+          adopt={mask => setGuards(civicDesigns[mask])}/>}
       {indoor && (recap || !r.accepted && openedEpoch !== snapshot.epoch) ?
         <Suspense fallback={<div className="loading">正在进入政务大厅</div>}>
           <Arrival key={snapshot.epoch} paused={s.paused || offline || !!panel} finish={()=>{setOpenedEpoch(snapshot.epoch);setRecap(false)}}/>

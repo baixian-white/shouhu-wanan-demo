@@ -2,7 +2,7 @@ import { aiGate, checks, newAiRound, simulate } from '../src/ai/lesson.ts'
 import { validAdjustment } from '../src/round.ts'
 
 const teacherActions = new Set(['next', 'pause', 'replay', 'reset', 'review'])
-const studentActions = new Set(['see', 'initial', 'plan', 'decision', 'evidence', 'toggle', 'test', 'visit', 'stance', 'archive'])
+const studentActions = new Set(['see', 'initial', 'plan', 'decision', 'evidence', 'toggle', 'adopt', 'test', 'visit', 'stance', 'archive'])
 const sources = new Set([...checks, 'child', 'guide', 'chain', 'law'])
 const validPlan = plan => plan === 'strong' || plan === 'layered'
 const validLayers = layers => Number.isInteger(layers) && layers >= 0 && layers <= 7
@@ -105,6 +105,10 @@ function apply(role, r, action) {
       if (s.step !== 2 || s.evidence !== 3) return 409
       // Consecutive clicks may originate from the same rendered snapshot.
       return update({ layers: s.layers ^ action.bit, tested: false })
+    case 'adopt':
+      if (!validLayers(action.mask)) return 400
+      if (s.step !== 2 || s.evidence !== 3) return 409
+      return update({ layers: action.mask, tested: false })
     case 'test':
       if (!validLayers(action.layers)) return 400
       if (s.step !== 2 || s.evidence !== 3) return 409

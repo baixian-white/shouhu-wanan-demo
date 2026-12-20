@@ -65,6 +65,7 @@ export type AiAction =
   | { type: 'plan'; plan: AiPlan }
   | { type: 'evidence'; id: number; answer: string }
   | { type: 'toggle'; bit: 1 | 2 | 4 }
+  | { type: 'adopt'; mask: number }
   | { type: 'test'; layers: number }
   | { type: 'stance'; stance: 'keep' | 'revise' }
   | { type: 'patch'; value: Partial<AiRound> }

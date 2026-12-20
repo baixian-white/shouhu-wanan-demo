@@ -4,6 +4,7 @@ import {
   MessageCircle, RefreshCw, RotateCcw, Scale, Send, ShieldCheck,
 } from 'lucide-react'
 import { EventRecap, Modal } from '../CaseLayout'
+import PracticeBridge from '../PracticeBridge'
 import { PracticeLink } from '../ai/Steps'
 import type { CourseObject } from '../world/courseRooms'
 import { character, devices, indexOf } from './Scene'
@@ -145,6 +146,8 @@ export function Lab({r,send,active,pick}: Work) {
   const alternative = s.plan !== story.goodPlan
   return <>
     <h2>{s.plan} · {s.plan && story.plans[s.plan].label}</h2>
+    {s.plan && !s.paused && <PracticeBridge caseId={r.id} person={r.person} plan={s.plan}
+      current={s.mask} labels={story.actions.map(action => action.label)} adopt={mask => send({type:'adopt', mask})}/>}
     {r.id === 9 && <PracticeLink/>}
     {alternative && <p className="aiAlert">本轮按已提交方案推演。以下是对照措施，不能替代已作出的决定。</p>}
     <div className="aiSwitches">

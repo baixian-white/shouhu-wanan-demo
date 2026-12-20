@@ -8,12 +8,21 @@ const role = window.parent === window ? 'teacher' : 'student'
 const studentUrl = role === 'teacher' ? new URL('./', location.href).href : undefined
 if (studentUrl && !location.hash) history.replaceState(null, '', '#stage')
 
+// Restoring replies uses topic order, while students may answer in any order.
+// Compare the same fields and values as the server, preserving array order.
+function serializeRound(round) {
+  return JSON.stringify(round, (_, value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]))
+  })
+}
+
 const cases = {
   '/api/class': {
     ...civicRules,
     valid(round) {
-      const raw = JSON.stringify(round)
-      return JSON.stringify(restore(raw)) === raw
+      const raw = serializeRound(round)
+      return serializeRound(restore(raw)) === raw
     },
   },
   '/api/ai': aiRules,

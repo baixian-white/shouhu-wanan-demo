@@ -10,7 +10,7 @@ export type CourseRound = ReturnType<typeof fresh>
 export type CourseAction =
   | { type: 'next' | 'pause' | 'replay' | 'reset' | 'initial' | 'decision' | 'visit' | 'archive' }
   | { type: 'see' | 'toggle'; bit: number }
-  | { type: 'test'; mask: number }
+  | { type: 'test' | 'adopt'; mask: number }
   | { type: 'plan'; plan: Plan }
   | { type: 'stance'; stance: 'keep' | 'revise' }
   | { type: 'patch'; value: Partial<CourseRound> }
@@ -125,6 +125,10 @@ export function courseRules(id: CourseId) {
       case 'toggle':
         if (s.step !== 2 || ![1,2,4].includes(a.bit)) return 409
         return update({mask:s.mask ^ a.bit, tested:false})
+      case 'adopt':
+        if (!mask(a.mask)) return 400
+        if (s.step !== 2) return 409
+        return update({mask:a.mask, tested:false})
       case 'test':
         if (s.step !== 2 || a.mask !== s.mask || s.tested) return 409
         return update({tested:true, attempts:s.attempts + 1, firstMask:s.firstMask ?? s.mask})

@@ -4,6 +4,7 @@ import {
   FileCheck2, FileSearch, GitBranch, LampDesk, LockKeyhole, MessageCircle, NotebookPen, RefreshCw, Scale, Send, ShieldCheck,
 } from 'lucide-react'
 import { EventRecap } from '../CaseLayout'
+import PracticeBridge from '../PracticeBridge'
 import { checks, simulate, type AiPlan } from './lesson'
 import type { AiObject } from '../world/aiRooms'
 import type { Material } from './Materials'
@@ -157,7 +158,7 @@ export function Trial({ r }: Pick<Props, 'r'>) {
 }
 
 export function PracticeLink({ teacher = false }: { teacher?: boolean }) {
-  return <a className={`aiPracticeLink wide ${teacher ? 'soft' : 'primary'}`}
+  return <a className="aiPracticeLink wide soft"
     href={practiceUrl} target="_blank" rel="noopener noreferrer" title="在新标签页打开大模型安全交互系统">
     <span>{teacher ? '已推送' : '教师推送'}</span>
     进入大模型安全交互系统<ExternalLink aria-hidden="true" />
@@ -169,6 +170,9 @@ export function Lab(props: Work) {
   const s = r.lesson
   const station = guards.find(g => g.id === active)
   return <>
+    {s.plan && !s.paused && <PracticeBridge caseId={8} person={r.person} plan={s.plan === 'strong' ? 'A' : 'B'}
+      current={s.layers} labels={guards.map(guard => guard.label)} locked={s.evidence !== 3 ? '待核对两项证据后采纳' : undefined}
+      adopt={mask => send({type:'adopt', mask})}/>}
     {!s.paused && <PracticeLink />}
     <p className="aiCaption">本地仿真 · 皖知 1.0 / 固定模型、案例与输入</p>
     {station && s.evidence !== 3 && <p className="aiQuote">{station.label}：{station.trace}。待两项证据判定后接入。</p>}
