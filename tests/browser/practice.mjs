@@ -106,6 +106,23 @@ async function exercise(context, service, practiceUrl) {
   await school.evaluate(image => image.decode())
   await home.getByText('莫让屠龙少年成为恶龙', { exact: true }).waitFor()
   assert.ok(await school.isVisible())
+  for (const [role, username, url] of [
+    ['教师', 'teacher1', service.teacherUrl],
+    ['学生', 'student1', service.studentUrl],
+    ['演示', 'yanshi', `${service.teacherUrl}#stage`],
+  ]) {
+    await click(home, `${role}登录`)
+    await home.locator('input[name="username"]').fill(username)
+    await home.getByLabel('密码', { exact: true }).fill('123456')
+    await click(home, '登录')
+    const scene = home.getByRole('link', { name: '进入情景平台', exact: true })
+    assert.equal(await scene.getAttribute('href'), url)
+    assert.equal(await home.getByRole('link', { name: '思政案例库', includeHidden: true }).count(), 0)
+    if (role !== '演示') {
+      await click(home, `${role} ${username}，账号菜单`)
+      await click(home, '退出登录')
+    }
+  }
   await home.getByRole('link', { name: '进入实战平台', exact: true }).click()
   await home.waitForURL(practiceUrl + 'practice')
   await home.locator('.wa-task').last().waitFor()
