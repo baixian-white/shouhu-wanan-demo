@@ -8,7 +8,6 @@ import { Reader } from './Materials'
 import { Talk } from './Talk'
 import { CitizenScreen, opinions, speakers } from './Story'
 import { handover, ledger } from './Practice'
-import { CivicTransfer } from './CivicTransfer'
 import { failedTest, type Safety } from './lesson/journey'
 import { InitialWork, InitialRecord, DecisionRecord, TeamWork, PriorityCheck } from './Student'
 import { Investigation, InvestigationRecord } from './Investigation'
@@ -45,8 +44,7 @@ export default function FieldCase({p,safety,blocked,familyMood,timeline,recap,ov
   const handled=!!s.receipt||s.relief
   const lab=practice&&workplace==='lab'
   const clinic=practice&&!lab
-  const transfer=lab&&!!s.webReview&&!s.designPassed
-  const labStop=s.designPassed||transfer?undefined:!parameters?'parameters':!authorization?'authorization':'test'
+  const labStop=s.designPassed?undefined:!parameters?'parameters':!authorization?'authorization':'test'
   const clinicStop=s.bulletin?undefined:handled?'family':s.checked?'desk':heard?'terminal':'family'
   const failed=guard&&guard!=='both'&&guard===s.designLast?guard:undefined
   const permitted=s.scope==='limited'||s.scope==='narrowed'
@@ -141,7 +139,7 @@ export default function FieldCase({p,safety,blocked,familyMood,timeline,recap,ov
     speaker:speaker!==undefined?speakers[speaker]:undefined,
     hall:{...getService(s),walking:true,familyMood,view:room,queue:3,time:sceneTime,confirmed:s.revealed,
       reserveCheck:visit?(sheet==='reserve'||reserve?Math.min(reserve+1,3):0):0,
-      parameters,authorization,attempt:s.designLast,passed:s.designPassed,webReview:s.webReview,
+      parameters,authorization,attempt:s.designLast,passed:s.designPassed,
       active:conversation??(replying?'family':meeting&&speaker!==undefined?speakers[speaker]:view!==undefined?station[view]:undefined),
       inquiry:permitted?{inspected:s.inspected,phase:s.revealed?'confirmed':firstMissing<0?'incident':'boundary'}:undefined,
       plan:s.decision?.plan,verified:s.decision?.verified,decided:!!s.decision,playback:normal?'normal':'incident'},
@@ -202,7 +200,7 @@ export default function FieldCase({p,safety,blocked,familyMood,timeline,recap,ov
   return <section className="arrival patrol" aria-label={places[room]} data-room={room} data-replying={replying||undefined} inert={paused}>
     <div className="familyFrame" aria-hidden="true"/>
     <canvas inert={!!sheet} tabIndex={0} ref={canvas} aria-label={places[room]+'三维场景'}/>
-    {failure&&!(practice&&s.webReview)&&<div className="arrFlat">三维画面加载失败 <button onClick={overview}>打开全景工作台</button></div>}
+    {failure&&<div className="arrFlat">三维画面加载失败 <button onClick={overview}>打开全景工作台</button></div>}
     <div className="fieldHud" hidden={replying} inert={!!sheet}>
       <div className="arrTime"><Clock3 size={17}/>{sceneTime}<span>{places[room]}</span></div>
       <div className="fieldTools">
@@ -227,8 +225,7 @@ export default function FieldCase({p,safety,blocked,familyMood,timeline,recap,ov
       {lab&&guard&&guard!=='both'&&!failed&&<button onClick={()=>act({type:'design',value:guard})}>先验这一项</button>}
       <button onClick={changeWorkplace}>{travel}</button>
     </div>}
-    {transfer&&free&&<CivicTransfer r={r} act={act} paused={paused}/>}
-    {practice&&free&&!stop&&!transfer&&<section className="fieldLine storySpeech">
+    {practice&&free&&!stop&&<section className="fieldLine storySpeech">
       <b>{lab?'李工 · 双防线验收通过':'陈晓雨 · 已收到答复'}</b>
       <p>{lab?'老周只能看到自己的记录，陈建国的那条已经拦下了。自助查询仍暂停，等上线审批。':
         s.receipt?'“爸，受理单我替你收好啦。咱们等医保窗口的消息。”':
@@ -330,9 +327,9 @@ export default function FieldCase({p,safety,blocked,familyMood,timeline,recap,ov
             <button className="primary wide" onClick={close}>继续现场任务</button>
             {s.step===0&&permitted&&<button className="soft wide" onClick={()=>{enterTech(!technical);show(undefined);speak(undefined);close()}}>{technical?'回政务服务大厅':'前往技术值班室'}</button>}
             {meeting&&canSearch&&joined&&<button className="soft wide" onClick={search}>回大厅听听吴阿姨怎么说</button>}
-            {practice&&!transfer&&<button className="soft wide" onClick={changeWorkplace}>{travel}</button>}
+            {practice&&<button className="soft wide" onClick={changeWorkplace}>{travel}</button>}
             {!practice&&visit&&<button className="soft wide" onClick={backToMeeting}>返回会商室</button>}
-            {!(practice&&s.webReview)&&<button className="soft wide" onClick={overview}>切换全景工作台</button>}
+            <button className="soft wide" onClick={overview}>切换全景工作台</button>
           </>}
         </div>
       </div>

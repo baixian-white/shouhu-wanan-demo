@@ -2,10 +2,8 @@ import { layers, priorityLine, reduceLesson } from '../src/lesson/index.ts'
 import { gate, newRound, repeatsRoute, validAdjustment, verdict } from '../src/round.ts'
 import { fillExample, prefill } from './demo.mjs'
 
-const teacherActions = new Set(['next', 'publishWeb', 'releaseReport', 'reveal', 'pause', 'reset', 'replay', 'review'])
+const teacherActions = new Set(['next', 'reveal', 'pause', 'reset', 'replay', 'review'])
 const studentActions = new Set([
-  'returnWeb',
-  'acceptReport',
   'reply',
   'initial',
   'scope',
@@ -72,7 +70,7 @@ function apply(role, r, action) {
   const s = r.lesson
   if (role === 'student' && (!r.accepted || s.paused)) return 409
   if (action.type === 'reset') return { ...newRound(), person: r.person }
-  if ((action.type === 'next' || action.type === 'publishWeb') && gate(r)) return 409
+  if (action.type === 'next' && gate(r)) return 409
   if (action.type === 'review') {
     const { adjustment, feedback } = action
     if (!validAdjustment(adjustment) || typeof feedback !== 'string') return 400

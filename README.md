@@ -51,10 +51,6 @@ npm run dev
 
 ## 九案实战联动
 
-第 7 案四步联动在相邻的 `llmsafety-ui` 目录运行 `npm run dev:classroom`，打开 [第 7 案同屏](http://127.0.0.1:5638/#civic-stage)。17:50 的校园活动报名复核只交换一次性标识、就绪和完成事件；教师发放独立的医保复测报告后，学生仍要作出验收判断、核对受理簿并交付家属答复。回归验证：在本项目运行 `node --experimental-strip-types tests/browser/civic-linked.mjs`（医保专岗），追加 `mobile shared` 验证手机端综合门户转复核。使用临时端口与内存课堂。
-
-### 独立启动与其他案例
-
 在 `llmsafety-ui` 同时运行 `npm run dev`。教师发布第三步后，学生可在「进入实战平台」打开本案防护工作台，比较配置并带回方案。在情景端确认采纳后仍须现场复测，再由教师推进反思；案 8 须先完成两道证据题，案 7 已验收的配置不可替换。未启动实战端时可关闭弹窗，继续原有情景任务。
 
 开发默认实战地址为 `http://127.0.0.1:5173/`，静态发布默认同源站点根路径。更改时设置情景端 `VITE_PRACTICE_URL`，实战端 `VITE_SCENE_URL` 指向教师同屏入口、`VITE_SCENE_STUDENT_URL` 指向学生端。生产环境需允许两站点相互嵌入所需的 iframe 来源。案 8 从实战入口或 `?source=practice#ai-stage` 打开时直达科技馆。

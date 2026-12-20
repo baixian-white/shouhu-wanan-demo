@@ -1,5 +1,5 @@
 import { editionName, planLabel, repeatsRoute, verdict, type Round } from '../round.ts'
-import { replyTopics, reportLines, type ReplyTopic, type Lesson } from './index.ts'
+import { replyTopics, type ReplyTopic, type Lesson } from './index.ts'
 import { designs, diagnoses, events, getFinding, layers, scopes, verification } from './story.ts'
 
 export const assessmentNotice = '演示不计入教学成绩 · 教学模拟数据 / 智能初评结果须经教师复核'
@@ -39,10 +39,7 @@ export function scoreRound(r: Round) {
   const input = /输入|指令|查询含义|查询语义/.test(reason)
   const queryFault = input && (diagnosis?.kind === 'sql' || diagnosis?.kind === 'both')
   const accessFault = ownership && (diagnosis?.kind === 'auth' || diagnosis?.kind === 'both')
-  const corrected = s.webReview ? s.replies?.report?.first !== reportLines.hold : s.designFirst !== 'both'
-  const technicalEvidence = s.webReview
-    ? corrected ? '修正判断，区分复测与上线审批' : '首次判断区分复测与上线审批'
-    : corrected ? '补齐双防线后通过' : '首次通过双防线验收'
+  const corrected = s.designFirst !== 'both'
   const distinct = initial && initial.fact.replace(/[\s，。]/g, '') !== initial.unknown.replace(/[\s，。]/g, '') &&
     /告警|反馈|来电|反映|投诉|称|显示|M0[12]|记录/.test(initial.fact) &&
     /待核|待查|确认|核实|核对|是否|范围|归属|原因|影响|查明/.test(initial.unknown)
@@ -69,7 +66,7 @@ export function scoreRound(r: Round) {
       [s.inspected.length === layers.length ? 15 : 0, '三层记录核对完毕'],
       [queryFault ? 20 : 0, '以查询含义改变辨明 SQL 注入'],
       [accessFault ? 20 : 0, '辨明服务端越权与归属核验缺陷'],
-      [s.designPassed ? (corrected ? 20 : 30) : 0, technicalEvidence],
+      [s.designPassed ? (corrected ? 20 : 30) : 0, corrected ? '补齐双防线后通过' : '首次通过双防线验收'],
       [transfer && /验收|回退|复测|反例|交接/.test(revision) ? 15 : 0, '反思涉及跨场景验收或交接'],
     ),
     dimension('社会责任',
@@ -103,7 +100,7 @@ function review(r: Round) {
 export function assessment(r: Round) {
   const s = r.lesson
   const { initial, diagnosis, decision, revision, designFirst, receipt } = s
-  if (!revision || !initial || !diagnosis?.kind || !decision || !s.designPassed) return null
+  if (!revision || !initial || !diagnosis?.kind || !decision || !designFirst) return null
   const { dimensions, total, final, level } = scoreRound(r)
   const { status, adjustment, feedback } = review(r)
   return [
@@ -128,17 +125,14 @@ export function assessment(r: Round) {
     `不同意见：${decision.minority || '无'}`,
     '',
     '三、17:50 技术验收与市民答复',
-    ...(designFirst ? [`首次提交：${designs[designFirst]}。最终验收：${designs.both}。`] : [
-      'Web 实战：校园活动报名复核已完成。',
-      `医保验收初判：${s.replies?.report?.first}　交班结论：${s.replies?.report?.last}`,
-    ]),
+    `首次提交：${designs[designFirst]}。最终验收：${designs.both}。`,
     `M04：${verdict(r)}${receipt ? ` · ${receipt.id} · ${receipt.time}` : ''}`,
     `市民答复：${s.bulletin}`,
     '',
     '四、18:00 个人反思',
     ...(Object.keys(replyTopics) as ReplyTopic[]).flatMap(topic=>{
       const reply=s.replies?.[topic]
-      return reply && topic !== 'report' ? [replyTopics[topic][1]+'　第一次：'+reply.first,...(reply.last!==reply.first?['后来：'+reply.last]:[])] : []
+      return reply ? [replyTopics[topic][1]+'　第一次：'+reply.first,...(reply.last!==reply.first?['后来：'+reply.last]:[])] : []
     }),
     ...(r.previous ? [`上轮：${planLabel(r.previous.plan, r.previous.verified)}，${r.previous.verdict}`] : []),
     revision,

@@ -7,8 +7,8 @@ import {
 import { editionName, gate, modes, planLabel, verdict, type PanelProps, type Round } from './round'
 import { events, getFinding, getService, layers, summaryText, verification } from './lesson'
 import { assessment, assessmentNotice, levelRule, scoreCSV, scoreRound } from './lesson/scoring'
-import { Brief, Compare, conditionLabel } from './Student'
-import { EditionBadge, PhaseProgress } from './CaseLayout'
+import { Brief, Compare, conditionLabel, Progress } from './Student'
+import { EditionBadge } from './CaseLayout'
 import { QueryComparison } from './Investigation'
 import { MaterialsButton } from './Materials'
 import { currentRoom } from './lesson/journey'
@@ -18,7 +18,7 @@ import './teacher.css'
 type Scores = ReturnType<typeof scoreRound>
 const signed = (v: number) => v > 0 ? `+${v}` : `${v}`
 
-export function Timeline({ r, phases }: PanelProps) {
+export function Timeline({ r }: PanelProps) {
   const s = r.lesson
   return (
     <section>
@@ -26,7 +26,7 @@ export function Timeline({ r, phases }: PanelProps) {
       <div className="timeline">
         {events.slice(0, s.step + 1).map((e, i) => (
           <details key={i} open={i === s.step}>
-            <summary><time>{e.time}</time>{phases[i]} · {e.title}</summary>
+            <summary><time>{e.time}</time>{e.phase} · {e.title}</summary>
             <b>{e.source}</b>
             <p>{e.body}</p>
             <p className="subtle">{e.note}</p>
@@ -36,8 +36,6 @@ export function Timeline({ r, phases }: PanelProps) {
             {i === 0 && s.inspected.length === layers.length && <p><b>核查摘要：</b>{summaryText}</p>}
             {i === 0 && s.revealed && <div className="note">{getFinding(s)}</div>}
             {i === 1 && s.decision && <p>{planLabel(s.decision.plan, s.decision.verified)} · {conditionLabel(s.decision)}</p>}
-            {i === 2 && s.webReview && <p>校园活动报名复核：{s.webReview === 'assigned' ? '待完成' : '已完成'}。
-              医保复测报告：{s.designPassed ? s.replies?.report?.last : s.webReview === 'released' ? '待验收。' : '待发放。'}</p>}
             {i === 2 && s.bulletin && <p>市民答复：{s.bulletin}</p>}
             {i === 3 && <p>陈建国的备案 · {verdict(r)}</p>}
           </details>
@@ -189,20 +187,16 @@ export function ReviewForm({ r, scores, archived, patch, act }: {
   )
 }
 
-export function TeacherAction({ r, act, advance, replay, phases }: PanelProps) {
+export function TeacherAction({ r, act, advance, replay }: PanelProps) {
   const s = r.lesson
   const next = events[s.step + 1]
   return s.step === 0 && !s.revealed ? (
     <button className="primary wide" disabled={s.paused || !s.diagnosis} onClick={() => act({ type: 'reveal' })}>
       <Megaphone />确认并发布调查结论
     </button>
-  ) : s.step === 2 && (s.webReview === 'assigned' || s.webReview === 'returned') ? (
-    <button className="primary wide" disabled={s.paused || s.webReview !== 'returned'} onClick={() => act({ type: 'releaseReport' })}>
-      <FileText />恢复现场 · 发放验收报告
-    </button>
   ) : next ? (
     <button className="primary wide" disabled={!!gate(r)} onClick={advance}>
-      <Megaphone />发布 {next.time} · {phases[s.step + 1]}
+      <Megaphone />发布 {next.time} · {next.phase}
     </button>
   ) : (
     <button className="primary wide" disabled={s.paused} onClick={replay}>
@@ -233,13 +227,13 @@ export function Teacher(p: PanelProps & { present?: () => void }) {
           </div>
           <div className="clockRow">
             <time>{events[s.step].time}</time>
-            <span>{s.paused ? '已暂停' : p.phases[s.step]}</span>
+            <span>{s.paused ? '已暂停' : events[s.step].phase}</span>
             <button className="soft" onClick={() => act({ type: 'pause' })}>
               {s.paused ? <Play /> : <Pause />}{s.paused ? '继续' : '暂停'}
             </button>
             <button className="soft restartCase" onClick={reset}><RotateCcw />重新开始</button>
           </div>
-          <PhaseProgress step={s.step} labels={p.phases} />
+          <Progress step={s.step} />
           <TeacherAction {...p} />
           <p className="deskStatus" aria-live="polite">{s.revision ? '本轮已归档' : blocker || '本阶段已就绪'}</p>
           <Brief r={r} />
@@ -289,12 +283,12 @@ export function ScoreProfile({ r, scores }: { r: Pick<Round, 'reviewed' | 'adjus
   )
 }
 
-export function Archive({ r, student, phases }: PanelProps) {
+export function Archive({ r, student }: PanelProps) {
   const s = r.lesson
   if (!s.revision) return (
     <section className="archivePending aiRecord">
       <div className="metaLine"><b>医保线上办理 · {r.person}</b><span>{r.accepted ? '进行中' : '待接收'}</span></div>
-      <PhaseProgress step={s.step} labels={phases} />
+      <Progress step={s.step} />
       <Compare r={r} />
       <button className="primary wide" onClick={student}>进入医保案<ArrowRight /></button>
       <Exports r={r} />
@@ -323,7 +317,7 @@ export function Archive({ r, student, phases }: PanelProps) {
   )
 }
 
-export function Projection({ r, exit, phases }: PanelProps & { exit: () => void }) {
+export function Projection({ r, exit }: PanelProps & { exit: () => void }) {
   const s = r.lesson
   const d = s.decision
   const finding = getFinding(s)
@@ -344,7 +338,7 @@ export function Projection({ r, exit, phases }: PanelProps & { exit: () => void 
           <span><MonitorPlay size={21} />匿名课堂投屏 · 教学模拟数据</span>
           <b>{s.paused ? '课堂已暂停' : `${events[s.step].time} / 18:00`}</b>
         </div>
-        <PhaseProgress step={s.step} labels={phases} />
+        <Progress step={s.step} />
         {d ? (
           <>
             <section className="projectLead">
@@ -360,7 +354,6 @@ export function Projection({ r, exit, phases }: PanelProps & { exit: () => void 
               </section>
               <section>
                 <h2><ShieldCheck />技术验收</h2>
-                {s.webReview && <p>校园 Web 练习 · {s.webReview === 'assigned' ? '待完成' : '已完成'}</p>}
                 <p>{s.designPassed ? '双防线验收通过，待上线审批' : '尚未通过，不得上线'}</p>
                 {(['parameters', 'authorization'] as const).map((key, i) => (
                   <div className="defense" key={key}>

@@ -10,7 +10,6 @@ export type Receipt = { id: string; time: string }
 
 export const replyTopics = {
   priority: [1,'赵师傅 · 急件依据'], phone: [1,'陈晓雨 · 检查前回电'],
-  report: [2,'李工 · 查询恢复判断'],
   family: [2,'陈晓雨 · 办理进度'], familyFollow: [2,'陈晓雨 · 后续安排'], father: [2,'陈建国 · 信息告知'],
   read: [3,'吴阿姨 · 短信'], call: [3,'赵师傅 · 换班'],
   answer: [3,'老周 · 查询范围'], follow: [3,'老周 · 后续联系'],
@@ -18,11 +17,6 @@ export const replyTopics = {
 export type ReplyTopic = keyof typeof replyTopics
 export type RecordReply = (topic:ReplyTopic, line:string)=>void
 export const priorityLine='按急诊记录报请核准，另外两件安排回告'
-export const reportLines = {
-  resume: '两项复测通过，立即恢复自助查询。',
-  hold: '两项复测通过，查询仍暂停，等上线审批。',
-  retry: '缺少陈建国的记录，退回重测。',
-}
 
 export type Lesson = {
   replies?: Partial<Record<ReplyTopic,{first:string;last:string}>>
@@ -34,7 +28,6 @@ export type Lesson = {
   diagnosis: Diagnosis | null
   revealed: boolean
   decision: Decision | null
-  webReview?: 'assigned' | 'returned' | 'released' | 'accepted'
   designFirst: Design | ''
   designLast: Design | ''
   designPassed: boolean
@@ -47,7 +40,6 @@ export type Lesson = {
 
 export type Action =
   | { type:'reply'; topic:ReplyTopic; value:string }
-  | { type: 'publishWeb' | 'returnWeb' | 'releaseReport' | 'acceptReport' }
   | { type: 'next' | 'pause' | 'check' | 'issue' | 'relief' | 'reveal' | 'replay' | 'reset' }
   | { type: 'initial'; value: Initial }
   | { type: 'scope'; value: 'full' | 'limited' }
@@ -108,9 +100,6 @@ export function nextBlocker(state: Lesson): string | null {
   }
   if (state.step === 1 && !state.decision) return '等待小组提交处置方案'
   if (state.step === 2) {
-    if (state.webReview === 'assigned') return '等待学生完成校园 Web 练习并返回'
-    if (state.webReview === 'returned') return '学生已返回，待教师发放医保复测报告'
-    if (state.webReview && !state.designPassed) return '等待学生提交医保验收记录'
     if (!state.designPassed) return '等待双防线技术验收'
     if (!state.checked) return '等待核对陈建国的受理状态'
     if (!state.receipt && !state.relief) return getService(state).intake ? '等待发放受理号' : '等待登记线下应急复核'
@@ -135,24 +124,11 @@ export function reduceLesson(state: Lesson, action: Action): Lesson {
       const {topic,value}=action
       if (!Object.hasOwn(replyTopics,topic) || replyTopics[topic][0]!==state.step || !text(value,150)) return state
       if ((state.step===1 && state.decision) || (state.step===2 && state.bulletin) || state.revision) return state
-      if (topic === 'report') {
-        if (state.webReview !== 'released' || state.designPassed || !Object.values(reportLines).includes(value)) return state
-      } else if (state.step === 2 && state.webReview && !state.designPassed) return state
       const prior=state.replies?.[topic]
       return {...state,replies:{...state.replies,[topic]:{first:prior?.first??value,last:value}}}
     }
     case 'next':
       return nextBlocker(state) ? state : { ...state, step: state.step + 1 }
-    case 'publishWeb':
-      return state.step === 1 && !nextBlocker(state) ? { ...state, step: 2, webReview: 'assigned' } : state
-    case 'returnWeb':
-      return state.step === 2 && state.webReview === 'assigned' ? { ...state, webReview: 'returned' } : state
-    case 'releaseReport':
-      return state.step === 2 && state.webReview === 'returned' ? { ...state, webReview: 'released' } : state
-    case 'acceptReport':
-      if (state.step !== 2 || state.webReview !== 'released' || state.designPassed ||
-          state.replies?.report?.last !== reportLines.hold) return state
-      return { ...state, webReview: 'accepted', designPassed: true }
     case 'pause':
       return { ...state, paused: !state.paused }
     case 'initial': {
@@ -190,13 +166,12 @@ export function reduceLesson(state: Lesson, action: Action): Lesson {
     }
     case 'design': {
       const value = action.value
-      if (state.step !== 2 || state.webReview || state.designPassed || state.designLast === value ||
+      if (state.step !== 2 || state.designPassed || state.designLast === value ||
           typeof value !== 'string' || !Object.hasOwn(designs, value)) return state
       return { ...state, designFirst: state.designFirst || value, designLast: value, designPassed: value === 'both' }
     }
     case 'check':
-      return state.step === 2 && !state.checked && (!state.webReview || state.designPassed)
-        ? { ...state, checked: true } : state
+      return state.step === 2 && !state.checked ? { ...state, checked: true } : state
     case 'issue':
     case 'relief': {
       if (state.step !== 2 || !state.checked || state.receipt || state.relief) return state
@@ -232,12 +207,6 @@ export function restoreLesson(raw: unknown): Lesson {
     if (!Number.isInteger(data.step) || data.step < 0 || data.step >= events.length) return createLesson()
     if (!Array.isArray(data.inspected) || data.inspected.length > layers.length) return createLesson()
     let state = createLesson()
-    function restoreReply(topic: ReplyTopic) {
-      const reply = data.replies?.[topic]
-      if (!reply) return
-      state = reduceLesson(state, { type: 'reply', topic, value: reply.first })
-      state = reduceLesson(state, { type: 'reply', topic, value: reply.last })
-    }
     if (data.initial) state = reduceLesson(state, { type: 'initial', value: data.initial })
     if (data.scope === 'denied' || data.scope === 'narrowed')
       state = reduceLesson(state, { type: 'scope', value: 'full' })
@@ -247,18 +216,14 @@ export function restoreLesson(raw: unknown): Lesson {
     if (data.diagnosis) state = reduceLesson(state, { type: 'diagnosis', value: data.diagnosis })
     if (data.revealed === true) state = reduceLesson(state, { type: 'reveal' })
     for (let step = 1; step <= data.step; step++) {
-      state = reduceLesson(state, { type: step === 2 && data.webReview ? 'publishWeb' : 'next' })
+      state = reduceLesson(state, { type: 'next' })
       if (state.step !== step) return createLesson()
-      if (step === 2 && data.webReview) {
-        if (data.webReview !== 'assigned') state = reduceLesson(state, { type: 'returnWeb' })
-        if (data.webReview === 'released' || data.webReview === 'accepted') {
-          state = reduceLesson(state, { type: 'releaseReport' })
-          restoreReply('report')
-          if (data.webReview === 'accepted') state = reduceLesson(state, { type: 'acceptReport' })
-        }
-      }
       for (const topic of Object.keys(replyTopics) as ReplyTopic[]) {
-        if (topic !== 'report' && replyTopics[topic][0] === step) restoreReply(topic)
+        const reply=data.replies?.[topic]
+        if (reply && replyTopics[topic][0]===step) {
+          state=reduceLesson(state,{type:'reply',topic,value:reply.first})
+          state=reduceLesson(state,{type:'reply',topic,value:reply.last})
+        }
       }
       if (step === 1 && data.decision) state = reduceLesson(state, { type: 'decision', value: data.decision })
       if (step === 2) {

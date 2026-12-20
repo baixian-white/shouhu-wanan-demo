@@ -46,7 +46,6 @@ export function newRound() {
 
 export type Round = ReturnType<typeof newRound>
 export type PanelProps = {
-  phases: string[]
   reserveFound: boolean
   r: Round
   patch: (p: Partial<Round>) => void
@@ -88,13 +87,6 @@ export function incidentBrief(r: Round) {
     ...event, source: '应急研判会议室', title: '处置方案已提交',
     body: `${planLabel(s.decision.plan, s.decision.verified)}。${service.intake ? `${modes[service.service]}通道已开启。` : '通道条件未满足，暂停发号。'}`,
   }
-  if (s.step === 2 && s.webReview && !s.designPassed) return {
-    ...event, source: '李工 · 技术验收室', title: '医保查询可以恢复了吗？',
-    body: s.webReview === 'assigned' ? '学生正在复核校园活动报名记录。医保复测由李工另行完成。'
-      : s.webReview === 'returned' ? '学生已回到现场。发放医保报告前，先问：校园练习能证明医保查询安全吗？'
-      : '李工已提交医保复测记录。请学生对照报告与审批栏，写下交班结论。',
-    note: '自助查询仍暂停。办理急件的通道由会商结果决定。',
-  }
   if (s.step === 2 && s.checked) return {
     ...event, source: '医保窗口 · 受理簿', title: `陈建国 · ${verdict(r)}`,
     body: s.receipt || s.relief ? outcomeDetails[service.outcome].next
@@ -130,7 +122,7 @@ export function restore(raw: string | null) {
         !draft(team.reason, 400) || !draft(team.cost, 300) || !draft(team.minority, 300) ||
         !draft(r.bulletinDraft, 450) || !draft(r.reflection, 800) || !['', '保留', '修订'].includes(r.stance)) return empty
     const lesson = restoreLesson(r.lesson)
-    if (lesson.step !== r.lesson.step || lesson.revealed !== r.lesson.revealed || lesson.webReview !== r.lesson.webReview ||
+    if (lesson.step !== r.lesson.step || lesson.revealed !== r.lesson.revealed ||
         lesson.designPassed !== r.lesson.designPassed || lesson.relief !== r.lesson.relief ||
         lesson.receipt?.id !== r.lesson.receipt?.id || lesson.receipt?.time !== r.lesson.receipt?.time ||
         lesson.revision !== r.lesson.revision || (lesson.initial && !r.accepted)) return empty

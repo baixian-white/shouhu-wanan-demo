@@ -98,9 +98,9 @@ function device(k: Part, x: number, title: string, color: number) {
   const scanner = bridge.build()
   k.box(x, 0.95, 2.46, 5.99, 1.64, 0.2, color, 0, -0.49)
   const display = sign(k.node, x, 1.01, 2.57, 5.8, 1.49, 0.49)
-  return (enabled: boolean, status?: string) => {
+  return (enabled: boolean) => {
     scanner.visible = enabled
-    display(title, status ?? (enabled ? '已部署' : '未部署'), enabled ? '#086554' : '#455c65')
+    display(title, enabled ? '已部署' : '未部署', enabled ? '#086554' : '#455c65')
   }
 }
 
@@ -131,14 +131,12 @@ export function buildLab(parent: Group) {
   return {
     node, targets,
     update(t: number, state: HallState) {
-      const { parameters: fixed, authorization: checked, passed, attempt, webReview } = state
+      const { parameters: fixed, authorization: checked, passed, attempt } = state
       const both = fixed && checked
       const accepted = !!(passed && both)
       const rejected = !both && ((fixed && attempt === 'parameters') || (checked && attempt === 'authorization'))
-      const reported = webReview === 'released' || webReview === 'accepted'
-      const result = webReview && (reported ? '复测通过' : '复测中')
-      parameters(!!fixed || reported, result)
-      authorization(!!checked || reported, result)
+      parameters(!!fixed)
+      authorization(!!checked)
       own.visible = other.visible = accepted
       if (accepted) {
         const x = (t % 5) * 3.4 - 8.5
@@ -146,9 +144,6 @@ export function buildLab(parent: Group) {
         other.position.x = Math.min(x, 3.35)
         headline('双防线验收通过', '仅返回本人  ·  他人记录已拦截', '#086554')
         panel('回归测试通过', '待上线审批')
-      } else if (webReview) {
-        headline('技术验收室', webReview === 'released' ? '复测报告已送达' : '医保自助查询暂停')
-        panel('医保查询', webReview === 'assigned' ? '校园实训' : webReview === 'returned' ? '等待报告' : '待验收')
       } else if (rejected) {
         headline('单项验收未通过', fixed ? '记录归属未核验' : '查询含义未固定', '#943b2c')
         panel('禁止上线', '防线不完整', '#943b2c')
