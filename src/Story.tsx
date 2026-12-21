@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, ClipboardCheck, Clock3, CodeXml, FileSearch, History, Hospital,
   IdCard, Landmark, LockKeyhole, MessageCircle, Monitor, Network, Play, Presentation, ScanLine, Server,
@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { events, getFinding, getService, layers, outcomeDetails } from './lesson'
 import { availableRooms, currentRoom, failedTest, rooms, type Safety } from './lesson/journey'
-import { familyVoice, handoff, meetingResult, urgentRule } from './lesson/voices'
+import { clinicRequest, familyVoice, handoff, meetingHint, meetingResult, urgentRule } from './lesson/voices'
 import { progressRecords, queryTime } from './lesson/querySnapshot'
 import { incidentBrief, modes, planLabel, repeatsRoute, verdict, type PanelProps, type Round } from './round'
 import { conditionLabel, PlanOptions, PriorityCheck } from './Student'
@@ -32,10 +32,10 @@ const points: Record<TargetId, [string, LucideIcon]> = {
 }
 export const speakers = ['security', 'business', 'engineer', 'clerk'] as const
 export const opinions = [
-  '自助查询已停。周先生问，别人能看到他的记录吗？我们只查了他这一次，这件事还得跟进。',
-  '陈晓雨说，她爸怕她明天再请假，催她赶回来排队。十七点四十五分就叫他进去检查了。咱们能给什么准信？',
-  '我能查系统，试接件得王姐用经办证走一遍。八分钟只够验一个入口。通过了，三份材料都能接。',
-  '我问过了，替班的六点十才到。赵师傅六点进车间，吴阿姨看不清短信。她说上回停机，大厅也能办。',
+  '老周问了我一句，别人能不能看见他的记录？咱们只查了他这一次，还答不上来。自助查询先别开。',
+  '陈晓雨刚来过电话。她爸五点四十五做检查，催她回来排队，怕她明天又得请假。还剩五分钟，咱们能给她个准信吗？',
+  '我得请王姐刷卡试一遍，看看关了查询还能不能收材料。试一次要八分钟，只够试一个地方。能办的话，三件都能办。',
+  '替我的人六点十分才来。刚才赵师傅让晓雨先办，自己还坐在那儿看表呢。还有吴阿姨，咱们可别把他俩忘了。',
 ]
 
 function lobbyReport(r: Round, target?: TargetId): [string, string, TargetId?] {
@@ -56,13 +56,13 @@ function lobbyReport(r: Round, target?: TargetId): [string, string, TargetId?] {
   if (closed) return [deadline ? '当日发号已截止' : '政务大厅人工窗口已关闭',
     `陈建国的急诊备案 · ${verdict(r)}。${outcomeDetails[outcome].next}`]
   if (target === 'citizen') return ['周明 · 老周', s.initial
-    ? '“我没帮别人查过。那我的记录呢？查清楚了，能给我回个电话吗？”'
+    ? '“我连陈建国是谁都不知道。那我的记录呢？查清楚了，能给我回个电话吗？”'
     : '“你看，我选了‘仅本人’，可第二条不是我的。查这个，还得翻我的病历吗？”', 'citizen']
   if (target === 'staff') {
     if (s.decision) return ['综合受理窗口', s.decision.verified
-      ? '“查询已经暂停了。备案材料核实后，我们可以继续发号。”'
-      : '“现在还不能发号。我们会保留提交记录，跟进复核。”', 'staff']
-    return ['综合受理窗口', '“有位家属等着给父亲办异地就医备案。查询停了，备案还能继续受理吗？”', 'staff']
+      ? '“自助查询还关着。等我核对好您这份材料，就能给您发号了。”'
+      : '“今天先发不了号。您交的材料都在，等我们核对好了再给您打电话。”', 'staff']
+    return ['综合受理窗口', '“晓雨还等着给她爸办异地就医备案。现在查不了进度了，咱们还能收材料吗？”', 'staff']
   }
   if (preview) return ['方案推演 · 尚未执行', `${planLabel(preview, r.teamDraft.verified)}。${r.teamDraft.verified ? '按当前核验条件，可保留受理渠道。' : '通道条件未满足，暂不能发号。'}`]
   if (s.decision) return ['综合受理窗口', incidentBrief(r).body]
@@ -79,8 +79,8 @@ export function CivicRecap({ open }: { open: boolean }) {
       <dt>老周</dt><dd>我选的是“仅本人”，怎么还多了一条别人的记录？</dd>
       <dt>窗口人员</dt><dd>您先别转发截图。我的系统也刚收到一条跨参保人告警。</dd>
     </dl>
-    <p>登录人是<strong>周明</strong>，办件列表却多了<strong>陈＊国</strong>的记录。是页面显示错了，还是“一网通办”真的返回了别人的参保信息？</p>
-    <p>陈晓雨在 17:28 为父亲陈建国补交了材料，仍待核验：“17:45 我要陪爸去检查，进去前能告诉我今天还能办吗？”</p>
+    <p>登录人是<strong>周明</strong>，办件列表却多了<strong>陈建国</strong>的记录。是页面显示错了，还是“一网通办”真的返回了别人的参保信息？</p>
+    <p>陈晓雨在 17:28 为父亲陈建国补交了材料，仍待核验：“我爸五点四十五做检查。进去之前，能告诉我今天还办不办得了吗？”</p>
     <p><strong>今天 18:00 停止发号。</strong>怎样查清这次异常，既守住参保人的隐私，又不耽误急诊备案？</p>
   </EventRecap>
 }
@@ -113,7 +113,7 @@ export function CitizenScreen({ close }: { close: () => void }) {
         {progressRecords.map(row => {
           const own = row.member === owner.member
           return <li key={row.filing} className={own ? 'own' : 'other'}>
-            <strong>{own?'周明':'陈＊国'}</strong>
+            <strong>{row.name}</strong>
             <b>{own ? '本人' : '非本人'}</b>
             <small>{own?'参保进度':'异地就医备案'}</small>
             <span>{row.status}</span>
@@ -179,6 +179,7 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
   const [playback, setPlayback] = useState<'normal' | 'incident'>('incident')
   const [playbackStart, start] = useState<number>()
   const [frame, setFrame] = useState(0)
+  const leftDiscussion = useRef(false)
   const [auto, setAuto] = useState(false)
   const [reserve, reserveStep] = useState(0)
   const [hint, showHint] = useState(false)
@@ -194,12 +195,19 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
     const timer = setTimeout(()=>showHint(true), 16000)
     return ()=>clearTimeout(timer)
   }, [discussing,live,room,reading,unlocked])
+  function finishDiscussion(){
+    if(!discussing||room!=='meeting')return
+    leftDiscussion.current=true
+    if(focus==='clerk'&&!s.listened?.meeting)act({type:'listened',value:'meeting'})
+  }
   const visit = () => {
+    finishDiscussion()
     if (recording) toggle()
     changeRoom('lobby')
   }
   const citizenVisible = live && !reading && !recording && room === 'lobby' && focus === 'citizen' && !service.closed
   function reset() {
+    finishDiscussion()
     setAuto(false)
     setFocus(undefined)
     scene.current?.reset()
@@ -217,7 +225,8 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
     setFocus(undefined)
     setPlayback('incident')
     start(undefined)
-    setAuto(indoor && room === 'meeting' && !s.decision && !r.previous && !unlocked)
+    if(!discussing)leftDiscussion.current=false
+    setAuto(indoor && room === 'meeting' && discussing && !s.listened?.meeting && !leftDiscussion.current && !r.previous && !unlocked)
   }, [indoor, room, s.step, !!s.diagnosis, !!s.decision])
   useEffect(() => {
     if (auto && live && !reading && !recording && room === 'meeting')
@@ -381,13 +390,13 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
         if (unlocked) return message('03 号窗口 · 预案已核对', r.teamDraft.plan === 'all' && r.teamDraft.verified
           ? '方案尚未执行。核准后仅接陈建国的急件，另两件由窗口逐一回告。'
           : '方案尚未执行。独立台账可用，启用 03 号窗口还需要医保岗核准。', back)
-        if (reserve === 0) return message('大厅 · 03 号窗口', '赵师傅一直在看表。吴阿姨指着最右边的卷帘：“上回机器停了，就是在那儿办的。”',
+        if (reserve === 0) return message('大厅 · 03 号窗口', '卷帘落着，窗口旁夹着上次停机时的交接记录。',
           <>{command('查看 03 号窗口',()=>point('reserve'))}{back}</>)
-        if (reserve === 1) return message('03 号窗口 · 应急预案', '交接簿写着，线上全停时可申请人工接件。先请李工查清，这本台账会不会调用出问题的查询系统。',
+        if (reserve === 1) return message('03 号窗口 · 应急预案', '上回停机，窗口用纸登记了。请李工看看，登记前还得上系统查进度吗？',
           <>{command('请李工核对台账',()=>reserveStep(2))}{back}</>)
-        if(reserve===3)return message('还剩一个名额，凭什么优先？','赵师傅：“我让她先办，行不行？”',
+        if(reserve===3)return message('还剩一个名额，凭什么优先？','王姐：“赵师傅说他愿意等。那咱们凭什么决定谁先办？”',
           <><PriorityCheck act={act} complete={()=>changeRoom('meeting')}/>{back}</>)
-        return message('李工 · 当班核对', '“这本纸质台账不连查询机。窗口还没开，今天能接几件、多久能批下来，得问医保负责人。”',
+        return message('李工 · 当班核对', '“我查过了，直接用纸登记就行，不用上系统查进度。今天能办几件，还得问医保负责人。”',
           <>{command('回会商室询问医保负责人',()=>reserveStep(3))}{back}</>)
       }
       const [title, body, speaker] = lobbyReport(r, active)
@@ -395,7 +404,7 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
       const actions = discussing && room === 'lobby' && canDiscover ? command('查看大厅窗口',reset) : !r.accepted ? command('接收事件委托', () => {
         patch({ accepted: true })
         toggle()
-      }) : next !== room ? move(next, '回到当前任务') : task(s.initial ? '选择核查范围' : '记录个人初判')
+      }) : next !== room ? move(next, '回到当前任务') : task(s.initial ? '选择核查范围' : '记录初判')
       return speaker ? dialogue(speaker, title, body, actions) : message(title, body, actions)
     }
     if (room === 'system') {
@@ -407,9 +416,9 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
       const title = detail ? `${detail.title} · ${normal ? '正常回传' : detail.badge}` : `脱敏查询记录 · ${inspected.length} / 3`
       const actions = s.step > 0 ? move(currentRoom(s), '回到当前任务')
         : next ? command(`核对${points[next][0]}`, () => point(next))
-        : task(s.diagnosis ? '查看研判记录' : '提交风险研判')
+        : task(s.diagnosis ? '查看研判记录' : '核对研判依据')
       if (s.diagnosis && s.step === 0 && !normal) return message(
-        s.revealed ? '调查结论已复核' : '个人研判已封存，待复核',
+        s.revealed ? '调查结论已复核' : '研判已提交，待复核',
         getFinding(s) ?? '三层记录已提交值班负责人复核，影响范围仍待核实。', actions)
       if (s.step > 0 && detail) return message(`17:30 核查记录 · ${detail.title}`, detail.observed, actions)
       if (s.step > 0 && !s.decision && r.teamDraft.plan) return message('方案推演 · 尚未执行',
@@ -419,7 +428,7 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
         : '正在修复查询和权限校验。两项防护均须通过验收。', actions)
       return message(title, detail ? (normal ? detail.normal : detail.observed)
         : done ? normal ? '周明只收到了自己的记录。' : '周明多收到了陈建国的记录，影响范围仍待核查。'
-          : '李工：“照片上有两行。先查谁登录，再对照服务发了什么、记录归谁。”', actions)
+          : '李工：“咱们一份一份看。谁登的账号？系统发来了什么？这两条记录各是谁的？”', actions)
     }
     if (room === 'meeting') {
       const i = speakers.findIndex(id => id === active)
@@ -443,8 +452,8 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
         : decision.verified ? plan === 'query'
           ? '17:48 复验通过后能接三件。那时陈晓雨已进检查室，得先发短信。'
           : '17:43 可取得医保岗核准，赶得上给陈晓雨回电。另两件要等窗口回告。'
-        : unlocked ? '医保负责人：“03 只能接陈建国的急件。现在报批，17:43 能核准，17:44 回电。赵师傅和吴阿姨今天就得等了。”'
-        : hint && canVisit ? '王姐：“去大厅最右边看看，03 号窗口留着上次维护的预案。”'
+        : unlocked ? '医保负责人：“03 号窗口只够办陈建国这件。现在去申请，五点四十三能批下来，来得及给晓雨打电话。另两位就得等了。”'
+        : hint && canVisit ? meetingHint(s.hall)
         : plan === 'query' ? '李工复验需要八分钟。17:45 陈晓雨就要陪父亲进检查室，17:50 大厅交班。'
         : '线上全停，三件都要等复核。王姐记得，上次维护时大厅接过急件。',
         <>{plan && verify && !repeatsRoute(r.previous,plan,!decision.verified) && command(decision.verified ? '撤销核验' : '复验独立受理', () => point('verify'), true)}
@@ -469,12 +478,12 @@ export function useStory({ p, indoor, room, changeRoom, safety, toggle, task: re
       if (!s.checked) {
         const check = command('查陈建国的受理簿', () => point('terminal'))
         return active === 'desk' ? message('医保备案处置台', '尚未核对受理簿。提交不等于受理，请先核实受理号与通道状态。', check)
-          : dialogue('family', events[2].source, events[2].body, check)
+          : dialogue('family', events[2].source, clinicRequest(s.decision), check)
       }
       if (!s.receipt && !s.relief) {
         const handle = command('找经办岗核对陈建国的申请', () => act({ type: service.intake ? 'issue' : 'relief' }))
         if (active === 'family') return dialogue('family', '患者家属 · 陈建国的申请尚未发号',
-          '刚才已经提交过了，我需要重新排队吗？接下来由谁告诉我处理进度？', handle)
+          '材料我刚交过，还得重新排队吗？办到哪一步了，我该问谁？', handle)
         return message(`${active === 'desk' ? '处置台 · ' : ''}陈建国的申请尚未发号 · ${modes[service.service]}`,
           service.intake ? '经办岗已核实身份和材料。看一下交班记录，这件能走哪条通道？'
             : '原提交时间还在，今天没有获准发号的通道。怎么让家属少跑一趟？', handle)

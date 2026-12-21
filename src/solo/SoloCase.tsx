@@ -38,7 +38,7 @@ const prompts = {
   meeting:'Q17 已确认越权，查询继续暂停。家属 17:45 要陪父亲做检查。你能在那之前给他们准信吗？',
   clinic:'大厅已交班，医院联络席继续值守。M04 是陈晓雨的补交回执号，办理安排取决于刚才的会商。',
   lab:'查询还没恢复。技术组在测试环境复查，医院按会商决定办理。',
-  review:'本中心已停止当日发号。核对回单，回应市民甲，给接班同事留下可执行的安排。',
+  review:'本中心已停止当日发号。核对回单，回应周明，给接班同事留下可执行的安排。',
 }
 function Doc({id}:{id:TargetId}) {
   if (id==='warrant') return <article className="sWarrant">
@@ -72,7 +72,7 @@ function Summary({s}:{s:Shift}) {
     <p>初判 · {opening[s.picks.first!]}</p>
     <p>所选依据 · {report.evidence.map(i=>citation[i]).join('、')}</p>
     <p>甲选择了「仅本人」，服务却向甲返回了乙的 F02。审计显示，SQL 注入改变了查询含义，服务端也没有核验记录归属。仅凭 Q17，无法判断甲的记录是否被他人看到。</p>
-    <details><summary>回看给两位当事人的答复</summary><p>家属 · {report.familyReply}</p><p>市民甲 · {report.citizenReply}</p></details>
+    <details><summary>回看给两位当事人的答复</summary><p>家属 · {report.familyReply}</p><p>周明 · {report.citizenReply}</p></details>
     <p>机密性 · 限制访问他人记录<br/>完整性 · 受理簿据实登记，不倒签<br/>可用性 · 评估安全可用的备用渠道</p>
     <h3>成长记录</h3>
     {growth.map(([name,room,detail])=>
@@ -278,8 +278,8 @@ export default function SoloCase() {
         <b>患者家属</b><p>{familyVoice(s.path!,received(s))}</p>
         <b>窗口王姐</b><p>{s.path==='query'?'两件普通申请都能继续办。':'两件普通申请都延期了。'}{callbackResult(chosen.call)}</p>
       </div>
-      {choices('citizen','市民甲问「我的记录也被别人看了吗？」',citizenReplies)}
-      {chosen.citizen===1 && <p className="sDoc">市民甲　“那就请你们查清了给我打个电话吧。说实话，我现在有点不敢再点开那个页面了。”</p>}
+      {choices('citizen','周明问「我的记录也被别人看了吗？」',citizenReplies)}
+      {chosen.citizen===1 && <p className="sDoc">周明　“那就请你们查清了给我打个电话吧。说实话，我现在有点不敢再点开那个页面了。”</p>}
       {quiz('handoff')}
       {inspection==='review' && <FieldCheck room="review" s={s} send={send}/>}
       {verified==='review' && <div className="sChecked" role="status"><Check size={18}/>{inspections.review.result}</div>}
@@ -325,12 +325,12 @@ export default function SoloCase() {
         scope:'核对授权范围',first:'记下初步判断',fact:'判断这次发生了什么',cause:'对照审计摘要分析原因',
         unknown:'指出仍待查明的问题',impact:'预判对三份申请的影响',call:'安排第一通回电',
         advice:'核对通道，提出办理建议',reply:'对照回单答复家属',restore:'确定查询恢复条件',
-        citizen:'回应市民甲的疑问',handoff:'安排下一班的工作',
+        citizen:'回应周明的疑问',handoff:'安排下一班的工作',
       }
       return action(labels[pendingField] || '继续研判',()=>locate('[data-choice="'+pendingField+'"]'),true)
     }
-    if (s.step === 'lobby') return action('记录初判，前往监测中心',()=>proceed('next'))
-    if (s.step === 'system') return action('提交研判，前往会商',()=>proceed('next'))
+    if (s.step === 'lobby') return action('提交',()=>proceed('next'))
+    if (s.step === 'system') return action('提交',()=>proceed('next'))
     if (s.step === 'meeting') return action('确认安排，进入 17:50',()=>proceed('next',
       '本班采用'+(s.path && channels[s.path])+'。'+(chosen.call===undefined ? '' : calls[chosen.call]+'。')+'交班后不能改签。医院办理与实验室复测依次计时，阅读和切换不计时。'))
     if (s.step === 'review') return action(verified ? '完成交接，查看成长记录' : '核对答复与交接安排',()=>proceed('next'))
@@ -422,7 +422,7 @@ export default function SoloCase() {
               </details>
             </> : <div className="sSources">{sources.map(sourceButton)}</div>}
             <div ref={card} aria-live="polite">{active && sources.includes(active) && !(working && verified==='lobby' && active==='citizen') && <Doc id={active}/>}
-              {working && verified==='lobby' && active==='citizen' && <article className="sDoc"><b>市民甲</b><p>“你们查清楚以后，能告诉我结果吗？”</p><details><summary>回看手机记录</summary><p>{records.citizen[1]}<br/>{records.citizen[2]}</p></details></article>}</div>
+              {working && verified==='lobby' && active==='citizen' && <article className="sDoc"><b>周明</b><p>“你们查清楚以后，能告诉我结果吗？”</p><details><summary>回看手机记录</summary><p>{records.citizen[1]}<br/>{records.citizen[2]}</p></details></article>}</div>
           </>}
           {inspection && inspection!=='review' && <FieldCheck room={inspection} s={s} send={send}/>}
           {verified && verified!=='review' && !done && <div className="sChecked" role="status"><Check size={18}/>{inspections[verified].result}</div>}

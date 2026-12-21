@@ -23,7 +23,7 @@ export function AiAssessment({ r }: Pick<Props, 'r'>) {
   if (!s.reflection || !trial) return <section className="archivePending aiRecord">
     <div className="metaLine"><b>{title}</b><span>{r.person}</span></div>
     <h3>{phases[s.step].time} · {phases[s.step].name}</h3>
-    <p>个人研判：{s.initial || '待封存'}</p>
+    <p>研判：{s.initial || '待提交'}</p>
     <p>治理方案：{s.plan && s.decision ? `${plans[s.plan]}。${s.decision}` : '待提交'}</p>
     <p>复测：{trial ? `第 ${s.attempts} 次，核验环节 ${trial.covered}/3，科普题作答 ${trial.answered}/4` : '尚无有效记录'}</p>
     <p>个人反思：待归档</p>
@@ -39,7 +39,7 @@ export function AiAssessment({ r }: Pick<Props, 'r'>) {
         <p>本轮：{plans[trial.plan]}。{homework[trial.result]}</p>
         <details>
           <summary>展开四步记录</summary>
-          <p>个人研判：{s.initial}</p>
+          <p>研判：{s.initial}</p>
           <p>小组抉择：{s.decision}</p>
           <p>第 {s.attempts} 次复测：核验环节 {trial.covered}/3，科普题作答 {trial.answered}/4（预设教学样本）。</p>
           <p>{s.stance === 'keep' ? '保留' : '修订'}原判断：{s.reflection}</p>

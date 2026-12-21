@@ -21,7 +21,7 @@ export function scoreRound(r: AiRound) {
   const dimensions = [
     dimension('法治意识',
       [risks ? 20 : 0, '研判指出错答对儿童或参观者的影响'],
-      [limits ? 15 : 0, '个人研判标明待核事项'],
+      [limits ? 15 : 0, '研判标明待核事项'],
       [s.evidence & 1 ? 20 : 0, '识别出提问中未经证实的供电前提'],
       [policy ? 15 : 0, '方案明确核查来源或人工复核'],
       [trial?.result === 'corrected' ? 15 : 0, '复测答复能追溯至权威公报'],
@@ -87,7 +87,7 @@ export function assessment(r: AiRound) {
     assessmentNotice,
     `守护者代号：${r.person} · ${title}`,
     '',
-    '一、17:30 个人研判',
+    '一、17:30 研判',
     `原题：${question}`,
     `原答：${answer.wrong}`,
     s.initial,

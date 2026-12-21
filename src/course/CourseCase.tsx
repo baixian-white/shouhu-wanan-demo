@@ -31,7 +31,7 @@ export function CourseArchive({r}: Pick<Props,'r'>) {
         <h3>过程记录 <small>{s.reflection ? '已归档' : phases[s.step]}</small></h3>
         <Comparison r={r}/>
         <details open={!s.reflection}><summary>四步记录</summary>
-          <p>个人初判：{s.initial || '尚未封存'}</p>
+          <p>初判：{s.initial || '尚未提交'}</p>
           <p>小组抉择：{s.decision || '尚未提交'}</p>
           <p>现场验证：{s.attempts} 次{s.tested && `，${s.plan !== story.goodPlan ? '仅作对照：' : ''}${story.actions.filter((_,i) => s.mask & (1<<i)).map(a=>a.label).join('、') || '未启用措施'}`}</p>
           <p>个人反思：{s.reflection || '尚未归档'}</p>
@@ -197,7 +197,7 @@ function Teacher({r,send,studentUrl,epoch}: Props & {studentUrl:string;epoch:str
             {r.id === 9 && s.step === 2 && <PracticeLink teacher/>}
             <div className="aiLog">
               <h2>{story.title}</h2><p><Clock3 size={15}/>{story.places[s.step]} · {story.term}</p>
-              <h3>个人初判 · {r.person}</h3>
+              <h3>初判 · {r.person}</h3>
               <p>{s.initial || `现场核查 ${story.evidence.filter((_,i) => s.seen & (1 << i)).length} / 3`}</p>
               {s.plan && s.decision && <><h3>{s.plan} · {story.plans[s.plan].label}</h3><p>{s.decision}</p></>}
               {s.step === 2 && <Trial r={r}/>}
@@ -214,7 +214,7 @@ function Teacher({r,send,studentUrl,epoch}: Props & {studentUrl:string;epoch:str
       </>}
       {confirm && <Modal title={confirm === 'reset' ? `重开案${r.id}？` : '重演另一方案？'} close={() => ask(undefined)}>
         <p>{confirm === 'reset' ? '仅清空本案的课堂记录和评价。'
-          : '保留个人初判、核查证据和上轮结果，改选另一方案。上轮反思及复核将被替换。'}</p>
+          : '保留初判、核查证据和上轮结果，改选另一方案。上轮反思及复核将被替换。'}</p>
         <div className="aiLinks">
           <button className="soft" onClick={() => ask(undefined)}>取消</button>
           <button className="primary" onClick={() => { send({type:confirm}); ask(undefined) }}>

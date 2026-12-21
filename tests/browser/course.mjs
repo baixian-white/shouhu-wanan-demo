@@ -237,7 +237,7 @@ async function exercise(browser, mobile) {
       await room('site')
       await board.getByRole('heading', { name: '事件回溯' }).waitFor()
       assert.ok((await board.locator('.aiRecap').innerText()).includes(story.voices[0].name))
-      assert.ok(await publish.isDisabled(), '未封存初判时不能抢跑')
+      assert.ok(await publish.isDisabled(), '未提交初判时不能抢跑')
       await shot('site', true)
       await pick('witness')
       await text(game.locator('.speakerBubble'), story.voices[0].name)
@@ -249,7 +249,7 @@ async function exercise(browser, mobile) {
           await game.locator(`[data-target="${id}"].marked`).waitFor({ state:'attached' })
         }
         await materials(story, true)
-        await click(board, '封存个人初判')
+        await click(board, '提交')
         await publish.click()
         await track(story)
         if (story.id === 9) {

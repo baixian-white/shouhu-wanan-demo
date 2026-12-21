@@ -82,7 +82,7 @@ export async function checkPublic(browser, url, errors) {
   await click(game, '查看EAST 展牌')
   await click(game, '查看引用核查台')
   assert.match(await game.locator('.aiField textarea').inputValue(), /等离子体/)
-  await click(game, '封存个人研判')
+  await click(game, '提交')
   await click(page, '发布 17:40 · 抉择')
   await game.locator('.world[data-room=meeting]').waitFor()
   await game.getByRole('button', { name: /A · 前沿话题拒答/ }).click()
@@ -120,7 +120,7 @@ export async function checkPublic(browser, url, errors) {
   }
   const phone=game.locator('.arrRecords')
   await phone.waitFor()
-  assert.match(await phone.innerText(), /周明.*陈＊国/s)
+  assert.match(await phone.innerText(), /周明.*陈建国/s)
   await context.close()
   console.log('Public demo: isolated tabs, reload, AI and civic navigation verified')
 }

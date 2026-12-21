@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Perspective } from './lesson/perspective'
 import type { Action } from './lesson'
 import type { Round } from './round'
 import type { CourseProgress } from './alerts'
@@ -10,8 +11,9 @@ type Snapshot<R> = {
   seq: number
   round: R
   progress?: CourseProgress
+  live?: { perspective?:Perspective;priorityDraft?:number; id:string; name:string; stage:number; needsRead:boolean; help:boolean; hint:string }
 }
-type Command = Action | { type: 'patch'; value: Partial<Round> }
+type Command = Action | {type:'priorityBefore'|'priorityDraft';value:number} | {type:'help'|'dismiss'|'readFinding'} | { type: 'patch'; value: Partial<Round> }
 type Pending<R, A> = {
   action: A
   epoch: string
@@ -21,7 +23,8 @@ type Pending<R, A> = {
 }
 
 export function useClassroom() {
-  return useStream<Round, Command>('/api/class', (action, round) => {
+  const live=document.documentElement.dataset.class==='student'
+  return useStream<Round, Command>(live?'/api/live':'/api/class', (action, round) => {
     if (action.type !== 'patch') return
     const { accepted, teamDraft } = action.value
     if (!accepted && (!teamDraft || teamDraft.plan === round.teamDraft.plan)) return action.value
@@ -37,7 +40,7 @@ export function useStream<R extends { lesson: { step: number; paused: boolean } 
   const [error, setError] = useState('')
   const latest = useRef<Snapshot<R> | undefined>(undefined)
   const pending = useRef<Pending<R, A>[]>([])
-  const sending = useRef(false)
+  const sending = useRef<Promise<void> | undefined>(undefined)
 
   function renderCurrent() {
     const state = latest.current
@@ -57,6 +60,11 @@ export function useStream<R extends { lesson: { step: number; paused: boolean } 
   useEffect(() => {
     if (!enabled) return
     const stream = new EventSource(`${endpoint}/stream`)
+    if(endpoint==='/api/live')stream.addEventListener('ended',()=>{
+      stream.close()
+      history.replaceState(null,'',location.pathname)
+      location.reload()
+    })
     stream.onmessage = (event) => {
       const state: Snapshot<R> = JSON.parse(event.data)
       receive(state)
@@ -67,8 +75,6 @@ export function useStream<R extends { lesson: { step: number; paused: boolean } 
   }, [endpoint, enabled])
 
   async function flush() {
-    if (sending.current) return
-    sending.current = true
     try {
       while (pending.current.length) {
         const command = pending.current[0]
@@ -97,7 +103,7 @@ export function useStream<R extends { lesson: { step: number; paused: boolean } 
       renderCurrent()
       setError('提交未确认，请检查连接并刷新核对')
     } finally {
-      sending.current = false
+      sending.current = undefined
     }
   }
   function send(action: A) {
@@ -117,7 +123,7 @@ export function useStream<R extends { lesson: { step: number; paused: boolean } 
       updates[updates.length - 1] = command
     } else updates.push(command)
     if (command.draft) renderCurrent()
-    void flush()
+    if (!sending.current) sending.current = flush()
   }
-  return { snapshot, send, offline, error }
+  return { snapshot, send, offline, error, waitForSave: () => sending.current }
 }

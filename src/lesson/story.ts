@@ -1,4 +1,4 @@
-import { familyRequest } from './voices.ts'
+import { clinicRequest, familyRequest } from './voices.ts'
 import { citizenQuestion } from './querySnapshot.ts'
 import type { Lesson } from './index.ts'
 
@@ -24,7 +24,7 @@ export const events = [
     phase: '践行',
     title: '政务大厅人工窗口已关闭',
     source: '陈晓雨 · 患者家属',
-    body: '“我爸刚做完检查，让我陪他一起听。我们手上只有 17:28 补交材料的回执，这就算受理了吗？”',
+    body: clinicRequest(null),
     note: '发号前须核实受理通道。恢复查询前，两项防护都须通过验收。',
   },
   {
@@ -42,14 +42,14 @@ export const layers = [
     title: '浏览器前台',
     duty: '显示本次查询结果',
     normal: '周明选择“仅本人”，应当只看到自己的记录。',
-    observed: '周明本人登录，选择了“仅本人”。屏幕上却出现了周明和陈＊国两个人的记录。',
+    observed: '周明本人登录，选择了“仅本人”。屏幕上却出现了周明和陈建国两个人的记录。',
     badge: '页面显示 2 条',
   },
   {
     title: '应用服务',
     duty: '核对身份、用途与授权',
     normal: '服务端只应返回周明本人的参保进度。',
-    observed: '服务端把周明和陈＊国两个人的记录都发给了周明。',
+    observed: '服务端把周明和陈建国两个人的记录都发给了周明。',
     badge: '回传两人记录',
   },
   {
@@ -57,7 +57,7 @@ export const layers = [
     duty: '核对参保记录归属',
     normal: '逐条核对申请人和代查授权。',
     observed: '第一条属于周明，第二条属于陈建国。陈建国没有授权周明代查。',
-    badge: '陈先生未授权',
+    badge: '陈建国未授权',
   },
 ] as const
 
@@ -102,11 +102,11 @@ export const outcomeDetails = {
   review: { title: '受理状态待核', next: '保留提交记录，核验通道状态后再决定发号或登记复核。' },
   retained: {
     title: '备案顺序已保留',
-    next: '市民无需重复提交。医保窗口须回告后续审核进度，受理号不代表审批通过。',
+    next: '材料已经收齐，备案顺序已保留。医保窗口会通知审核进度。',
   },
   relief: {
     title: '未取得有效受理号',
-    next: '已登记线下应急复核，由医保窗口核实提交时间并回告。不得倒签时间或承诺已保留备案顺序。',
+    next: '已登记线下应急复核。医保窗口会核对提交时间，再打电话告知备案顺序。',
   },
 } as const
 

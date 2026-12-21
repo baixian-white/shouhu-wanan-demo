@@ -107,7 +107,7 @@ function device(k: Part, x: number, title: string, color: number) {
 function sample(parent: Group, id: string, z: number, color: number) {
   const card = new Part(parent, `${id}-flow`)
   card.box(0, 1.74, z, 1.87, 0.25, 1, color)
-  sign(card.node, 0, 1.88, z, 1.69, 0.9, Math.PI / 2)(id==='F01'?'周明':'陈先生', '', color === red ? '#a63d29' : '#086554')
+  sign(card.node, 0, 1.88, z, 1.69, 0.9, Math.PI / 2)(id==='F01'?'周明':'陈建国', '', color === red ? '#a63d29' : '#086554')
   const body = card.build()
   body.traverse(child => { child.castShadow = false })
   return body

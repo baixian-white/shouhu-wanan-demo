@@ -73,7 +73,7 @@ export type AiAction =
 export function aiGate(r: AiRound): string | null {
   const s = r.lesson
   if (s.paused) return '课堂已暂停'
-  if (s.step === 0 && !s.initial) return '等待学生封存个人研判'
+  if (s.step === 0 && !s.initial) return '等待提交研判'
   if (s.step === 1 && !s.decision) return '等待小组提交方案'
   if (s.step === 2 && s.evidence !== 3) return '等待核对提问前提与计量对象'
   if (s.step === 2 && !s.tested) return '等待按当前配置复测'

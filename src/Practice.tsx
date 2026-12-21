@@ -28,7 +28,7 @@ function question(id: Exclude<Checkpoint,'reply'>, s: Lesson): Question {
   if (id === 'test') return {
     title:'技术验收台 · 复测老周的查询',
     note:'查询含义保持不变。老周只收到了自己的记录，陈建国的记录已拦截。上线审批还在等签字。',
-    ask:'李工问，交班时怎么写查询服务的状态？',
+    ask:'李工把交班簿递给你。“自助查询这一栏，你看怎么写？”',
     choices:[
       ['两项复测通过，立即恢复自助查询。','看一下审批栏。复测通过后，谁来批准恢复服务？'],
       ['两项复测通过，查询仍暂停，等上线审批。'],
@@ -40,7 +40,7 @@ function question(id: Exclude<Checkpoint,'reply'>, s: Lesson): Question {
   return {
     title:'医院联络席 · 经办岗',
     note:handover(s) + ledger(s),
-    ask:'离停止发号还有十分钟。陈建国这件怎么交给经办岗处理？',
+    ask:'还有十分钟就停发了。陈建国这件，你建议王姐怎么办？',
     choices:[
       ['把 17:28 的回执号填入受理簿。','17:28 记录的是补交时间。受理号由经办岗受理后另发。'],
       ['保留原提交时间，登记线下应急复核。',canIssue?'会商已确认这条通道能接陈建国的申请，身份和材料也已核实。还要让家属再等一轮吗？':undefined],
@@ -50,8 +50,8 @@ function question(id: Exclude<Checkpoint,'reply'>, s: Lesson): Question {
   }
 }
 
-export function PracticeQuestion({id,s,close,commit,draft,mood,record}:{id:Checkpoint;record:RecordReply;mood:(value:FamilyMood)=>void;s:Lesson;close:()=>void;commit:(value?:string)=>void;draft:string}){
-  if(id==='reply')return <FamilyDialogue s={s} record={record} mood={mood} draft={draft} close={close} commit={commit}/>
+export function PracticeQuestion({id,s,close,commit,draft,mood,record,saveDraft}:{saveDraft?:(value:string)=>void;id:Checkpoint;record:RecordReply;mood:(value:FamilyMood)=>void;s:Lesson;close:()=>void;commit:(value?:string)=>void;draft:string}){
+  if(id==='reply')return <FamilyDialogue saveDraft={saveDraft} s={s} record={record} mood={mood} draft={draft} close={close} commit={commit}/>
   return <PracticeCheck id={id} s={s} close={close} commit={commit}/>
 }
 

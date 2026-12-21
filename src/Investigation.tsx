@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { failedTest, type Safety } from './lesson/journey'
-import { Check, ClipboardCheck, FileCheck2, Files, LockKeyhole, RotateCcw, ScanSearch, ShieldCheck } from 'lucide-react'
+import { Check, ClipboardCheck, Files, Send, LockKeyhole, RotateCcw, ScanSearch, ShieldCheck } from 'lucide-react'
 import { diagnoses, getFinding, layers, scopes, summaryText, validDiagnosis } from './lesson'
 import type { Action, Diagnosis, Lesson } from './lesson'
 import type { PanelProps } from './round'
 
 export function RestoreExample({ act, field }: Pick<PanelProps, 'act'> & Pick<Extract<Action, { type: 'example' }>, 'field'>) {
+  if(document.documentElement.dataset.class==='student')return null
   return (
     <button className="textBtn" onClick={() => act({ type: 'example', field })}>
       <RotateCcw />恢复草稿
@@ -60,7 +61,7 @@ export function Investigation({ r, act, patch, field }: PanelProps & {field?:boo
   if (s.diagnosis)
     return (
       <>
-        <div className="success"><Check />{finding ? '调查结论已复核' : '个人研判已封存，待值班负责人复核'}</div>
+        <div className="success"><Check />{finding ? '调查结论已复核' : '研判已提交，待值班负责人复核'}</div>
         {finding && <div className="note">{finding}</div>}
         <InvestigationRecord s={s} />
         <QueryComparison />
@@ -69,7 +70,7 @@ export function Investigation({ r, act, patch, field }: PanelProps & {field?:boo
   if (s.inspected.length === layers.length && proof !== 1) return (
     <section className="dutyCheck">
       <h3><ScanSearch />李工 · 老周的查询记录</h3>
-      <p>“老周确实是本人登录。哪一组记录能说明，他收到了无权查看的内容？”</p>
+      <p>“你说老周看到了不该看的记录，咱们手里哪两份材料能把这事说清楚？”</p>
       {['手机截图有两行，老周说只查了自己',
         '服务发回了陈建国的记录，他没授权老周代查',
         '陈建国的备案还显示待补材料，陈晓雨却拿到了回执'].map((line,i) =>
@@ -118,7 +119,7 @@ export function Investigation({ r, act, patch, field }: PanelProps & {field?:boo
               onChange={(e) => patch({ diagnosisDraft: { ...draft, reason: e.target.value } })} />
           </label>
           <button className="primary wide" disabled={!validDiagnosis(draft)} onClick={() => act({ type: 'diagnosis', value: draft })}>
-            <FileCheck2 />封存个人研判
+            <Send />提交
           </button>
         </>
       )}

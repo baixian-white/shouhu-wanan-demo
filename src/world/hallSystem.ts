@@ -109,10 +109,10 @@ function returnLane(parent: T.Group, id: 'F01' | 'F02', z: number) {
     for (let i = -2; i <= 3; i++)
       lane.box(i * 2.4, 0.222, z + side * 0.16, 0.53, 0.04, 0.1, trim, -side * 0.67)
   }
-  sign(lane.node, -8.2, 0.49, z, 4.18, 1.38, 0.97)(own ? '本人记录' : '额外记录', own?'周明':'陈先生', color)
+  sign(lane.node, -8.2, 0.49, z, 4.18, 1.38, 0.97)(own ? '本人记录' : '额外记录', own?'周明':'陈建国', color)
   const record = new Part(lane.node, `return-${id}`)
   record.box(0, 0.4, z, 2.09, 0.32, 1.14, own ? mineral : 0xed7852)
-  sign(record.node, 0, 0.65, z, 1.96, 1.05, 1.26)(own?'周明':'陈先生', '', color)
+  sign(record.node, 0, 0.65, z, 1.96, 1.05, 1.26)(own?'周明':'陈建国', '', color)
   const card = record.build()
   lane.build().traverse(child => { child.castShadow = false })
   return (t: number, visible: boolean) => {
@@ -205,7 +205,7 @@ export function buildSystem(parent: T.Group) {
         if (replay) {
           headline(normal ? '正常对照' : '老周的查询', '授权范围 · 仅本人', '#102842','#bcf2ff')
           receipt(normal ? '正常回传' : inquiry.phase === 'confirmed' ? '结论已复核' : '服务回传',
-            normal ? '仅返回本人记录' : (state.walking || state.independent) && !state.confirmed ? '两人记录 · 待研判' : '多出陈先生的记录', normal ? '#086554' : '#8d3d24', '#fff3cb')
+            normal ? '仅返回本人记录' : (state.walking || state.independent) && !state.confirmed ? '两人记录 · 待研判' : '多出陈建国的记录', normal ? '#086554' : '#8d3d24', '#fff3cb')
         } else {
           headline('网络安全监测中心', `老周的查询  ·  脱敏材料 ${inquiry.inspected.length} / ${layers.length}`, '#102842','#bcf2ff')
           receipt(focus === undefined ? '周明' : layers[focus].title,

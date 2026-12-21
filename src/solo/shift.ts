@@ -34,8 +34,8 @@ export function callbackResult(call?:number) {
   return '窗口已保留提交记录，逐件跟进回告。'
 }
 export const advice = ['请医保岗据实发号', '登记应急复核，保留原提交时间', '先说已受理，之后再补号']
-export const replies = ['已取得受理号，无须重交，审核结果等窗口回告', '未发号，已登记复核，窗口将核实原时间并回告', '已经审批通过，保证可以结算']
-export const citizenReplies = ['只有这一次，没有任何人看过你的记录', '已暂停查询。目前还不能确定别人是否看过您的记录，安全岗会继续核查，窗口会单独回告']
+export const replies = ['您爸的号拿到了，材料不用再交。医保那边审完，窗口会给您打电话。', '号还没发，窗口已经登记复核了。我们会核对您交材料的时间，核对好就给您打电话。', '已经批下来了，肯定能结算。']
+export const citizenReplies = ['就这一次，没人看过您的记录。', '自助查询先停了。您的记录有没有人看过，我们还在查，查清了给您回电话。']
 export type Step = 'lobby' | 'system' | 'meeting' | 'work' | 'review' | 'done'
 type Result = 'retained' | 'relief'
 export type Report = {
@@ -117,7 +117,7 @@ export function missing(s: Shift, type: Action['type'] = 'next', legacy=false): 
     return ''
   }
   if (s.step === 'lobby') {
-    if (!readAll(s,'lobby')) return '请查看市民甲的手机、窗口来电和核查授权书。'
+    if (!readAll(s,'lobby')) return '请查看周明的手机、窗口来电和核查授权书。'
     return check('scope') || (s.picks.first === undefined ? '记录你的初判。后面可以根据证据修订。' : '')
   }
   if (s.step === 'system') {
@@ -264,7 +264,7 @@ export function advance(s: Shift, a: Action, legacy=false): Shift {
       if (s.picks.call!==undefined) log(callbackResult(s.picks.call))
     } else if (s.step === 'review') {
       n.step = 'done'
-      log('已答复市民甲，移交影响核查、恢复审批及窗口回告。')
+      log('已答复周明，移交影响核查、恢复审批及窗口回告。')
       n.reports = [...s.reports, { initial:opening[s.picks.first!],path:s.path!,outcome:s.outcome!,issuedAt:s.issuedAt,
         evidence:s.evidence, tests:s.tests, call:s.picks.call, familyReply:replies[s.picks.reply!], citizenReply:citizenReplies[s.picks.citizen!],
         log:n.log,hints:s.hints,revised:s.revised,note:s.note }]
@@ -307,7 +307,7 @@ export function reportText(r:Report, index:number) {
     '技术验收　'+testSummary(r.tests)+'，查询仍冻结，待上线审批。',
     '答复家属　'+r.familyReply,
     '窗口回电　'+callbackResult(r.call),
-    '答复市民甲　'+r.citizenReply,
+    '答复周明　'+r.citizenReply,
     ...growth.map(([name,room,detail])=>name+'　'+grade(r,room)+' · '+detail),
     '反思　'+(r.note || '未填写'),
     '行动时间线',...r.log,

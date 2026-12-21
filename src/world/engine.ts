@@ -9,6 +9,7 @@ import { plots, visibleLabels, type SiteId } from './layout'
 
 export type SceneState = {
   selected: SiteId | null
+  civicOnly?: boolean
   tier: number
   hall: HallState
   night: boolean
@@ -396,7 +397,8 @@ export function mountWorld(
     )
     let obj = caster.intersectObjects(mapping, true)[0]?.object
     while (obj && !obj.userData.site) obj = obj.parent!
-    return obj?.userData.site as SiteId | undefined
+    const id=obj?.userData.site as SiteId | undefined
+    return state.civicOnly&&id!=='civic'?undefined:id
   }
   let down: T.Vector2 | undefined,
     lastMove = 0
@@ -449,7 +451,7 @@ export function mountWorld(
     })
     const obstacles = Array.from(container.querySelectorAll<HTMLElement>('.cityAlerts, .cityStatus, .mapTools, .mapCredit'),
       el => ({ x: el.offsetLeft, y: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight }))
-    const candidates = views.filter(({ x, y, width, current }) => (w > 740 || current) &&
+    const candidates = views.filter(({ x, y, width, current }) => ((w > 740 && !state.civicOnly) || current) &&
       !obstacles.some(box => box.width && x + width / 2 + 4 > box.x && x - width / 2 - 4 < box.x + box.width &&
         y + 22 > box.y && y - 22 < box.y + box.height))
     const visible = state.labels && !state.selected ? visibleLabels(candidates, w, h) : []
@@ -464,7 +466,8 @@ export function mountWorld(
   function draw(now: number) {
     if (disposed) return
     frame = requestAnimationFrame(draw)
-    if (!state.live || hidden || document.hidden || (!flight && now < nextDraw)) return
+    // Opening the archive from the finale mounts the world behind a paused modal.
+    if ((!state.live && !first) || hidden || document.hidden || (!flight && now < nextDraw)) return
     nextDraw = now + (lite ? 46 : 22)
     if (flight) {
       const { from, to, start, duration, arrive, lift } = flight

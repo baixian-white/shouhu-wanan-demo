@@ -1,18 +1,37 @@
-import type { Decision, Plan } from './index.ts'
+import type { Decision, Lesson, Plan } from './index.ts'
 
 // A channel can be confirmed before the clerk actually issues a number.
-export const familyRequest = '“爸怕我明天又得请假，催我先回大厅排队。17:45 就叫他进去检查了。你们能在那之前告诉我，今天还有窗口能接吗？”'
-export const windowRequest = '“还有两个人在等。赵师傅六点进车间，手机要锁柜里。吴阿姨问了两回，短信上的字看不清，能不能念给她听。”'
+export const familyRequest = '“我爸催我回大厅排队，他怕我明天又得请假。可他五点四十五就要做检查了。进去之前，能不能告诉我今天还办不办得了？”'
+export const windowRequest = '“赵师傅六点就得进车间，进去就接不了电话了。吴阿姨还坐在那儿，手机拿近拿远的，说是看不清那条短信。”'
 export const urgentRule = '按本中心当班预案，人工席只接医院确认的当日急诊备案。联络席已核实，三份申请里只有陈建国这件符合。'
-export const handoff = '王姐：“五点五十我接医院联络席。你帮我核对通道，跟家属说说进度。受理和发号我来办。”'
+export const handoff = '王姐：“五点五十我去医院联络席。你帮我查查晓雨她爸那张回执，跟他们说说办到哪儿了。发号的事交给我。”'
 
 export function meetingResult({plan,verified}: Pick<Decision,'plan'|'verified'>) {
   if(plan==='query')return verified
-    ? '17:44 王姐说好检查后再联系。17:48 医保专岗独立核验通过，三件都能接。陈晓雨已进检查室，王姐给她留了短信。'
-    : '17:44 王姐答应检查后回告。17:48 李工来电：“综合门户接件还得调取查询进度。查询一停，接件也卡住了。”赶不上再开人工席，三份材料留档待复核。'
+    ? '17:48 医保专岗复验通过，三件都能办。王姐给晓雨发了条短信。“窗口能收材料了。检查完带上回执，来医院联络席找我。”'
+    : '17:48 李工来电。“我和王姐试过了，综合门户得先查进度，查不了就没法收材料。”人工窗口也来不及开了，三份材料留档待复核。王姐给晓雨发了短信。'
   return verified
-    ? '17:43 医保岗核准急件。17:44 王姐拨通了电话：“03 能接你爸这单，检查后拿回执去医院联络席。”陈晓雨喊了一声：“爸，不用再回大厅了！”'
-    : '17:44 王姐告诉陈晓雨，三份材料都保留提交时间，今天暂缓发号。赵师傅看了看表，把工包背了起来。'
+    ? '17:43 医保岗核准了急件。17:44 电话那头，晓雨喊住正要起身的父亲。“爸，不用再回大厅了！回执我带着呢。”'
+    : '17:44 晓雨挂了电话，陪父亲进了检查室。王姐把三份申请的提交时间记进交班簿，挨个安排回电。'
+}
+
+export function meetingHint(hall: Lesson['hall']) {
+  if(hall?.heardLedger)return '王姐：“吴阿姨说的蓝皮本子，会不会还在最右边那个窗口？”'
+  if(hall?.readNotice&&hall.bookedCall)return '王姐：“我记得上回停机也办过急件。要不去大厅翻翻那天的交接簿？”'
+  if(hall?.heardShift&&!hall.bookedCall)return '王姐：“赵师傅一进车间就接不了电话了。要不趁他还在，跟他约个时间？”'
+  if(hall?.readNotice)return '王姐：“赵师傅一直在看表。咱们还没问过他，最晚能等到几点。”'
+  if(hall?.bookedCall)return '王姐：“赵师傅的回电约好了。吴阿姨还在看手机，她看清那条短信了吗？”'
+  return '王姐：“还有两个人一直在大厅等着呢。回去问问，看他俩有没有什么难处？”'
+}
+
+export function clinicRequest(decision: Lesson['decision']) {
+  if(!decision)return '“我爸刚做完检查。您帮我看看，手里有这张回执，这就算受理了吗？”'
+  if(decision.plan==='query')return decision.verified
+    ? '“王姐发短信说能办了。我把回执带来了，您帮我看看，号出来了吗？”'
+    : '“刚收到短信，说今天办不了了。那我爸的材料还在吗？明天还得重新交一遍吗？”'
+  return decision.verified
+    ? '“电话里说 03 号窗口能办，让我带回执来找您。您看，是这张吧？我爸的号出来了吗？”'
+    : '“电话里说今天发不了号。我爸就怕白排了半天。我们刚才交的材料，您这儿还查得到吗？”'
 }
 
 export const options = {
@@ -21,11 +40,11 @@ export const options = {
 } as const
 
 export function familyVoice(path: Plan | 'hold', issued: boolean) {
-  if (path === 'hold') return '“我把提交时间记在凭条背面了。明天等你们的电话，我就不用带着爸再来排一次了吧？”'
-  if (!issued) return '“我跟爸说有窗口能办，他就把凭条收起来了。现在没拿到号，我该怎么跟他解释？”'
+  if (path === 'hold') return '“我把时间记在回执背面了。那我明天等电话就行，不用再带爸来排队了吧？”'
+  if (!issued) return '“我跟爸说今天能办，他才肯去检查。现在没拿到号，我回去怎么跟他说啊？”'
   return path === 'query'
     ? '“号拿到了。刚才在检查室，爸问了我三遍，出来还要不要再去排队。那时候我真不知道怎么答。”'
-    : '“进去前电话就到了。我跟爸说，有人接手了。他这才把一直攥着的凭条递给我。现在我知道，拿到号还要等审核。”'
+    : '“进去前电话就来了。我跟爸说，这回有人帮咱们办了。他这才松手。您看，这张回执都让他攥皱了。”'
 }
 
 export function reflectionPrompt(path: Plan | 'hold', issued: boolean) {

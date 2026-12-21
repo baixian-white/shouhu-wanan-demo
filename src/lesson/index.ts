@@ -16,9 +16,21 @@ export const replyTopics = {
 } as const
 export type ReplyTopic = keyof typeof replyTopics
 export type RecordReply = (topic:ReplyTopic, line:string)=>void
-export const priorityLine='按急诊记录报请核准，另外两件安排回告'
+export const priorityLine='陈建国有医院开的急诊证明，咱们就凭这个申请。另两位的事也记进交班簿。'
+export function priorityConfirmed(s: Lesson){
+  const reply=s.replies?.priority?.last
+  return reply===priorityLine||reply==='按急诊记录报请核准，另外两件安排回告'
+}
+
+const hallEvents = ['readNotice','heardStory','heardLedger','heardShift','bookedCall'] as const
+export type HallEvent = typeof hallEvents[number]
+
+const sceneSteps={arrival:0,li:0,meeting:1,clinic:2,handover:3} as const
+type SceneName=keyof typeof sceneSteps
 
 export type Lesson = {
+  listened?: Partial<Record<SceneName,true>>
+  hall?: Partial<Record<HallEvent,true>>
   replies?: Partial<Record<ReplyTopic,{first:string;last:string}>>
   step: number
   paused: boolean
@@ -39,6 +51,8 @@ export type Lesson = {
 }
 
 export type Action =
+  | { type:'listened'; value:SceneName }
+  | { type:'hall'; value:HallEvent }
   | { type:'reply'; topic:ReplyTopic; value:string }
   | { type: 'next' | 'pause' | 'check' | 'issue' | 'relief' | 'reveal' | 'replay' | 'reset' }
   | { type: 'initial'; value: Initial }
@@ -92,13 +106,13 @@ export type Service = ReturnType<typeof getService>
 export function nextBlocker(state: Lesson): string | null {
   if (state.paused) return '课堂已暂停'
   if (state.step === 0) {
-    if (!state.initial) return '等待封存个人初判'
+    if (!state.initial) return '等待提交初判'
     if (state.scope === 'none' || state.scope === 'denied') return '等待确定核查范围'
     if (state.inspected.length < layers.length) return `已核对 ${state.inspected.length} / ${layers.length} 份材料`
-    if (!state.diagnosis) return '等待封存个人研判'
+    if (!state.diagnosis) return '等待提交研判'
     if (!state.revealed) return '等待教师确认结论'
   }
-  if (state.step === 1 && !state.decision) return '等待小组提交处置方案'
+  if (state.step === 1 && !state.decision) return '等待提交处置方案'
   if (state.step === 2) {
     if (!state.designPassed) return '等待双防线技术验收'
     if (!state.checked) return '等待核对陈建国的受理状态'
@@ -120,6 +134,20 @@ export function validDiagnosis(value: Diagnosis) {
 export function reduceLesson(state: Lesson, action: Action): Lesson {
   if (state.paused && action.type !== 'pause' && action.type !== 'reset') return state
   switch (action.type) {
+    case 'listened': {
+      const key=action.value
+      if(typeof key!=='string'||!Object.hasOwn(sceneSteps,key)||sceneSteps[key]!==state.step||state.listened?.[key])return state
+      if(key==='li'&&state.scope!=='limited'&&state.scope!=='narrowed')return state
+      if(key==='handover'&&!state.replies?.follow)return state
+      return {...state,listened:{...state.listened,[key]:true}}
+    }
+    case 'hall': {
+      const key=action.value
+      if (state.step>1 || state.decision || !hallEvents.includes(key) || state.hall?.[key]) return state
+      if (key==='heardStory' && !state.hall?.readNotice) return state
+      if (key==='bookedCall' && !state.hall?.heardShift) return state
+      return {...state,hall:{...state.hall,[key]:true}}
+    }
     case 'reply': {
       const {topic,value}=action
       if (!Object.hasOwn(replyTopics,topic) || replyTopics[topic][0]!==state.step || !text(value,150)) return state
@@ -207,11 +235,20 @@ export function restoreLesson(raw: unknown): Lesson {
     if (!Number.isInteger(data.step) || data.step < 0 || data.step >= events.length) return createLesson()
     if (!Array.isArray(data.inspected) || data.inspected.length > layers.length) return createLesson()
     let state = createLesson()
+    for (const key of hallEvents) {
+      if (data.hall?.[key]===true) state=reduceLesson(state,{type:'hall',value:key})
+    }
     if (data.initial) state = reduceLesson(state, { type: 'initial', value: data.initial })
     if (data.scope === 'denied' || data.scope === 'narrowed')
       state = reduceLesson(state, { type: 'scope', value: 'full' })
     if (data.scope === 'limited' || data.scope === 'narrowed')
       state = reduceLesson(state, { type: 'scope', value: 'limited' })
+    const restoreScenes=()=>{
+      for(const value of Object.keys(sceneSteps) as SceneName[]){
+        if(sceneSteps[value]===state.step&&data.listened?.[value]===true)state=reduceLesson(state,{type:'listened',value})
+      }
+    }
+    restoreScenes()
     for (const id of data.inspected) state = reduceLesson(state, { type: 'inspect', value: id })
     if (data.diagnosis) state = reduceLesson(state, { type: 'diagnosis', value: data.diagnosis })
     if (data.revealed === true) state = reduceLesson(state, { type: 'reveal' })
@@ -225,6 +262,7 @@ export function restoreLesson(raw: unknown): Lesson {
           state=reduceLesson(state,{type:'reply',topic,value:reply.last})
         }
       }
+      restoreScenes()
       if (step === 1 && data.decision) state = reduceLesson(state, { type: 'decision', value: data.decision })
       if (step === 2) {
         if (data.designFirst) state = reduceLesson(state, { type: 'design', value: data.designFirst })

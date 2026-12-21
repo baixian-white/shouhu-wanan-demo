@@ -1015,3 +1015,14 @@ details[open] > summary {
     font-size: 12px;
   }
 }
+.archiveBody .morningNote {
+  position:relative; padding:17px 142px 17px 20px; margin:16px 0;
+  border-left:4px solid #c89144; background:#fbf4e5; color:#423426;
+}
+.archiveBody .morningNote h3 {margin:0 0 6px; color:#785329}
+.archiveBody .morningNote p {margin:0; font-size:17px; line-height:1.65}
+.morningNote button {position:absolute; top:50%; right:16px; transform:translateY(-50%)}
+@media(max-width:700px) {
+  .archiveBody .morningNote {padding:14px}
+  .morningNote button {position:static; margin-top:10px; transform:none}
+}

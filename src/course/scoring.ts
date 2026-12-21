@@ -12,7 +12,7 @@ export function scoreRound(r: CourseRound) {
   const verified = resultOf(r) === 'good'
   const dimensions = [
     dimension('法治意识',
-      [initial && s.seen === 7 ? 25 : 0, '核对三份证据后封存初判'],
+      [initial && s.seen === 7 ? 25 : 0, '核对三份证据后提交初判'],
       [/待核|待查|是否|核对|核实|确认|尚未|不能|未见|不等于/.test(initial) ? 25 : 0, '初判区分事实与待核边界'],
       [safe ? 30 : 0, `提交符合本案边界的方案 ${story.goodPlan}`],
       [verified ? 20 : 0, '核验方案执行条件']),
@@ -64,7 +64,7 @@ export function report(r: CourseRound, csv: boolean) {
   }
   return [
     `守护皖安 · ${editionName} · 案${r.id}《${story.title}》`, assessmentNotice, `守护者代号：${r.person}`,
-    `${story.times[0]} 个人初判：${s.initial}`, `${story.times[1]} 小组抉择：${plan}。${s.decision}`,
+    `${story.times[0]} 初判：${s.initial}`, `${story.times[1]} 小组抉择：${plan}。${s.decision}`,
     `${story.times[2]} 验证：${config}，共 ${s.attempts} 次。`,
     ...(previous ? [`上轮：${previous.plan} · ${story.outcomes[outcome(r.id,previous.plan,previous.mask)].status}`] : []),
     `${story.times[3]} 回访：${status}。${story.outcomes[result].reply}`,

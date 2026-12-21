@@ -71,15 +71,15 @@ export function Investigation({ r, send, active, pick, open }: Work) {
       <button onClick={() => open('chain')}><GitBranch />核对服务链路</button>
       <button onClick={() => open('law')}><Scale />查阅法规</button>
     </div>
-    {s.initial ? <><Waiting>研判已封存，等待教师发布抉择</Waiting><p>{s.initial}</p></>
+    {s.initial ? <><Waiting>研判已提交，等待教师发布抉择</Waiting><p>{s.initial}</p></>
       : next ? <button className="primary wide" onClick={() => pick(first ? 'child' : next)}>
         {first ? `听听${names.child}` : `查看${names[next]}`}<ArrowRight />
       </button> : <>
-        <label className="aiField">个人研判 · 事实、影响与待核事项
+        <label className="aiField">研判 · 事实、影响与待核事项
           <textarea rows={4} maxLength={500} value={r.initialDraft} onChange={e => send({ type: 'patch', value: { initialDraft: e.target.value } })} />
         </label>
         <button className="primary wide" disabled={r.initialDraft.trim().length < 8} onClick={() => send({type: 'initial'})}>
-          <LockKeyhole />封存个人研判
+          <Send />提交
         </button>
       </>}
   </>
@@ -248,7 +248,7 @@ export function Reflection({ r, send, active, pick, returnToMuseum, museum }: Wo
       <Waiting>个人反思已归档</Waiting><p>{s.reflection}</p>
     </> : <>
       <h3><ShieldCheck size={18} />谁来维护科普知识库？</h3><p>{voices.chief}</p>
-      <details><summary>对照封存的个人研判</summary><p>{s.initial}</p></details>
+      <details><summary>回看研判记录</summary><p>{s.initial}</p></details>
       <div className="aiTabs">
         <button aria-pressed={s.stance === 'keep'} onClick={() => send({ type: 'stance', stance: 'keep' })}>保留原判断</button>
         <button aria-pressed={s.stance === 'revise'} onClick={() => send({ type: 'stance', stance: 'revise' })}>修订原判断</button>

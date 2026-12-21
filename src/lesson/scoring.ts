@@ -3,6 +3,7 @@ import { replyTopics, type ReplyTopic, type Lesson } from './index.ts'
 import { designs, diagnoses, events, getFinding, layers, scopes, verification } from './story.ts'
 
 export const assessmentNotice = '演示不计入教学成绩 · 教学模拟数据 / 智能初评结果须经教师复核'
+export const liveNotice = '课堂成长记录 · 以教师复核结果为准'
 export const levelRule = '一级认知 0–59 · 二级辨析 60–74 · 三级践行 75–89 · 四级迁移 90–100'
 
 export function level(score: number) {
@@ -55,7 +56,7 @@ export function scoreRound(r: Round) {
   const safeguard = revision.match(/定期.{0,10}演练|运维|演练|接管|接班|恢复|备份|复测/)?.[0]
   const dimensions = [
     dimension('法治意识',
-      [distinct ? 15 : 0, '个人初判分列事实与待核项'],
+      [distinct ? 15 : 0, '初判分列事实与待核项'],
       [s.scope === 'limited' ? 30 : s.scope === 'narrowed' ? 15 : 0,
         s.scope === 'limited' ? '首选脱敏摘要' : '完整档案被拒后收窄范围'],
       [ownership ? 15 : 0, '研判提及授权边界'],
@@ -70,8 +71,8 @@ export function scoreRound(r: Round) {
       [transfer && /验收|回退|复测|反例|交接/.test(revision) ? 15 : 0, '反思涉及跨场景验收或交接'],
     ),
     dimension('社会责任',
-      [/等待|等不到|(?<!不用|无需|不必|不需|不再)多等|延误|无法|错过|延长|不便|排队|受阻|中断|不能|耽误/.test(cost) ? 25 : 0, '小组记录群众代价'],
-      [(decision?.plan === 'query' ? /隔离|独立|依赖/ : /核准|批准|审批/).test(condition) ? 15 : 0, '小组说明通道核验前提'],
+      [/等待|等不到|(?<!不用|无需|不必|不需|不再)多等|延误|无法|错过|延长|不便|排队|受阻|中断|不能|耽误/.test(cost) ? 25 : 0, '记录群众代价'],
+      [(decision?.plan === 'query' ? /隔离|独立|依赖/ : /核准|批准|审批/).test(condition) ? 15 : 0, '说明通道核验前提'],
       [s.checked && (receipt || relief) ? 25 : 0, action],
       [truthful ? 20 : 0, receipt ? '答复说明受理状态' : '答复提及复核渠道'],
       [replay ? 15 : 0, '同案双轨重演，对照两轮结果'],
@@ -97,36 +98,38 @@ function review(r: Round) {
   }
 }
 
-export function assessment(r: Round) {
+type Participant={name:string;id:string}
+export function assessment(r: Round,student?:Participant) {
   const s = r.lesson
   const { initial, diagnosis, decision, revision, designFirst, receipt } = s
   if (!revision || !initial || !diagnosis?.kind || !decision || !designFirst) return null
   const { dimensions, total, final, level } = scoreRound(r)
   const { status, adjustment, feedback } = review(r)
   return [
-    `守护皖安 · ${editionName} · 案7《数字为民》 · 成长评估报告`,
-    assessmentNotice,
+    `守护皖安 · ${r.demo?editionName:"课堂"} · 案7《数字为民》 · 成长评估报告`,
+    r.demo?assessmentNotice:liveNotice,
+    ...(student?[student.name+' · '+student.id]:[]),
     `守护者代号：${r.person} · 医保线上办理 · ${events[0].title}`,
     '',
-    '一、17:30 个人初判与溯源',
+    '一、17:30 初判与溯源',
     `已知事实：${initial.fact}`,
     `待核事项：${initial.unknown}`,
-    `个人处置倾向：${planLabel(initial.preference)}`,
+    `处置倾向：${planLabel(initial.preference)}`,
     `核查范围：${scopes[s.scope]}`,
     `个人定性：${diagnoses[diagnosis.kind]}。定性依据：${diagnosis.reason}`,
     `教师确认：${getFinding(s)}`,
     '',
-    '二、17:40 小组共识',
+    '二、17:40 处置决定',
     planLabel(decision.plan, decision.verified),
     `核验前提：${verification[decision.plan].condition}`,
     `核验结果：${decision.verified ? '已满足' : '未满足，暂停发号'}`,
     `选择理由：${decision.reason}`,
     `群众代价：${decision.cost}`,
-    `不同意见：${decision.minority || '无'}`,
+    `其他考虑：${decision.minority || '无'}`,
     '',
     '三、17:50 技术验收与市民答复',
     `首次提交：${designs[designFirst]}。最终验收：${designs.both}。`,
-    `M04：${verdict(r)}${receipt ? ` · ${receipt.id} · ${receipt.time}` : ''}`,
+    `陈建国的备案：${verdict(r)}${receipt ? ` · ${receipt.id} · ${receipt.time}` : ''}`,
     `市民答复：${s.bulletin}`,
     '',
     '四、18:00 个人反思',
@@ -153,17 +156,17 @@ export function csvCell(value: string | number) {
   return `"${text.replaceAll('"', '""')}"`
 }
 
-export function scoreCSV(r: Round) {
+export function scoreCSV(r: Round,student?:Participant) {
   if (!r.lesson.revision || !r.lesson.decision) return null
   const { dimensions, total, final, level } = scoreRound(r)
   const { status, adjustment, feedback } = review(r)
   const rows = [
-    ['版本', '守护者代号', '处置方案', 'M04结果',
+    [...(student?['学号','姓名']:[]),'版本', '守护者代号', '处置方案', '陈建国的备案',
       ...dimensions.flatMap(d => [`${d.name}得分`, `${d.name}层级`, `${d.name}行为证据`]),
       '综合初评', '复核状态', '教师调整', '教师复核后总分', '综合量化得分', '综合层级', '教师评语', '说明'],
-    [editionName, r.person, planLabel(r.lesson.decision.plan, r.lesson.decision.verified), verdict(r),
+    [...(student?[student.id,student.name]:[]),r.demo?editionName:"课堂", r.person, planLabel(r.lesson.decision.plan, r.lesson.decision.verified), verdict(r),
       ...dimensions.flatMap(d => [d.score, d.level, d.evidence.join('；')]),
-      total, status, adjustment, r.reviewed ? final : '', final, level, feedback, assessmentNotice],
+      total, status, adjustment, r.reviewed ? final : '', final, level, feedback, r.demo?assessmentNotice:liveNotice],
   ]
   return `\uFEFF${rows.map(row => row.map(csvCell).join(',')).join('\r\n')}`
 }

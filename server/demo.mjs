@@ -15,7 +15,7 @@ const plans = {
   },
   manual: {
     reason: '线上全停。纸质台账独立，医保岗核准陈建国的急诊备案，交经办岗核对发号。',
-    cost: '另外两位市民要多等。请王姐给吴阿姨念通知，问清赵师傅方便接电话的时间。',
+    cost: '另外两位市民要多等。吴阿姨的办理通知得念给她听，赵师傅的回电要避开上班时间。',
   },
 }
 
@@ -38,7 +38,7 @@ export function fillExample(next, field) {
   const s = next.lesson
   if (field === 'initialDraft') {
     next.initialDraft = {
-      fact: '周明在现场反映，查本人进度时多出了陈先生的记录。平台发出跨参保人告警。',
+      fact: '周明在现场反映，查本人进度时多出了陈建国的记录。平台发出跨参保人告警。',
       unknown: '还需核查实际回传范围、涉及人数与影响时段。',
       preference: next.initialDraft.preference || 'all',
     }
@@ -55,12 +55,15 @@ export function fillExample(next, field) {
   }
   if (field === 'bulletinDraft') {
     const status = s.receipt
-      ? '陈先生的申请已受理，已保留备案顺序。您收好受理单，医保窗口会回告审核进度。'
-      : '陈先生的申请尚未发号，备案顺序要等复核。我们已保留提交记录并登记线下应急复核，医保窗口将核实提交时间并回告。'
+      ? '陈建国的申请已受理，已保留备案顺序。您收好受理单，医保窗口会回告审核进度。'
+      : '陈建国的申请尚未发号，备案顺序要等复核。我们已保留提交记录并登记线下应急复核，医保窗口将核实提交时间并回告。'
     next.bulletinDraft = status + '已确认一次参保进度查询越权，相关查询已暂停，影响范围仍在核查。'
   }
   if (field === 'reflection') {
-    const followUp = !s.receipt ? '我会和家属约好复核回电的时间，不让他们明早再来碰运气。'
+    const followUp = s.hall?.bookedCall
+      ? '赵师傅明早八点半才方便接电话。我会把回电时间和经办人一起交给下一班，回电结果也要有人核对。'
+      : s.hall?.heardShift ? '赵师傅已经告诉我他几点下班，我却让他又写了一张纸条。下次我会当面和他约好回电时间，交给经办人。'
+      : !s.receipt ? '我会和家属约好复核回电的时间，不让他们明早再来碰运气。'
       : s.decision.plan === 'query' ? '我可以在核验结束前先告诉家属材料还在，不让他们在检查室里一直猜。'
       : '急件有了受理号，我还欠另外两个人一个说法。下次应先约好他们方便接听的时间。'
     next.reflection = `回传记录证实了越权，影响范围仍需核实。${outcomeText(s)}${followUp}` +

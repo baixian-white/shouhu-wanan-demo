@@ -6,19 +6,36 @@ import { Reader } from './Materials'
 import { outcomeDetails, type Lesson, type RecordReply } from './lesson'
 import { familyCase, fatherReplies, type Line } from './lesson/familyDialogue'
 
-type Props = {s:Lesson; record:RecordReply; mood:(value:FamilyMood)=>void; draft:string; close:()=>void; commit:(value:string)=>void}
+type Props = {saveDraft?:(value:string)=>void;s:Lesson; record:RecordReply; mood:(value:FamilyMood)=>void; draft:string; close:()=>void; commit:(value:string)=>void}
 
-export function FamilyDialogue({s,draft,close,commit,mood,record:log}:Props){
-  const [first,choose]=useState<number>()
-  const [last,finish]=useState<number>()
-  const [policy,read]=useState(false)
-  const [edit,write]=useState(draft.replace('您的申请已受理（受理号 '+s.receipt?.id+'），','陈先生的申请已受理，'))
-  const [speakingToFather,speakToFather]=useState(false)
-  const [father,respond]=useState<Line>()
-  const [review,expand]=useState(false)
-  const [clarified,clarify]=useState(false)
-  const panel=useRef<HTMLElement>(null)
+export function FamilyDialogue({s,draft,saveDraft,close,commit,mood,record:log}:Props){
   const scene=familyCase(!!s.receipt)
+  // Only resume replies that belong to this outcome and the chosen conversation path.
+  const [resume]=useState(()=>{
+    const replies=s.replies
+    const path=scene.paths.find(item=>item.line===replies?.family?.last)
+    const end=path?.answers?.find(item=>item.line===replies?.familyFollow?.last)
+    const father=end&&!end.retry?fatherReplies.find(item=>item.line===replies?.father?.last):undefined
+    const corrected=scene.paths.some(item=>item.father&&item.line===replies?.family?.first&&item!==path)
+    return {first:path&&scene.paths.indexOf(path),last:end&&path?.answers?.indexOf(end),father,corrected}
+  })
+  const [first,choose]=useState(resume.first)
+  const [last,finish]=useState(resume.last)
+  const [policy,read]=useState(false)
+  const [edit,write]=useState(draft.replace('您的申请已受理（受理号 '+s.receipt?.id+'），','陈建国的申请已受理，'))
+  const typed=useRef(false)
+  const wasPaused=useRef(s.paused)
+  useEffect(()=>{
+    const resumed=wasPaused.current&&!s.paused
+    wasPaused.current=s.paused
+    // A pause can reach the classroom just before the last keystroke is saved.
+    if(resumed&&typed.current&&edit!==draft&&!s.bulletin)saveDraft?.(edit)
+  },[s.paused,s.bulletin,draft,edit,saveDraft])
+  const [speakingToFather,speakToFather]=useState(!!resume.father)
+  const [father,respond]=useState<Line|undefined>(resume.father)
+  const [review,expand]=useState(false)
+  const [clarified,clarify]=useState(resume.corrected)
+  const panel=useRef<HTMLElement>(null)
   const path=first===undefined?undefined:scene.paths[first]
   const end=last===undefined?undefined:path?.answers?.[last]
   const answer=path?.answers?path:undefined
@@ -56,7 +73,7 @@ export function FamilyDialogue({s,draft,close,commit,mood,record:log}:Props){
     <section className="familyDialogue" ref={panel} tabIndex={-1}>
       {speakingToFather?<div aria-live="polite">
         {father&&<p className="myLine"><b>你</b>{father.line}</p>}
-        <h3>{father?.reaction??'“小同志，你刚才说查询停了。我这条进度，是不是让别人看见了？”'}</h3>
+        <h3>{father?.reaction??'“小同志，我问一句啊，我办医保这事，是不是让别人看见了？”'}</h3>
       </div>:<div aria-live="polite" aria-atomic="true">
         {path&&<p className="myLine"><b>你</b>{end?.line??path.line}</p>}
         <h3>{end?.reaction??path?.reaction??scene.ask}</h3>
@@ -90,13 +107,14 @@ export function FamilyDialogue({s,draft,close,commit,mood,record:log}:Props){
           <p>{failed.retry}</p>
           <button className="primary wide" onClick={()=>{if(failed.father)clarify(true);back()}}>重新答复陈晓雨</button>
         </div>:<>
-          {clarified&&!answer&&<p className="myLine"><b>你</b>“陈叔，刚才我说早了。咱们再对一遍单子。”</p>}
+          {clarified&&!answer&&<p className="myLine"><b>你</b>“陈叔，刚才是我说错了。您看这张单子，我重新给您说一遍。”</p>}
           <div className="familyPrompt"><MessagesSquare size={18}/>你会怎么说？</div>
           {(answer?.answers??scene.paths).map(reply)}
         </>}
       </>}
       {done&&!speakingToFather&&<>
-        <p>晓雨收好单子，去结算窗口问费用。你在陈建国身边坐下：“陈叔，今天我们停了自助查询。有件事，我得跟您说清楚。”</p>
+        <p>{answer?.privacy?'陈建国把单子接了过去。“还是打给我吧。晓雨上班忙，我不想她老惦记着。”':'晓雨把单子收好。'}</p>
+        <p>你在陈建国身边坐下。“陈叔，刚才大厅的查询机出了点问题，跟您的医保记录有关。”</p>
         <button className="primary wide" onClick={event=>{if(event.detail<=1)speakToFather(true)}}>听陈建国说</button>
       </>}
       {father&&!father.retry&&<>
@@ -105,7 +123,7 @@ export function FamilyDialogue({s,draft,close,commit,mood,record:log}:Props){
         </div>
         <details open={review||value.length>450||!edit.trim()} onToggle={e=>expand(e.currentTarget.open)}>
           <summary>核对书面答复和当面对话</summary>
-          <textarea rows={4} aria-label="市民答复" value={edit} maxLength={450} onChange={e=>write(e.target.value)}/>
+          <textarea rows={4} aria-label="市民答复" value={edit} maxLength={450} onChange={e=>{typed.current=true;write(e.target.value);saveDraft?.(e.target.value)}}/>
           <p>{summary}</p>
         </details>
         {value.length>450&&<p role="alert">请把书面答复缩短到 {available} 字以内，留出当面对话的位置。</p>}

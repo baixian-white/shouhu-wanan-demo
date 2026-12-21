@@ -265,7 +265,7 @@ export function createHall() {
     visitor.node.rotation.y = 0.18 + 0.055 * Math.sin(t * 1.3)
     const checking = state.active==='citizen' ? 0 : (1+Math.sin(t*1.12))*.5
     gaze.rotation.set(.04+.36*checking,-.07-.29*checking,.025*Math.sin(t*1.4))
-    clockStand.node.visible=!(state.walking && (state.deadline || state.talkingToWu))
+    clockStand.node.visible=!state.walking
     clock(state.time ?? '17:30',
       state.deadline ? '已截止' : '18:00 截止', '#173d40', '#ffe095')
     const receiving = path.intake || path.emergency
@@ -277,6 +277,7 @@ export function createHall() {
     if (stage >= 3) reserveSign('急件一席','待申请','#146756')
     else if (stage === 2) reserveSign('台账已核对','名额待确认','#83531a')
     else if (stage === 1) reserveSign('应急预案','待核对台账','#83531a')
+    else if(state.walking)reserveSign('暂未启用','停机交接簿','#485d61')
     else reserveSign('暂未启用','','#485d61')
     overflow.node.visible = !path.query && !(state.walking && (state.deadline || state.talkingToWu))
     online.node.visible = path.query

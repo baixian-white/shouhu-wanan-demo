@@ -54,7 +54,7 @@ test('System signs expose only inspected evidence, then distinguish comparison f
   const inspected = [0, 1, 2]
   const comparison = render('system', lesson, { inspected, phase: 'incident' })
   assert.match(comparison, /授权范围 · 仅本人/)
-  assert.match(comparison, /多出陈先生的记录/)
+  assert.match(comparison, /多出陈建国的记录/)
   assert.doesNotMatch(comparison, /SQL|注入|结论已复核/)
   const confirmation = render('system', { ...lesson, revealed: true }, { inspected, phase: 'confirmed' })
   assert.match(confirmation, /结论已复核/)

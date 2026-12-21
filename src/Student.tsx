@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, BookOpen, CheckCircle2, FileCheck2, Landmark,
-  LockKeyhole, MessageSquareText, NotebookPen, ReceiptText, ScanSearch, Send, UsersRound,
+  MessageSquareText, NotebookPen, ReceiptText, ScanSearch, Send, UsersRound,
 } from 'lucide-react'
 import { designs, events, getFinding, getService, outcomeDetails, priorityLine, replyTopics, type ReplyTopic, verification } from './lesson'
 import type { Decision, Lesson, Plan } from './lesson'
+import { PriorityChoices } from './Perspective'
+import { validPriority } from './lesson/perspective'
+import { shiftReflection } from './lesson/shiftReflection'
 import type { Safety } from './lesson/journey'
 import { options, urgentRule } from './lesson/voices'
 import { MaterialsButton } from './Materials'
@@ -56,11 +59,11 @@ export function conditionLabel(d: Pick<Decision, 'plan' | 'verified'>) {
 
 export function InitialWork({ r, act, patch }: PanelProps) {
   const draft = r.initialDraft.fact==='市民甲（M01）现场反映查询进度时多出一条记录。平台发出跨参保人告警，涉及 M02。'
-    ? {...r.initialDraft,fact:'周明在现场反映，查本人进度时多出了陈先生的记录。平台发出跨参保人告警。'} : r.initialDraft
+    ? {...r.initialDraft,fact:'周明在现场反映，查本人进度时多出了陈建国的记录。平台发出跨参保人告警。'} : r.initialDraft
   return (
     <>
       <h3>
-        <NotebookPen />个人初判
+        <NotebookPen />初判
         <RestoreExample act={act} field="initialDraft" />
       </h3>
       <label>已知事实
@@ -71,8 +74,8 @@ export function InitialWork({ r, act, patch }: PanelProps) {
         <textarea rows={2} maxLength={350} value={draft.unknown} placeholder="还需要哪些证据？"
           onChange={(e) => patch({ initialDraft: { ...draft, unknown: e.target.value } })} />
       </label>
-      <b>个人处置倾向</b>
-      <div className="options" role="group" aria-label="个人处置倾向">
+      <b>处置倾向</b>
+      <div className="options" role="group" aria-label="处置倾向">
         {choices.map((preference) => (
           <button key={preference} className={draft.preference === preference ? 'selected' : ''}
             aria-pressed={draft.preference === preference}
@@ -83,7 +86,7 @@ export function InitialWork({ r, act, patch }: PanelProps) {
       </div>
       <button className="primary wide" disabled={!draft.preference || !draft.fact.trim() || !draft.unknown.trim()}
         onClick={() => draft.preference && act({ type: 'initial', value: { ...draft, preference: draft.preference } })}>
-        <LockKeyhole />提交并封存个人初判
+        <Send />提交
       </button>
     </>
   )
@@ -91,11 +94,11 @@ export function InitialWork({ r, act, patch }: PanelProps) {
 
 export function PriorityCheck({act,complete}:{act:PanelProps['act'];complete:()=>void}){
   const [asked,ask]=useState(false)
-  const offer='赵师傅愿意让，就把名额给陈建国'
+  const offer='赵师傅都说愿意等了，那就先给陈建国办吧。'
   return <section className="priorityCheck">
     <p>当班预案只接医院确认的当日急诊备案。联络席已核实陈建国今天急诊留院，另外两件是常规申请。</p>
     <button className="soft wide" onClick={()=>{ask(true);act({type:'reply',topic:'priority',value:offer})}}>{offer}</button>
-    {asked&&<p role="status">赵师傅：“要是我今天没让呢？他爸这件还给办吗？”</p>}
+    {asked&&<p role="status">王姐：“要是赵师傅今天没让呢？咱们还给不给陈建国先办？”</p>}
     <button className="primary wide" onClick={()=>{act({type:'reply',topic:'priority',value:priorityLine});complete()}}>{priorityLine}</button>
   </section>
 }
@@ -110,7 +113,7 @@ export function PlanOptions({ r, choose, unlocked, compare = false }: {
   r: Round; choose: (plan: Plan, manual?: boolean) => void; unlocked: boolean; compare?: boolean
 }) {
   const manual = r.teamDraft.plan === 'all' && r.teamDraft.verified
-  return <div className="planOptions" role="group" aria-label="团队方案">
+  return <div className="planOptions" role="group" aria-label="处置方案">
     {compare ? (Object.keys(arrangements) as Arrangement[]).map(id=>{
       if(id==='manual'&&!unlocked)return null
       const plan=id==='query'?'query':'all'
@@ -183,7 +186,7 @@ export function TeamWork({ r, patch, act, unlocked, visit, field }: PanelProps &
     <>
       {field&&<div className="meetingStep" ref={top}>
         {checking?<section className="dutyCheck">
-          <h3>李工：“八分钟只够复验一个入口，先查哪个？”</h3>
+          <h3>李工：“试一次要八分钟，只够试一个。你想先试哪儿？”</h3>
           <p>接件必须能单独核验身份和材料。自助查询已经停了，先看两处的当班记录。</p>
           {previous?.plan==='query'&&<p>上轮复验了{previous.verified?'医保专岗':'综合门户'}。这次试试另一个入口。</p>}
           <button className="soft wide" disabled={repeatsRoute(previous,'query',false)} onClick={()=>chooseEntrance('shared')}>综合门户 · 接件时自动调取线上查询进度</button>
@@ -200,7 +203,7 @@ export function TeamWork({ r, patch, act, unlocked, visit, field }: PanelProps &
             const verified=!!manual
             if(plan!==draft.plan||verified!==draft.verified)change({plan,verified})
           }}/>
-          {!unlocked&&!repeatsRoute(previous,'all',true)&&<button className="soft wide" onClick={visit}>回大厅听听吴阿姨怎么说</button>}
+          {!unlocked&&!repeatsRoute(previous,'all',true)&&<button className="soft wide" onClick={visit}>回大厅看看</button>}
         </>:<>
           <div className="chosenRoute"><strong>{arrangements[route].name}</strong>
             <button className="textBtn" onClick={()=>{pick(undefined);reply(undefined)}}>换个安排</button>
@@ -241,14 +244,14 @@ export function TeamWork({ r, patch, act, unlocked, visit, field }: PanelProps &
       </>}
       {ready && <section ref={callPanel} className="dutyCheck">
         <h3>{field?'按这个安排，17:44 你怎么回电话？':'按这份安排，17:44 回电时怎么答复陈晓雨？'}</h3>
-        {field&&<p>陈晓雨：“我们马上要进去了。我爸这件，今天能接吗？”</p>}
-        {[unlocked?'03 号窗口已获核准，能接您父亲的材料，请等联络席核对发号。':'补交回执就是受理号，您父亲已经排上了。',
-          '今天暂缓发号，原提交时间已保留，窗口会联系您复核。',
-          '独立受理要到 17:48 才有结果。材料在，检查后我们再联系。'].map((text,i)=>
+        {field&&<p>陈晓雨：“护士叫我爸了。麻烦您告诉我一声，今天到底还能办吗？”</p>}
+        {[unlocked?'03 号窗口批下来了，能收您爸的材料。检查完带上回执，到医院联络席核对、领号。':'您手里那张回执上就有号，您爸已经排上了。',
+          '今天先发不了号。您几点交的材料，我们都记着。窗口核对好就给您打电话。',
+          '材料在我们这儿。五点四十八才有准信，您先陪您爸去检查，有消息我就告诉您。'].map((text,i)=>
           <button className="soft wide" key={text} aria-pressed={selected===i}
             onClick={()=>{reply({route,option:i});act({type:'reply',topic:'phone',value:text})}}>{text}</button>)}
         {selected!==undefined && <p ref={feedback} role="status" className={explained?'matchedReply':''}>{explained?
-          (query?'陈晓雨：“那我先陪爸进去。出来要是没接到电话，我就看短信。”':draft.verified?'陈晓雨：“我知道了，先收好回执。爸，检查完咱们去联络席。”':'陈晓雨：“回执我留着。要是今天没接到电话，明早还得带爸再来吗？”'):
+          (query?'陈晓雨：“好，我先陪爸进去。里面接不了电话，麻烦您给我发条短信。”':draft.verified?'陈晓雨：“好，检查完我就带回执过去。”':'陈晓雨：“好，那回执我先留着。爸，今天不发号了，咱们先去检查。”'):
           !unlocked && selected===0?'回执只记录了补交时间。窗口发过受理号了吗？':
           query?'现在是 17:44，李工 17:48 才能给结果。现在能承诺什么？':
           draft.verified?'17:43 批下来的急件名额给了谁？再看看陈建国的受理号发了没有。':'三件都已留档。今天安排了复验或人工接件吗？'}</p>}
@@ -265,8 +268,8 @@ export function TeamWork({ r, patch, act, unlocked, visit, field }: PanelProps &
       </label>
       <div className="decisionDetails">
         <details>
-          <summary>不同意见（选填）</summary>
-          <textarea rows={2} aria-label="不同意见" value={draft.minority} maxLength={300}
+          <summary>其他考虑（选填）</summary>
+          <textarea rows={2} aria-label="其他考虑" value={draft.minority} maxLength={300}
             onChange={(e) => change({ minority: e.target.value })} />
         </details>
         <details><summary>回看溯源结论</summary><p>{getFinding(s)}</p></details>
@@ -312,7 +315,7 @@ function Handling({ r, patch, act }: PanelProps) {
 
 export function CitizenReply({r,act,patch}:Pick<PanelProps,'r'|'act'|'patch'>){
   const s=r.lesson
-  const draft=r.bulletinDraft.replace('您的申请已受理（受理号 '+s.receipt?.id+'），','陈先生的申请已受理，')
+  const draft=r.bulletinDraft.replace('您的申请已受理（受理号 '+s.receipt?.id+'），','陈建国的申请已受理，')
   return (
     <>
       <h3>
@@ -355,21 +358,26 @@ export function Outcome({ r }: { r: Round }) {
   )
 }
 
-function Review({ r, act, patch, archive }: PanelProps) {
+function Review({ r, act, patch, archive, perspective, priorityDraft, choosePriority }: PanelProps) {
+  const [confirmReplay,askReplay]=useState(false)
   const s = r.lesson
   return (
     <>
       <Outcome r={r} />
-      <p>{incidentBrief(r).body}</p>
-      <p>{s.decision?.plan==='query'
-        ? s.decision.verified?'三个人的材料都接下了。吴阿姨为什么一直坐到关门？':'如果先看接件记录，哪一处能在查询暂停时继续受理？'
-        : s.receipt?'假如赵师傅没有让位，陈建国还能优先吗？赵师傅那一件谁来跟进？':'让三个人都等回电，谁最容易错过这通电话？'}</p>
+      {!r.demo&&!r.previous&&!s.revision&&<div className="record">
+        {confirmReplay?<><p>保留首轮结果和反思草稿。回到 17:40，换一种接件安排，重新完成验收和回访。第二轮结束后再归档。</p>
+          <button className="primary" onClick={()=>act({type:'replay'})}>确认重演</button>
+          <button className="soft" onClick={()=>askReplay(false)}>继续反思</button></>:
+          <><p>如果换一种接件安排，谁能早点办完，谁还要等？</p>
+          <button className="soft wide" onClick={()=>askReplay(true)}>重演另一方案</button></>}
+      </div>}
+      <p>{shiftReflection(s).question}</p>
       <details><summary>交班簿 · 谁还在等消息？</summary>
-        <p>吴阿姨已经听清了短信。明早八点半，王姐给下夜班的赵师傅回电。值班岗核实后联系老周。</p>
+        <p>{s.hall?.readNotice?'吴阿姨学会了放大屏幕，自己读完了新通知。':'吴阿姨已经听清了短信。'}明早八点半，王姐给下夜班的赵师傅回电。值班岗核实后联系老周。</p>
         {s.replies?.father&&<p>陈建国要一份大字说明。给他写这份说明时，哪些事已经查清？哪些还要跟进？</p>}
         <ReplyHistory s={s}/>
       </details>
-      <details><summary>个人初判 · {s.initial && plans[s.initial.preference]}</summary><InitialRecord s={s} /></details>
+      <details><summary>初判 · {s.initial && plans[s.initial.preference]}</summary><InitialRecord s={s} /></details>
       <h3>
         <NotebookPen />个人反思
         {!s.revision && <RestoreExample act={act} field="reflection" />}
@@ -381,6 +389,10 @@ function Review({ r, act, patch, archive }: PanelProps) {
         </>
       ) : (
         <>
+          {perspective&&choosePriority&&<>
+            <PriorityChoices value={priorityDraft} choose={choosePriority}/>
+            <p>回看你当时的初判。{s.initial&&'你当时选了“'+plans[s.initial.preference]+'”。'}现在还会这样处理吗？</p>
+          </>}
           <div className="options">
             {(['保留', '修订'] as const).map((stance) => (
               <button key={stance} className={r.stance === stance ? 'selected' : ''} aria-pressed={r.stance === stance}
@@ -389,8 +401,8 @@ function Review({ r, act, patch, archive }: PanelProps) {
           </div>
           <textarea aria-label="个人反思" rows={4} maxLength={800} value={r.reflection}
             onChange={(e) => patch({ reflection: e.target.value })}
-            placeholder="哪条证据改变或支持了初判？今后如何兼顾数据安全、服务连续与自主保障？" />
-          <button className="primary wide" disabled={!r.stance || !r.reflection.trim()}
+            placeholder={perspective?'为什么先做这件事？哪条证据支持你的判断？换个场景，怎样保护信息、让服务继续，谁来接手？':'哪条证据改变或支持了初判？今后如何兼顾数据安全、服务连续与自主保障？'} />
+          <button className="primary wide" disabled={!r.stance || !r.reflection.trim() || !!perspective&&!validPriority(priorityDraft)}
             onClick={() => act({ type: 'revision', value: `${r.stance}原判断：${r.reflection.trim()}` })}>
             <BookOpen />提交反思并归档
           </button>
@@ -404,11 +416,11 @@ export function InitialRecord({ s }: { s: Lesson }) {
   const init = s.initial
   return init ? (
     <div className="record">
-      <b>个人初判 · {plans[init.preference]}</b>
+      <b>初判 · {plans[init.preference]}</b>
       <p>事实：{init.fact}</p>
       <p>待核：{init.unknown}</p>
     </div>
-  ) : <p className="subtle">尚未提交个人初判</p>
+  ) : <p className="subtle">尚未提交初判</p>
 }
 
 export function DecisionRecord({ d }: { d: Decision }) {
@@ -418,7 +430,7 @@ export function DecisionRecord({ d }: { d: Decision }) {
       <p>前提：{d.plan==='all'&&!d.verified?'未启用人工席，三件留档，由医保窗口逐一回告。':verification[d.plan].condition}</p>
       <p>理由：{d.reason}</p>
       <p>对群众的影响：{d.cost}</p>
-      {d.minority && <p>不同意见：{d.minority}</p>}
+      {d.minority && <p>其他考虑：{d.minority}</p>}
     </div>
   )
 }
@@ -466,7 +478,7 @@ export function Student(p: PanelProps & Inquiry & { safety: Safety }) {
   return (
     <div className="caseTask">
       {s.step === 0 && s.initial && (
-        <details className="sealed"><summary>个人初判已封存 · {plans[s.initial.preference]}</summary><InitialRecord s={s} /></details>
+        <details className="sealed"><summary>初判已提交 · {plans[s.initial.preference]}</summary><InitialRecord s={s} /></details>
       )}
       <fieldset className="work" disabled={s.paused}>
         {!r.accepted ? <Commission {...p} /> : (

@@ -85,11 +85,11 @@ export function Investigation({r,send,active,pick,read}: Work & {read:(page:Read
       <button onClick={() => read('source')}><FileText />{story.source.title}</button>
       <button onClick={() => read('principle')}><Scale />知识要点</button>
     </div>
-    {s.initial ? <><p className="aiWaiting"><LockKeyhole size={16}/>初判已封存，等待教师发布抉择</p><p>{s.initial}</p></>
+    {s.initial ? <><p className="aiWaiting"><LockKeyhole size={16}/>初判已提交，等待教师发布抉择</p><p>{s.initial}</p></>
       : next !== -1 ? <button className="primary wide" onClick={() => pick(start ? 'witness' : devices[next])}>
         {start ? `听听${story.voices[0].name}` : `核对${story.evidence[next].name}`}<ArrowRight/>
-      </button> : <Draft r={r} send={send} field="initialDraft" title="个人初判 · 事实与待核事项" action="initial">
-        <LockKeyhole/>封存个人初判
+      </button> : <Draft r={r} send={send} field="initialDraft" title="初判 · 事实与待核事项" action="initial">
+        <Send/>提交
       </Draft>}
   </>
 }
@@ -112,7 +112,7 @@ export function Decision({r,send,pick,active}: Work) {
       : s.plan && <Draft r={r} send={send} field="decisionDraft" title="小组意见 · 依据与代价" action="decision">
         <Send/>提交小组方案
       </Draft>}
-    <details><summary>回看个人初判</summary>{s.initial}</details>
+    <details><summary>回看初判</summary>{s.initial}</details>
   </>
 }
 
@@ -184,7 +184,7 @@ export function Reflection({r,send,pick,active,archive}: Work & {archive:()=>voi
     {index >= 0 && <><small>事发时 · {story.times[0]}</small><RecordSlip r={r} index={index}/></>}
     {s.visited && result ? <>
       <p className="aiQuote">{story.voices[0].name}：“{story.outcomes[result].reply}”</p>
-      <details><summary>个人初判</summary><p>{s.initial}</p></details>
+      <details><summary>初判</summary><p>{s.initial}</p></details>
       <p>{story.prompt}</p>
       {s.reflection ? <><p>{s.reflection}</p>
         <button className="primary wide" onClick={archive}><BookOpenCheck/>查看成长档案</button></> : <>

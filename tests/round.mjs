@@ -35,6 +35,23 @@ test('Live reports track confirmed work, without changing the original witness a
   assert.doesNotMatch(JSON.stringify(events), /模拟|教师|课堂|教学|小组/)
 })
 
+test('医院联络席接着检查前的约定询问，未查受理簿前不承诺发号',()=>{
+  const r=round.newRound()
+  r.lesson.step=2
+  for(const [plan,verified,expected] of [
+    ['query',true,/短信.*号出来了吗/],
+    ['query',false,/短信.*今天办不了.*重新交/],
+    ['all',true,/03 号窗口能办.*号出来了吗/],
+    ['all',false,/发不了号.*还查得到吗/],
+  ]){
+    r.lesson.decision={plan,verified}
+    const {body}=round.incidentBrief(r)
+    assert.match(body,expected)
+    assert.doesNotMatch(body,/复验|医保专岗|暂缓发号/)
+    assert.doesNotMatch(body,/这就算受理了吗/)
+  }
+})
+
 test('A teacher may not skip past the independent decision or a pause', () => {
   const fresh = round.newRound()
   assert.ok(fresh)

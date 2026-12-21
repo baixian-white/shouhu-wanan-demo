@@ -99,6 +99,7 @@ export function World({
   notify,
 }: Props) {
   const round = p.r
+  const classroom = !round.demo
   const s = round.lesson,
     ev = incidentBrief(round),
     preview = s.step === 1 && !s.decision && round.teamDraft.plan,
@@ -119,6 +120,7 @@ export function World({
   const board = useRef<HTMLElement>(null)
   const indoor = selected === 'civic'
   const [tier, setTier] = useState(() => {
+    if(classroom)return tierOf(7)
     try {
       const previous = sessionStorage.getItem('wanan:map-tier')
       return previous === '0' || previous === '1' ? Number(previous) : 2
@@ -144,6 +146,7 @@ export function World({
   selectRef.current = select
   const cfg: SceneState = {
     selected,
+    civicOnly:classroom,
     tier,
     night,
     labels,
@@ -267,7 +270,7 @@ export function World({
           <button className="soft" onClick={() => setLite(!lite)}>
             {lite ? '重试标准模式' : '切换轻量模式'}
           </button>
-          {!indoor && plots.map((p) => (
+          {!indoor && plots.filter(site=>!classroom||site.id==='civic').map((p) => (
             <button key={p.id} onClick={() => choose(p.id)}>
               {p.name}
               <ChevronRight size={16} />
@@ -284,6 +287,7 @@ export function World({
             type="button"
             key={p.id}
             data-site={p.id}
+            hidden={classroom&&p.id!=='civic'}
             data-current={local.length > 0}
             className={`place ${urgent ? 'urgent' : ''} site-${p.id}`}
             onClick={() => choose(p.id)}
@@ -344,13 +348,13 @@ export function World({
             <Bell size={18} />事件通知<span>{visibleIncidents.length}</span><ChevronDown size={17} />
           </button>
           <div id="cityNotifications" hidden={!alertsOpen}>
-            <div className="tierPicker" role="group" aria-label="课程阶梯">
+            {!classroom&&<div className="tierPicker" role="group" aria-label="课程阶梯">
               {tiers.map((name,i) => <button key={name} aria-pressed={tier === i} title={tierNames[i]}
                 onClick={() => {
                   setTier(i)
                   try { sessionStorage.setItem('wanan:map-tier', String(i)) } catch { /* Tab storage is optional. */ }
                 }}>{name}</button>)}
-            </div>
+            </div>}
             <ul>
               {visibleIncidents.map(item => (
                 <li key={item.id}>
@@ -358,7 +362,7 @@ export function World({
                     className={`notice site-${item.site}${item.status === '已归档' ? ' ended' : ''}`}
                     title={`${item.summary} ${item.action}`} onClick={() => enter(item.id)}>
                     <strong>{item.title}</strong>
-                    <span className="notice-meta">案 {item.id}<em />{item.building}<em />{item.status}</span>
+                    <span className="notice-meta">{!classroom&&<>案 {item.id}<em /></>}{item.building}<em />{classroom?item.action:item.status}</span>
                     <ChevronRight size={17} />
                   </button>
                 </li>
@@ -379,7 +383,7 @@ export function World({
               {tray ? <PanelRightClose /> : <PanelRightOpen />}
             </button>
           )}
-          {!selected && (
+          {!selected && !classroom && (
             <button
               className="float tool"
               title="地标索引"

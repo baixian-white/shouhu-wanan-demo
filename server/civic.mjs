@@ -1,9 +1,11 @@
-import { layers, priorityLine, reduceLesson } from '../src/lesson/index.ts'
+import { layers, priorityConfirmed, reduceLesson } from '../src/lesson/index.ts'
 import { gate, newRound, repeatsRoute, validAdjustment, verdict } from '../src/round.ts'
 import { fillExample, prefill } from './demo.mjs'
 
 const teacherActions = new Set(['next', 'reveal', 'pause', 'reset', 'replay', 'review'])
 const studentActions = new Set([
+  'hall',
+  'listened',
   'reply',
   'initial',
   'scope',
@@ -32,7 +34,7 @@ function allowedFields(role, r) {
 }
 
 function needsPriorityCheck(r, choice) {
-  return choice?.plan==='all' && choice.verified && r.lesson.replies?.priority?.last!==priorityLine
+  return choice?.plan==='all' && choice.verified && !priorityConfirmed(r.lesson)
     && !(r.teamDraft.plan==='all' && r.teamDraft.verified)
 }
 
@@ -68,7 +70,8 @@ function apply(role, r, action) {
   }
   if (!(role === 'teacher' ? teacherActions : studentActions).has(action.type)) return 403
   const s = r.lesson
-  if (role === 'student' && (!r.accepted || s.paused)) return 409
+  const beforeAcceptance=action.type==='hall'||(action.type==='listened'&&action.value==='arrival')
+  if (role === 'student' && ((!r.accepted && !beforeAcceptance) || s.paused)) return 409
   if (action.type === 'reset') return { ...newRound(), person: r.person }
   if (action.type === 'next' && gate(r)) return 409
   if (action.type === 'review') {
@@ -101,6 +104,7 @@ function view(r, role) {
   if (role === 'student') return { ...r, feedbackDraft: '' }
   return {
     ...newRound(),
+    demo: r.demo,
     lesson: r.lesson,
     accepted: r.accepted,
     person: r.person,

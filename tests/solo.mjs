@@ -9,7 +9,7 @@ import { advance, newShift, missing, replayJournal, canIssue, passed, required, 
 
 test('同一笔 Q17 在开场、手机与证据夹中一致，只能根据归属和范围标记异常',()=>{
   const [,rows,answer] = inspections.lobby.rows[0]
-  assert.deepEqual(rows,['F01　市民甲 M01　审核中','F02　市民乙 M02　待补材料'])
+  assert.deepEqual(rows,['F01　周明 M01　审核中','F02　陈建国 M02　待补材料'])
   assert.equal(progressRecords[answer].member,'M02')
   assert.equal(records.citizen[2],[events[0].body,...rows].join('\n'))
   assert.match(records.citizen[1],/Q17.*17:29.*仅本人/)
@@ -136,7 +136,7 @@ test('先复测再办仍赶得上，退回补测后恰好 18:00 只能登记复�
   assert.equal(final.issuedAt,60)
   assert.equal(final.outcome,'relief')
   const text = reportText(final.reports[0],0)
-  for(const word of ['18:00 转线下应急复核','E2 服务回传联','E3 归属与授权','首次复测缺少归属与授权校验','答复家属　未发号','答复市民甲','职业伦理','行动时间线']) assert.ok(text.includes(word),word)
+  for(const word of ['18:00 转线下应急复核','E2 服务回传联','E3 归属与授权','首次复测缺少归属与授权校验','答复家属　号还没发','答复周明','职业伦理','行动时间线']) assert.ok(text.includes(word),word)
 })
 test('查看材料、读提示和重复办理不扣时，不允许冒充经办人承诺结果',()=>{
   const start=[...work('all'),...see('clinic'),...verify(1)]

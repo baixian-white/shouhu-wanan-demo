@@ -5,19 +5,17 @@ import { progressRecords, queryTime } from './lesson/querySnapshot'
 import './arrival.css'
 
 const briefing = {
-  intro:['旁白','你是今天值班的安全工程师。离停止发号还有半小时，医保系统发来一条查询异常提醒。窗口的王姐正朝你招手。','听王姐说'],
-  call:['王姐 · 医保窗口','自助查询已经暂停了。穿橙色外套的老周拍下了刚才的页面。你先去问问他，屏幕上出了什么事。','走到老周身边'],
+  intro:['旁白','你是今天值班的安全工程师。离大厅停止发号还有半小时，你突然收到一条医保查询异常的提醒。窗口的王姐正朝你招手。','听王姐说'],
+  call:['王姐 · 医保窗口','快来一下！穿橙色外套的老周说，他查自己的医保，查出两个人来。自助查询已经停了，你去问问他看到了什么。','走到老周身边'],
 } as const
 
 const soloHandoff=['王姐 · 医保窗口','值班室已经停了自助查询。你把这笔记下来，找李工查查，第二行到底是从哪儿来的。','handoff'] as const
 const script = {
-  zhou:['周明 · 老周','我刚在这台机器上查医保，选了“仅本人”。怎么还多出一条？','privacy'],
-  privacy:['老周','我怕说不清，用手机拍了下来。别人查的时候，也能看到我的吗？','terminal'],
-  clerk:['王姐 · 医保窗口','我跟周先生说了，照片先别转发。第二条是陈建国的，他女儿刚补过材料，进度还没更新。','daughter'],
-  daughter:['陈晓雨 · 正在通话','爸，材料交了。你别为了省钱把检查推了，我这就回来陪你。……还没拿到号，我再问问。','handoff'],
-  zhao:['赵师傅 · 拎着工包','那姑娘赶着去医院，先紧着她吧。我六点进车间，手机得锁柜里。要是赶不上……我明早下了班再跑一趟。','wu'],
-  wu:['吴阿姨','小伙子，这字怎么放大呀？……哦，你先忙。我坐这儿再看看。','handoff'],
-  handoff:['王姐 · 医保窗口','先到窗口把老周的情况记下来，再找李工核对，第二条记录是怎么到他页面上的。','handoff'],
+  zhou:['周明 · 老周','你看，我点的是“仅本人”。就查我一个人，怎么出来两个人的名字？','privacy'],
+  privacy:['老周','我怕一退出去就说不清了，拿手机拍了一张。你说，别人查的时候，会不会也看见我的？','terminal'],
+  clerk:['王姐 · 医保窗口','我让老周把照片收好，别发出去。陈建国的材料刚补齐，进度还没更新。那边打电话的是他女儿陈晓雨。','daughter'],
+  daughter:['陈晓雨 · 正在通话','爸，材料我交了。……钱的事我来想办法，你先别把检查退了。我再问一句，马上就回医院。','handoff'],
+  handoff:['王姐 · 医保窗口','这边还有三个人等着办手续。你先到窗口把老周的事记下来，再找李工查查，陈建国那条记录是怎么跑到老周这儿的。','handoff'],
 } as const
 type Props={ paused:boolean; finish:(attempts:number[])=>void; solo?:boolean }
 
@@ -65,7 +63,7 @@ export default function Arrival({paused,finish,solo}:Props){
     if(shown<line[1].length)show(line[1].length)
     else if(beat==='privacy'&&!solo)move('records')
     else if(beat==='handoff')finish(attempts)
-    else move(beat==='daughter'&&!solo?'zhao':line[2])
+    else move(line[2])
   }
   useEffect(()=>{
     function press(e:KeyboardEvent){
@@ -115,7 +113,7 @@ export default function Arrival({paused,finish,solo}:Props){
         {progressRecords.map((r,index)=><button key={r.filing} onClick={()=>{
           if(!attempts.includes(index))record([...attempts,index])
           if(r.member!=='M01')move(solo?'clerk':'evidence')
-        }}><FileText size={20}/><span>{index?'陈＊国':'周明'}<small>{index?'异地就医备案':'医保业务'}</small></span><em>{r.status}</em></button>)}
+        }}><FileText size={20}/><span>{r.name}<small>{index?'异地就医备案':'医保业务'}</small></span><em>{r.status}</em></button>)}
         <p role="status">{attempts.length?'周明查的是自己。再看看另一条。':'对照登录人的姓名，选出多出来的那条。'}</p>
       </div>
     </section>}
@@ -123,10 +121,10 @@ export default function Arrival({paused,finish,solo}:Props){
       <header><FileText/>老周的手机照片</header>
       <div>
         <small>{queryTime}　周明选择了“仅本人”</small>
-        <p>页面上有周明和陈＊国两人的记录。</p>
+        <p>页面上有周明和陈建国两人的记录。</p>
         <h2>这张照片能证明什么？</h2>
-        <button onClick={()=>explain('照片是老周拍的。陈先生的屏幕上显示过什么，这里看得到吗？')}>陈先生也看过老周的医保信息。</button>
-        <button onClick={()=>move('clerk')}>老周的页面多了一条。还要核对系统返回了什么。</button>
+        <button onClick={()=>explain('照片是老周拍的。光看这张照片，能知道陈建国看见了什么吗？')}>陈建国也看过老周的医保信息。</button>
+        <button onClick={()=>move('clerk')}>老周的屏幕上多了一条。还得查查系统到底发了什么。</button>
         <button onClick={()=>explain('照片只记录了老周这一次查询。还有谁受到了影响？')}>只有老周遇到了这个问题。</button>
         <p role="status">{feedback}</p>
       </div>

@@ -6,11 +6,13 @@ import { disposeMeshes } from './interaction'
 import type { HallState, TargetId } from './scene'
 
 export type Place = 'lobby'|'system'|'meeting'|'lab'|'clinic'
-export type Spot = 'staff'|'warrant'|'reserve'|'li'|'browser'|'application'|'storage'|'table'|'door'|'parameters'|'authorization'|'test'|'family'|'terminal'|'desk'|'wu'
+export type Nearby = 'wu'|'zhao'|'reserve'|'staff'|'door'|'warrant'
+export type Spot = 'zhao'|'staff'|'warrant'|'reserve'|'li'|'browser'|'application'|'storage'|'table'|'door'|'parameters'|'authorization'|'test'|'family'|'terminal'|'desk'|'wu'
 type Stop = {x:number,z:number,at:[number,number,number]}
-const stops:Record<Spot,Stop> = {
+const defaultStops:Record<Spot,Stop> = {
+  zhao:{x:3.4,z:3.85,at:[4.65,1.48,3.85]},
   wu:{x:-1.85,z:2.13,at:[-3.37,1.48,2.1]},
-  staff:{x:-5.15,z:2.14,at:[-7.38,2.15,-3.45]},
+  staff:{x:-6.95,z:2.14,at:[-7.38,2.15,-3.45]},
   warrant:{x:7.25,z:4.85,at:[8.84,1.55,5.72]},
   reserve:{x:1,z:.32,at:[1,2.55,-2.9]},
   li:{x:-2.1,z:3.55,at:[-3.35,1.32,2.57]},
@@ -28,7 +30,8 @@ const stops:Record<Spot,Stop> = {
 }
 export type PatrolState={
   replying?:boolean
-  closing?:'wait'|'wu'|'note'|'run'|'zhou'
+  explore?:{near:(spot?:Nearby)=>void; helped:Record<'wu'|'zhao',boolean>; window:boolean}
+  closing?:'wait'|'wu'|'empty'|'note'|'run'|'zhou'
   caughtUp?:()=>void
   room:Place; hall:HallState; stop?:Spot; frozen:boolean; locked:boolean
   speaker?:TargetId; close?:Spot; arrive:(id:Spot)=>void
@@ -48,7 +51,14 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
   scene.add(hall.root,cast,new T.HemisphereLight(0xfffaf1,0xa3bfcb,2.04),light)
   const player=actor(cast,'player',0x166c84,0,0,0)
   const li=actor(cast,'li',0x168373,3,-3.35,2.57)
-  const wu=actor(cast,'wu',0x993752,3,-3.37,2.1)
+  // Leave the aisle between the queue rails and the seats open during exploration.
+  const stops:Record<Spot,Stop>=state().closing?defaultStops:{
+    ...defaultStops,wu:{x:-.46,z:4.26,at:[-1.70,1.48,4.72]},
+  }
+  const [wuX,,wuZ]=stops.wu.at
+  const wu=actor(cast,'wu',0x993752,3,wuX,wuZ)
+  const zhao=actor(cast,'waiting',0x586c89,3,4.65,3.85)
+  const wrist=zhao.node.getObjectByName('leftArm')!
   const phone=new Part(wu.arm as T.Group,'large-print-phone')
   phone.box(0,-.53,.08,.26,.44,.06,ink)
   phone.box(0,-.53,.115,.21,.37,.02,0xc9f4f3)
@@ -99,16 +109,44 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
   const pos=player.node.position,aim=v(0,1,0)
   let room:Place|undefined, goal:Spot|undefined, route:T.Vector3[]=[]
   let frame=0,last=performance.now(),t=0,facing=Math.PI,queued=false
+  const bubbles=([['wu',wu],['zhao',zhao]] as const).map(([id,{node}])=>({
+    node,button:canvas.parentElement?.querySelector<HTMLElement>(`[data-visitor="${id}"]`)
+  }))
+  function placeBubbles(){
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    for(const {node,button} of bubbles){
+      if(!button||button.hidden)continue
+      const head=v(0,2.04,0).add(node.position).project(camera)
+      const x=(1+head.x)*w/2,y=(1-head.y)*h/2
+      const visible=node.visible&&Math.abs(head.z)<1&&x>2&&x<w-2&&y>44&&y<h
+      button.style.visibility=visible?'visible':'hidden'
+      if(!visible)continue
+      button.style.left=Math.round(T.MathUtils.clamp(x-18,25,w-25))+'px'
+      button.style.top=Math.round(y-3)+'px'
+    }
+  }
+  let nearby:Nearby|undefined
+  function options(s:PatrolState):Nearby[]{
+    if(!s.explore||s.room!=='lobby')return []
+    const ids:Nearby[]=['wu','zhao']
+    if(s.explore.window)ids.push('reserve')
+    return ids
+  }
   function confine(point:T.Vector3){
     point.y=0
     if(room==='lobby'){
       point.clamp(v(-8.45,0,1.98),v(9.7,0,5.82))
       if(state().closing)point.x=Math.max(point.x,-2.44)
-      else if(point.distanceTo(wu.node.position)<.82)point.x=point.x< -3.37?-4.2:-2.54
-      if(point.x < -2.2)point.z=Math.min(point.z,2.48)
+      else {
+        // Guide leftward walking around the end of the bench into the clear aisle.
+        const edge=2.36+Math.max(0,point.x+2.2)*1.35
+        point.z=Math.min(point.z,edge)
+        if(Math.hypot(point.x-wuX,point.z-wuZ)<.92)point.x=wuX+.92
+      }
+      if(zhao.node.visible&&point.distanceTo(zhao.node.position)<.94)point.z=2.88
+      if(state().closing&&point.x < -2.2)point.z=Math.min(point.z,2.48)
       if(point.x > 7.2)point.z=Math.min(point.z,4.55)
       if(!state().closing&&point.distanceTo(v(2.34,0,3.05))<.88)point.z=2.08
-      if(point.x<-.02&&point.x>-2.8)point.z=Math.min(point.z,3.02)
     }else if(room==='system'){
       point.clamp(v(-9.45,0,2.3),v(9.5,0,6.2))
       if(point.distanceTo(v(-3.35,0,2.57))<.88)point.z=3.55
@@ -136,7 +174,7 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
       goal=id
       return
     }
-    if(id==='wu'){
+    if(id==='wu'&&state().closing){
       route=[v(pos.x,0,2.13),end]
       goal=id
       return
@@ -145,12 +183,12 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
     route=room==='lab'||Math.abs(end.x-pos.x)>1.3 ? [v(pos.x,0,via),v(end.x,0,via),end] : [end]
     goal=id
   }
-  const approach=()=>{
+  const approach=(id=state().stop)=>{
     const s=state()
-    if(!s.stop||s.frozen||s.locked||goal)return
+    if(!id||s.frozen||s.locked||goal)return
     if(s.room!==room){queued=true;return}
-    const dest=stops[s.stop]
-    walk(v(dest.x,0,dest.z),s.stop)
+    const dest=stops[id]
+    walk(v(dest.x,0,dest.z),id)
   }
   const ray=new T.Raycaster(), floor=new T.Plane(v(0,1,0),0)
   function click(e:MouseEvent){
@@ -158,6 +196,11 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
     if(locked||frozen||goal)return
     const b=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height),camera)
+    for(const id of options(state())){
+      const [x,y,z]=stops[id].at
+      const box=new T.Box3().setFromCenterAndSize(v(x,id==='reserve'?y:1.1,z),id==='reserve'?v(3.7,2.8,1):v(1.37,2.45,1))
+      if(ray.ray.intersectsBox(box))return approach(id)
+    }
     if(stop&&ray.ray.intersectsBox(new T.Box3().setFromCenterAndSize(v(...stops[stop].at),v(2.65,3.7,2))))return approach()
     const end=ray.ray.intersectPlane(floor,v(0,0,0))
     if(end)walk(confine(end))
@@ -189,13 +232,22 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
     fill.visible=s.close==='family'
     hall.update(t,room==='clinic'?{...s.hall,still:reduce}:s.stop==='wu'||s.close==='wu'?{...s.hall,talkingToWu:true}:s.hall)
     player.node.visible=ring.visible=s.close!=='family'
-    wu.node.visible=!!s.closing||s.stop==='wu'||s.close==='wu'||room==='lobby'&&s.hall.time==='17:40'
+    wu.node.visible=room==='lobby'
+    zhao.node.visible=room==='lobby'&&!!s.explore
+    if(zhao.node.visible){
+      const glance=reduce||s.close==='zhao'||s.explore?.helped.zhao?0:(1+Math.sin(t*1.8))*.5
+      zhao.animate(t,0,s.close==='zhao'?-1:-.52,dt)
+      wrist.rotation.x=-.22-glance*1.12
+      wrist.rotation.z=-.8*glance
+      zhao.head.rotation.x=.05+.47*glance
+    }
     zhou.node.visible=!!s.closing
     if(!s.closing&&wu.node.visible){
       note.node.visible=false
-      wu.animate(t,0,s.close==='wu'?.98:.5,dt)
-      wu.arm.rotation.x=-1.3+(reduce?0:.22*Math.sin(t*2))
-      wu.head.rotation.x=s.close==='wu'?.05:.41
+      wu.animate(t,0,s.close==='wu'?2.02:1.04,dt)
+      const reading=!s.explore?.helped.wu&&s.close!=='wu'
+      wu.arm.rotation.x=reading?-1.3+(reduce?0:.22*Math.sin(t*2)):-.32
+      wu.head.rotation.x=reading?.41:.05
     }
     if(s.closing){
       const running=s.closing==='run'
@@ -215,7 +267,8 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
       zhou.node.rotation.z=pace*.035
       if(running)zhou.arm.rotation.x=-2.36+.2*Math.sin(t*9)
     }
-    if(s.locked||s.frozen||goal&&goal!==s.stop){route=[];goal=undefined;release()}
+    const extras=options(s)
+    if(s.locked||s.frozen||goal&&goal!==s.stop&&!extras.some(id=>id===goal)){route=[];goal=undefined;release()}
     const d=v(+keys.has('KeyD')-+keys.has('KeyA'),0,+keys.has('KeyS')-+keys.has('KeyW'))
     let speed=0
     if(!goal&&d.lengthSq()){
@@ -239,6 +292,27 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
         pos.addScaledVector(delta.normalize(),Math.min(length,dt*speed))
       }
     }
+    let nextNear:Nearby|undefined
+    if(s.explore&&!s.locked&&!goal){
+      const distance=(x:number,z:number)=>Math.hypot(pos.x-x,pos.z-z)
+      let closest=1.96
+      for(const id of extras){
+        const [x,,z]=stops[id].at
+        const gap=id==='reserve'?distance(x,1.15):distance(x,z)
+        if(gap<closest&&(id!=='reserve'||(pos.z<=2.35&&gap<1.86))){
+          closest=gap
+          nextNear=id
+        }
+      }
+      if(s.stop==='staff'||s.stop==='warrant'||s.stop==='door'){
+        const target=stops[s.stop]
+        if(distance(target.x,target.z)<Math.min(closest,1.55))nextNear=s.stop
+      }
+    }
+    if(nextNear!==nearby){
+      nearby=nextNear
+      s.explore?.near(nearby)
+    }
     if(s.closing==='run'||s.closing==='zhou')facing=1.57
     player.animate(t,speed,facing,dt)
     li.animate(t,0,Math.atan2(pos.x+3.35,pos.z-2.57),dt)
@@ -255,7 +329,7 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
       focus.y=narrow?1.65:2.62
       if(narrow)focus.x=pos.x*.94
     }
-    if(!zoom&&narrow&&s.stop){
+    if(!zoom&&narrow&&s.stop&&!s.explore){
       const dx=stops[s.stop].at[0]-focus.x
       const limit=onShift?1.12:1.62
       focus.x+=T.MathUtils.clamp(dx*.52,-limit,limit)
@@ -284,21 +358,35 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
       focus.x=(pos.x-3.37)/2
       focus.z=1.64
     }
-    if(s.close==='wu'||s.closing&&s.closing!=='wait'){
+    if(s.closing==='empty'){
+      // Look back down the row of seats, away from the counter.
+      const a=reduce?1:1-Math.exp(-dt*4)
+      camera.position.lerp(v(-5.85,2.75,-.12),a)
+      aim.lerp(v(-5.12,.54,3.88),a)
+      camera.lookAt(aim)
+      renderer.render(scene,camera)
+      return
+    }
+    if(s.close==='zhao'||s.close==='wu'||s.closing&&s.closing!=='wait'){
       const moving=s.closing==='run'
       const left=s.close==='wu'||s.closing==='wu'||s.closing==='note'
-      const x=left?-2.79:moving?(zhou.node.position.x+pos.x)/2:-1.07
+      const worker=s.close==='zhao'
+      const x=worker?4.15:left?(wuX+pos.x)/2:moving?(zhou.node.position.x+pos.x)/2:-1.07
       const back=moving?(narrow?Math.max(8,(zhou.node.position.x-pos.x)*2.6):11):narrow?9.8:6.95
-      focus.set(x,narrow?.92:.32,2.13)
-      const eye=v(x+(left?1.35:-.38),3.55,2.13+back)
+      const z=worker?3.85:left?(wuZ+pos.z)/2:2.13
+      focus.set(x,narrow?.92:.32,z)
+      const eye=v(x+(left?1.35:worker?-1.35:-.38),3.55,z+back)
       const a=entered||reduce?1:1-Math.exp(-dt*(moving?9:5))
       camera.position.lerp(eye,a);aim.lerp(focus,a);camera.lookAt(aim)
       renderer.render(scene,camera)
       return
     }
     const waiting=narrow&&s.closing==='wait'
+    // Keep both visitors in view when returning from a conversation on smaller screens.
+    const framing=!zoom&&s.explore&&camera.aspect<1.2?1-T.MathUtils.smoothstep(Math.abs(pos.x-.7),3,5.2):0
+    if(framing)focus.x=T.MathUtils.lerp(pos.x,.67,framing)
     const eye=focus.clone().add(v(waiting?0:zoom?-.14*focus.x:-.19*pos.x,zoom?3.8:5.55,
-      waiting?Math.max(15,(pos.x+4.85)/(.68*camera.aspect)):dist))
+      waiting?Math.max(15,(pos.x+4.85)/(.68*camera.aspect)):T.MathUtils.lerp(dist,Math.max(dist,14.2/camera.aspect),framing)))
     const blend=entered||reduce?1:1-Math.exp(-dt*5.1)
     camera.position.lerp(eye,blend);aim.lerp(focus,blend);camera.lookAt(aim)
     renderer.render(scene,camera)
@@ -310,11 +398,16 @@ export function patrol(canvas:HTMLCanvasElement,marker:HTMLElement,state:()=>Pat
       const lower=canvas.clientHeight<500?104:178
       marker.style.top=Math.max(lower,Math.min(canvas.clientHeight*.69,(1-screen.y)*canvas.clientHeight/2))+'px'
     }
+    if(s.explore)placeBubbles()
     const walking=route.length?'yes':'no'
     if(canvas.dataset.walking!==walking)canvas.dataset.walking=walking
   }
   frame=requestAnimationFrame(draw)
-  return {approach,dispose(){
+  return {approach,interact(){
+    if(room==='lobby'){
+      if(nearby)approach(nearby)
+    }else approach()
+  },dispose(){
     cancelAnimationFrame(frame);resize.disconnect()
     window.removeEventListener('keydown',onKey);window.removeEventListener('keyup',onKey);window.removeEventListener('blur',release)
     canvas.removeEventListener('click',click)

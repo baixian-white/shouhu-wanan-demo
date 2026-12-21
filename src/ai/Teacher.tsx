@@ -110,7 +110,7 @@ export function Teacher({ r, send, studentUrl, epoch }: Props & { studentUrl: st
             <div className="aiLog">
               <h2>{title}</h2>
               <p><Clock3 size={15} />{phase.place} · {phase.task}</p>
-              <h3>个人研判 · {r.person}</h3>
+              <h3>研判 · {r.person}</h3>
               <p>{s.initial || `现场核查 ${checks.filter(k => s.seen.includes(k)).length} / ${checks.length}，等待独立提交。`}</p>
               {s.decision && s.plan && <><h3>{plans[s.plan]}</h3><p>{s.decision}</p></>}
               {s.step >= 2 && <><h3>复测记录 · {s.attempts} 次</h3>
@@ -126,7 +126,7 @@ export function Teacher({ r, send, studentUrl, epoch }: Props & { studentUrl: st
       </>}
       {confirm && <Modal title={confirm === 'reset' ? '重开案8？' : '重演另一方案？'} close={() => ask(undefined)}>
         <p>{confirm === 'reset' ? '仅清空案8的演示记录与评价，回到17:30的科技馆。'
-          : '保留现场证据、个人研判和本轮配置结果，回到17:40改选另一方案。本轮反思及复核会被替换。'}</p>
+          : '保留现场证据、研判和本轮配置结果，回到17:40改选另一方案。本轮反思及复核会被替换。'}</p>
         <div className="aiLinks">
           <button className="soft" onClick={() => ask(undefined)}>取消</button>
           <button className="primary" onClick={() => { send({type:confirm}); ask(undefined) }}>

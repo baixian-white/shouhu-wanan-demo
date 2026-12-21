@@ -1,4 +1,4 @@
-import { reflectionPrompt } from './lesson/voices.ts'
+import { clinicRequest, reflectionPrompt } from './lesson/voices.ts'
 import { createLesson, diagnoses, events, getService, nextBlocker, outcomeDetails, restoreLesson, verification } from './lesson/index.ts'
 import type { Action, Decision, Diagnosis, Plan } from './lesson/index.ts'
 
@@ -46,6 +46,10 @@ export function newRound() {
 
 export type Round = ReturnType<typeof newRound>
 export type PanelProps = {
+  perspective?:import('./lesson/perspective.ts').Perspective
+  priorityDraft?:number
+  choosePriority?:(value:number)=>void
+  watchFinale?: () => void
   reserveFound: boolean
   r: Round
   patch: (p: Partial<Round>) => void
@@ -87,6 +91,7 @@ export function incidentBrief(r: Round) {
     ...event, source: '应急研判会议室', title: '处置方案已提交',
     body: `${planLabel(s.decision.plan, s.decision.verified)}。${service.intake ? `${modes[service.service]}通道已开启。` : '通道条件未满足，暂停发号。'}`,
   }
+  if (s.step === 2 && !s.checked) return {...event,body:clinicRequest(s.decision)}
   if (s.step === 2 && s.checked) return {
     ...event, source: '医保窗口 · 受理簿', title: `陈建国 · ${verdict(r)}`,
     body: s.receipt || s.relief ? outcomeDetails[service.outcome].next
@@ -107,12 +112,12 @@ export function validAdjustment(value: number) {
   return Number.isInteger(value) && value >= -5 && value <= 5
 }
 
-export function restore(raw: string | null) {
+export function restore(raw: string | null, live = false) {
   const empty = newRound()
   if (!raw) return empty
   try {
     const r: Round = JSON.parse(raw)
-    if (r.version !== empty.version || !r.lesson || typeof r.accepted !== 'boolean' || r.demo !== true ||
+    if (r.version !== empty.version || !r.lesson || typeof r.accepted !== 'boolean' || r.demo !== !live ||
         typeof r.person !== 'string' || !/^WA-(0[1-9]|[12][0-9]|30)$/.test(r.person)) return empty
     const { initialDraft: first, diagnosisDraft: diagnosis, teamDraft: team, previous } = r
     if (!draft(first.fact, 350) || !draft(first.unknown, 350) || (first.preference !== '' && !validPlan(first.preference)) ||
@@ -133,7 +138,7 @@ export function restore(raw: string | null) {
       lesson.step < 1 || !validPlan(previous.plan) || typeof previous.verified !== 'boolean' ||
       (previous.cost !== undefined && !draft(previous.cost, 300)) ||
       previous.verdict !== (previous.verified ? '已保留备案顺序' : '转线下应急复核') ||
-      !team.plan || repeatsRoute(previous, team.plan, team.verified) || (lesson.decision && repeatsRoute(previous, lesson.decision.plan, lesson.decision.verified))
+      (!live && !team.plan) || repeatsRoute(previous, team.plan, team.verified) || (lesson.decision && repeatsRoute(previous, lesson.decision.plan, lesson.decision.verified))
     )) return empty
     return { ...r, lesson }
   } catch {

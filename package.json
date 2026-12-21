@@ -4,11 +4,13 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "teach": "npm run build && node --experimental-strip-types server/teach.mjs",
     "dev": "node --experimental-strip-types server/start.mjs",
     "dev:demo": "node --experimental-strip-types server/start.mjs --demo",
     "build": "tsc -p tsconfig.json && vite build",
     "build:public": "npm run build -- --config vite.public.mjs",
     "test": "node --experimental-strip-types --test tests/*.mjs",
+    "check:live": "npm run build && node --experimental-strip-types tests/browser/live.mjs && node --experimental-strip-types tests/browser/teacher.mjs",
     "check:browser": "node --experimental-strip-types tests/browser/run.mjs",
     "check:solo": "node --experimental-strip-types tests/browser/solo.mjs",
     "check:ai": "node --experimental-strip-types tests/browser/ai.mjs",
@@ -21,6 +23,7 @@
     "lucide-react": "0.562.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "read-excel-file": "^5.8.8",
     "three": "0.170.0"
   },
   "devDependencies": {

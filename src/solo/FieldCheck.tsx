@@ -19,7 +19,7 @@ export function FieldCheck({room,s,send}:{room:Inspection;s:Shift;send:(a:Action
     <header><time>17:30</time><span/><Signal size={16}/><Wifi size={16}/><BatteryFull size={20}/></header>
     <div className="sPhoneIdentity">
       <div><Icon size={21}/>{title}</div>
-      <b><UserRound size={21}/>市民甲 <small>M01</small><em>仅本人</em></b>
+      <b><UserRound size={21}/>周明 <small>M01</small><em>仅本人</em></b>
     </div>
     <fieldset className="sPhoneRecords">
       <legend>查询结果 · {progressRecords.length} 条 <span>{queryTime}　Q17</span></legend>

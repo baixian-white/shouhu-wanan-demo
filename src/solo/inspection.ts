@@ -8,7 +8,7 @@ export const inspections = {
     rows: [
       ['医保进度查询 · Q17', phoneRows, 1],
     ],
-    retry: '市民甲说自己选了「仅本人」。你标出的记录归谁？',
+    retry: '周明说自己选了「仅本人」。你标出的记录归谁？',
     result: '已标记 F02。接下来要查清系统实际返回了什么、谁有权查看。',
   },
   system: {

@@ -1,3 +1,4 @@
+import { clinicRequest } from './lesson/voices'
 import { useState } from 'react'
 import {
   ArrowRight, BadgeCheck, BookOpenCheck, Check, CircleCheck, ClipboardList, Clock3, FileSpreadsheet,
@@ -6,7 +7,7 @@ import {
 } from 'lucide-react'
 import { editionName, gate, modes, planLabel, verdict, type PanelProps, type Round } from './round'
 import { events, getFinding, getService, layers, summaryText, verification } from './lesson'
-import { assessment, assessmentNotice, levelRule, scoreCSV, scoreRound } from './lesson/scoring'
+import { assessment, assessmentNotice, liveNotice, levelRule, scoreCSV, scoreRound } from './lesson/scoring'
 import { Brief, Compare, conditionLabel, Progress } from './Student'
 import { EditionBadge } from './CaseLayout'
 import { QueryComparison } from './Investigation'
@@ -28,7 +29,7 @@ export function Timeline({ r }: PanelProps) {
           <details key={i} open={i === s.step}>
             <summary><time>{e.time}</time>{e.phase} · {e.title}</summary>
             <b>{e.source}</b>
-            <p>{e.body}</p>
+            <p>{i===2?clinicRequest(s.decision):e.body}</p>
             <p className="subtle">{e.note}</p>
             {i === 0 && layers.map((layer, index) => s.inspected.includes(index) && (
               <p key={layer.title}><b>{layer.title}：</b>{layer.observed}</p>
@@ -45,12 +46,13 @@ export function Timeline({ r }: PanelProps) {
   )
 }
 
-export function Exports({ r }: { r: Round }) {
-  return <ExportButtons name={r.person} archived={!!r.lesson.revision}
-    content={csv => csv ? scoreCSV(r) : assessment(r)} />
+export function Exports({ r,student }: { r: Round;student?:{name:string;id:string} }) {
+  return <ExportButtons live={!r.demo} name={student?student.name+'-'+student.id:r.person} archived={!!r.lesson.revision}
+    content={csv => csv ? scoreCSV(r,student) : assessment(r,student)} />
 }
 
-export function ExportButtons({ name, archived, content }: {
+export function ExportButtons({ name, archived, content, live }: {
+  live?:boolean
   name: string; archived: boolean; content: (csv: boolean) => string | null
 }) {
   function download(format: 'csv' | 'txt') {
@@ -61,7 +63,7 @@ export function ExportButtons({ name, archived, content }: {
     const text = data.startsWith('\uFEFF') ? data : `\uFEFF${data}`
     const url = URL.createObjectURL(new Blob([text], { type: `text/${csv ? 'csv' : 'plain'};charset=utf-8` }))
     anchor.href = url
-    anchor.download = `守护皖安-${editionName}-${name}-${csv ? '量化成绩单' : '成长评估报告'}.${format}`
+    anchor.download = `守护皖安-${live?"课堂":editionName}-${name}-${csv ? '量化成绩单' : '成长评估报告'}.${format}`
     anchor.click()
     setTimeout(() => URL.revokeObjectURL(url), 5000)
   }
@@ -283,7 +285,7 @@ export function ScoreProfile({ r, scores }: { r: Pick<Round, 'reviewed' | 'adjus
   )
 }
 
-export function Archive({ r, student }: PanelProps) {
+export function Archive({ r, student, watchFinale }: PanelProps) {
   const s = r.lesson
   if (!s.revision) return (
     <section className="archivePending aiRecord">
@@ -292,12 +294,19 @@ export function Archive({ r, student }: PanelProps) {
       <Compare r={r} />
       <button className="primary wide" onClick={student}>进入医保案<ArrowRight /></button>
       <Exports r={r} />
-      <p className="fine">{assessmentNotice}</p>
+      <p className="fine">{r.demo?assessmentNotice:liveNotice}</p>
     </section>
   )
   return (
     <article className="archiveBody aiRecord">
       <div className="metaLine"><b>医保告警：最后的三十分钟 · {r.person}</b><Exports r={r} /></div>
+      <section className="morningNote">
+        <h3><Clock3 size={18}/>次日 08:31 · 王姐的回电记录</h3>
+        <p>{s.hall?.bookedCall
+          ? '八点半，赵师傅接了电话。说下了夜班就在厂门口等这通电话，没再跟工友换班。'
+          : '赵师傅接了电话。他已经到公交站了。昨晚不知道谁会回电话，怕误了事，打算先来问问。'}</p>
+        {watchFinale&&<button className="soft" onClick={watchFinale}><Play size={16}/>重温寄语</button>}
+      </section>
       <ScoreProfile r={r} scores={scoreRound(r)} />
       <div className="archiveNotes">
         <section>
@@ -312,7 +321,7 @@ export function Archive({ r, student }: PanelProps) {
           <p>{r.reviewed ? r.feedback || '已确认评分，未附评语。' : '尚未复核'}</p>
         </section>
       </div>
-      <p className="fine">{assessmentNotice}</p>
+      <p className="fine">{r.demo?assessmentNotice:liveNotice}</p>
     </article>
   )
 }
@@ -322,7 +331,7 @@ export function Projection({ r, exit }: PanelProps & { exit: () => void }) {
   const d = s.decision
   const finding = getFinding(s)
   // Only group-facing submissions belong on the projector. Keep personal records and drafts off screen.
-  const anonymous = (text: string) => text.replaceAll(r.person, '本组')
+  const anonymous = (text: string) => text.replaceAll(r.person, '本次提交')
     .replace(/\bWA-\d+\b|\d{7,}|[\w.+-]+@[\w.-]+/gi, '〔已隐去〕')
   return (
     <main className="projection">
@@ -342,7 +351,7 @@ export function Projection({ r, exit }: PanelProps & { exit: () => void }) {
         {d ? (
           <>
             <section className="projectLead">
-              <h1>小组质询 · 医保线上办理</h1>
+              <h1>课堂质询 · 医保线上办理</h1>
               <p>{planLabel(d.plan, d.verified)}<b>{conditionLabel(d)}</b></p>
             </section>
             <div className="projectGrid">
@@ -380,7 +389,7 @@ export function Projection({ r, exit }: PanelProps & { exit: () => void }) {
             {s.step === 0 && s.inspected.length === layers.length && <QueryComparison />}
             {finding && <div className="note">{finding}</div>}
             <div className="projectGrid">
-              <section>个人初判<b>{s.initial ? '已封存' : '待提交'}</b></section>
+              <section>初判<b>{s.initial ? '已提交' : '待提交'}</b></section>
               <section>脱敏核查<b>{s.inspected.length} / {layers.length} 份材料</b></section>
               <section>事件定性<b>{finding ? '教师已确认' : s.diagnosis ? '待教师确认' : '待研判'}</b></section>
             </div>

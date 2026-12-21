@@ -3,7 +3,7 @@ import { counters, kiosk, lobbyShell, seats } from './hall'
 import { Part, sign, ink, trim, gold, jade, graphite } from './hallKit'
 import { disposeMeshes } from './interaction'
 
-export type Beat = 'intro'|'evidence'|'call'|'zhou'|'privacy'|'terminal'|'records'|'clerk'|'daughter'|'zhao'|'wu'|'handoff'
+export type Beat = 'intro'|'evidence'|'call'|'zhou'|'privacy'|'terminal'|'records'|'clerk'|'daughter'|'handoff'
 export type ArrivalState = { beat:Beat; paused:boolean; arrived:()=>void }
 
 export function actor(parent:T.Group, role:string, coat:number, style:number, x:number, z:number) {
@@ -210,14 +210,14 @@ export function arrival(canvas:HTMLCanvasElement, marker:HTMLElement, state:()=>
     daughter.arm.rotation.x=family?-2.49:-1.17
     daughter.head.rotation.x=family?.09:.34
     if(wu){
-      wu.animate(t,0,beat==='wu'?.38:.66,dt)
+      wu.animate(t,0,.66,dt)
       wu.arm.rotation.x=-1.36+(reduced?0:.23*Math.sin(t*2))
-      wu.head.rotation.x=beat==='wu'?.08:.46
+      wu.head.rotation.x=.46
     }
-    const worker=beat==='zhao'
-    walker.node.position.z=worker?2.8:3.7+1.67*Math.cos(t*.82)
-    walker.animate(t,worker?0:Math.abs(1.37*Math.sin(t*.82)),worker?-.55:Math.sin(t*.82)>0?Math.PI:0,dt)
-    if(worker){
+    const waiting=beat==='daughter'||beat==='handoff'
+    walker.node.position.z=waiting?2.8:3.7+1.67*Math.cos(t*.82)
+    walker.animate(t,waiting?0:Math.abs(1.37*Math.sin(t*.82)),waiting?-.55:Math.sin(t*.82)>0?Math.PI:0,dt)
+    if(waiting){
       walker.head.rotation.x=.12+.09*Math.sin(t*2)
       const hand=walker.node.getObjectByName('leftArm')!
       hand.rotation.x=-.65
@@ -229,11 +229,7 @@ export function arrival(canvas:HTMLCanvasElement, marker:HTMLElement, state:()=>
     if(intro){
       focus=v(slim?-.85:0,slim?1.2:1.58,.6)
       distance=slim?22:17.6
-    }else if(beat==='wu'){
-      focus=v(-3.37,1.26,2.1)
-      distance=5.65
-    }else if(worker)focus=v(8.5,1.42,2.8)
-    else if(family){
+    }else if(family){
       focus=v(daughter.node.position.x,1.2,2.1)
       distance=6.35
     }else if(atWindow)focus=wang?v(wang.node.position.x,1.48,wang.node.position.z):v(-7,1.76,-3.35)
@@ -250,7 +246,7 @@ export function arrival(canvas:HTMLCanvasElement, marker:HTMLElement, state:()=>
       distance=slim?12:10.8
     }
     if(free && !interact && (keys.size||dest||p.x<1||p.x>6.3)) focus.x=(focus.x+p.x)/2
-    const eye=focus.clone().add(v(worker?-2.4:beat==='clerk'?1.6:talk?.65:1.45,beat==='clerk'?2.15:distance*.33,distance))
+    const eye=focus.clone().add(v(beat==='clerk'?1.6:talk?.65:1.45,beat==='clerk'?2.15:distance*.33,distance))
     if(!free&&!intro)focus.y-=slim?.45:.72
     const blend=reduced||intro?1:1-Math.exp(-dt*4)
     cam.position.lerp(eye,blend)

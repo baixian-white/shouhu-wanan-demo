@@ -78,13 +78,13 @@ export function SoloScene({ s, active, look, cue, intro, phone, wide, expand, ce
       {status === 'ready' || <div className="soloFallback">{status === 'loading' ? '正在进入现场…' : '三维画面暂不可用，可通过调查面板查看全部材料。'}</div>}
       {speaker && <div key={s.room} className={s.room==='meeting'?'sVoice sFloor':'sVoice speakerBubble'}
         data-speaker={s.room==='meeting'?undefined:speaker} aria-hidden="true">
-        <b>{phone ? '市民甲' : records[speaker][0]}</b>
+        <b>{phone ? '周明' : records[speaker][0]}</b>
         <p>{speaker==='family' && s.outcome ? '那我现在办好了吗？' : dialogue[speaker]}</p>
       </div>}
       {rooms[s.room].targets.map((id,i)=>id==='reserve' && s.step!=='meeting' ? null :
         <button key={id} className={labelStyle(id)}
           data-target={id} aria-label={'现场 · '+records[id][0]} title={records[id][0]} onClick={()=>look(id)}>
-          {intro && id==='citizen' ? <MessageCircle size={19}/> : s.seen.includes(id) ? <Check size={16}/> : i+1}<span>{intro && id==='citizen'?'市民甲在求助':records[id][0]}</span>
+          {intro && id==='citizen' ? <MessageCircle size={19}/> : s.seen.includes(id) ? <Check size={16}/> : i+1}<span>{intro && id==='citizen'?'周明在求助':records[id][0]}</span>
         </button>)}
     </div>
     <div className="soloPlace"><MapPin size={18}/>{rooms[s.room].title}</div>

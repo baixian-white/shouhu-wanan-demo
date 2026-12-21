@@ -19,22 +19,22 @@ export function PhaseProgress({ labels, step }: { labels: string[]; step: number
 }
 
 type HeaderProps = {
-  chapter: string; title: string; person: string; locked: boolean; paused: boolean
+  account?:ReactNode; chapter: string; title: string; person: string; locked: boolean; paused: boolean
   back: () => void; change: (person: string) => void; archive: () => void; children: ReactNode
 }
 
-export function CaseHeader({ chapter, title, person, locked, paused, back, change, archive, children }: HeaderProps) {
+export function CaseHeader({ account,chapter, title, person, locked, paused, back, change, archive, children }: HeaderProps) {
   return <header className="aiHeader" inert={paused}>
     <button className="icon" title="返回皖安城" aria-label="返回皖安城" onClick={back}><ArrowLeft size={18} /></button>
     <img src="./wan.svg" alt="" />
     <div className="aiName"><small>守护皖安 · {chapter}</small><h1>{title}</h1></div>
     {children}
-    <label className="aiPerson" title={locked ? '个人判断已封存' : '守护者代号'}>
+    {account??<label className="aiPerson" title={locked ? '初判已提交' : '守护者代号'}>
       <UserRound size={16} /><select value={person} aria-label="守护者代号" disabled={locked || paused}
         onChange={e => change(e.target.value)}>
         {Array.from({length: 30}, (_, i) => <option key={i}>{`WA-${String(i + 1).padStart(2, '0')}`}</option>)}
       </select>{!locked && <ChevronDown size={15} />}
-    </label>
+    </label>}
     <button className="soft" aria-label="成长档案" title="成长档案" onClick={archive}>
       <BookOpenCheck /><span>成长档案</span>
     </button>
@@ -120,7 +120,7 @@ export function Paused() {
   return <div className="aiPaused" role="status"><Pause size={20} />课堂暂停，等待教师继续</div>
 }
 
-export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Modal({ title, close, children }: { title: string; close?: () => void; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = box.current!
@@ -129,9 +129,9 @@ export function Modal({ title, close, children }: { title: string; close: () => 
   }, [])
   return <dialog ref={box} className="aiModal" aria-label={title}
     onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}
-    onCancel={e => { e.preventDefault(); close() }}>
+    onCancel={e => { e.preventDefault(); close?.() }}>
     <header><strong>{title}</strong>
-      <button className="icon" aria-label="关闭" title="关闭" onClick={close}><X size={18} /></button>
+      {close&&<button className="icon" aria-label="关闭" title="关闭" onClick={close}><X size={18} /></button>}
     </header>
     <div className="aiModalBody">{children}</div>
   </dialog>

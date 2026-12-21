@@ -40,7 +40,7 @@ export function resultOf({ id, lesson: s }: CourseRound) {
 
 export function blocker({ lesson: s }: CourseRound) {
   if (s.paused) return '课堂已暂停'
-  if (s.step === 0 && !s.initial) return s.seen === 7 ? '等待封存个人初判' : '等待核对三份现场证据'
+  if (s.step === 0 && !s.initial) return s.seen === 7 ? '等待提交初判' : '等待核对三份现场证据'
   if (s.step === 1 && !s.decision) return '等待小组提交方案'
   if (s.step === 2 && !s.tested) return '等待验证当前方案'
   if (s.step === 3) return s.reflection ? '个人反思已归档' : s.visited ? '等待提交个人反思' : '等待回访现场'
